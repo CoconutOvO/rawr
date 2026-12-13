@@ -154,7 +154,8 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
 internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier) {
     val nightOn by NightSettings.modeOn.collectAsState()
     val on by com.rawr.camera.burst.BurstDrive.on.collectAsState()
-    if (!on || nightOn || state.captureMode != CaptureMode.Photo) return
+    val panoOn by com.rawr.camera.pano.PanoMode.on.collectAsState()
+    if (!on || nightOn || panoOn || state.captureMode != CaptureMode.Photo) return
     val frames by com.rawr.camera.burst.BurstDrive.frames.collectAsState()
     val fps by com.rawr.camera.burst.BurstDrive.fps.collectAsState()
     val intervalOn by com.rawr.camera.burst.BurstDrive.intervalOn.collectAsState()

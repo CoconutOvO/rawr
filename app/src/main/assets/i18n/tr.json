@@ -2350,5 +2350,14 @@
   "Set A and B on two different frames first": "Önce A ve B'yi iki farklı kareye koyun",
   "BRACKET": "BRACKET",
   "STEP": "ADIM",
-  "LAST SET": "SON SET"
+  "LAST SET": "SON SET",
+  "PANO": "PANO",
+  "A panorama needs 2 frames or more": "Panorama için 2 veya daha fazla kare gerekir",
+  "PANO merges the JPEGs: turn JPEG on in FORMAT": "PANO JPEG'leri birleştirir: FORMAT'ta JPEG'i açın",
+  "Motion sensor not ready: try again in a moment": "Hareket sensörü hazır değil: birazdan tekrar deneyin",
+  "Tap the shutter, then follow the dot": "Deklanşöre dokunun, sonra noktayı izleyin",
+  "Tap the shutter, then turn any way": "Deklanşöre dokunun, sonra herhangi bir yöne çevirin",
+  "Hold still…": "Sabit tutun…",
+  "Slow down": "Yavaşlayın",
+  "HDR saved": "HDR kaydedildi"
 }

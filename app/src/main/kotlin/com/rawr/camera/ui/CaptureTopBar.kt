@@ -311,7 +311,8 @@ internal fun CaptureTopBar(
             val nightTab by com.rawr.camera.night.NightSettings.modeOn.collectAsState()
             // Rawr 17U fork: DRIVE, SINGLE or BURST (burst/BurstDrive: a tap on the shutter takes FRAMES frames at FPS
             // into one .rraw). Not in NIGHT / LONG.
-            if (dockSplit && !nightTab) cell("drive") {
+            val panoTab by com.rawr.camera.pano.PanoMode.on.collectAsState()
+            if (dockSplit && !nightTab && !panoTab) cell("drive") {
                 val burstOn by com.rawr.camera.burst.BurstDrive.on.collectAsState()
                 val intervalOn by com.rawr.camera.burst.BurstDrive.intervalOn.collectAsState()
                 val bracketOn by com.rawr.camera.burst.BurstDrive.bracketOn.collectAsState()

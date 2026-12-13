@@ -2350,5 +2350,14 @@
   "Set A and B on two different frames first": "আগে দুটি আলাদা ফ্রেমে A এবং B সেট করুন",
   "BRACKET": "ব্র্যাকেট",
   "STEP": "ধাপ",
-  "LAST SET": "শেষ সেট"
+  "LAST SET": "শেষ সেট",
+  "PANO": "প্যানো",
+  "A panorama needs 2 frames or more": "প্যানোরামার জন্য ২টি বা বেশি ফ্রেম লাগে",
+  "PANO merges the JPEGs: turn JPEG on in FORMAT": "PANO JPEG জোড়া দেয়: FORMAT-এ JPEG চালু করুন",
+  "Motion sensor not ready: try again in a moment": "মোশন সেন্সর প্রস্তুত নয়: একটু পরে আবার চেষ্টা করুন",
+  "Tap the shutter, then follow the dot": "শাটারে ট্যাপ করুন, তারপর বিন্দু অনুসরণ করুন",
+  "Tap the shutter, then turn any way": "শাটারে ট্যাপ করুন, তারপর যেকোনো দিকে ঘোরান",
+  "Hold still…": "স্থির রাখুন…",
+  "Slow down": "ধীরে করুন",
+  "HDR saved": "HDR সেভ হয়েছে"
 }

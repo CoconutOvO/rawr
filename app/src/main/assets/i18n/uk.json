@@ -1980,5 +1980,14 @@
   "Set A and B on two different frames first": "Спочатку позначте A і B на двох різних кадрах",
   "BRACKET": "БРЕКЕТ",
   "STEP": "КРОК",
-  "LAST SET": "ОСТАННЯ СЕРІЯ"
+  "LAST SET": "ОСТАННЯ СЕРІЯ",
+  "PANO": "ПАНО",
+  "A panorama needs 2 frames or more": "Для панорами потрібно 2 кадри або більше",
+  "PANO merges the JPEGs: turn JPEG on in FORMAT": "PANO склеює JPEG: увімкніть JPEG у FORMAT",
+  "Motion sensor not ready: try again in a moment": "Датчик руху не готовий: спробуйте трохи пізніше",
+  "Tap the shutter, then follow the dot": "Натисніть спуск і стежте за точкою",
+  "Tap the shutter, then turn any way": "Натисніть спуск і повертайте в будь-який бік",
+  "Hold still…": "Не рухайтеся…",
+  "Slow down": "Повільніше",
+  "HDR saved": "HDR збережено"
 }

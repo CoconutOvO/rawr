@@ -136,7 +136,9 @@ internal fun ClassicCaptureLayout(
         dispatch(com.rawr.camera.architecture.SetFlashMode(flashApplied))
     }
     // NIGHT is Photo with the Night plan: Video (however it was reached) leaves it.
-    androidx.compose.runtime.LaunchedEffect(isVideo) { if (isVideo) com.rawr.camera.night.NightSettings.setMode(false) }
+    androidx.compose.runtime.LaunchedEffect(isVideo) {
+        if (isVideo) { com.rawr.camera.night.NightSettings.setMode(false); com.rawr.camera.pano.PanoMode.setOn(false) }
+    }
     // 17U: optional Do Not Disturb for the length of a recording (Settings > Video).
     val dndContext = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.DisposableEffect(recordingNow) {
@@ -667,7 +669,7 @@ internal fun Modifier.occupies(key: String): Modifier = composed {
 internal fun ForkCaptureEffects(state: CaptureUiState, videoControls: VideoControlState, dispatch: CaptureDispatch) {
     val isVideo = state.captureMode == CaptureMode.Video
     StabilizerEffect(isVideo)
-    androidx.compose.runtime.LaunchedEffect(Unit) { com.rawr.camera.night.NightSettings.setMode(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.rawr.camera.night.NightSettings.setMode(false); com.rawr.camera.pano.PanoMode.setOn(false) }
     androidx.compose.runtime.LaunchedEffect(state.selectedLensId, state.captureMode) {
         dispatch(com.rawr.camera.architecture.SetFlashMode(0))
     }

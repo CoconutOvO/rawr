@@ -1980,5 +1980,14 @@
   "Set A and B on two different frames first": "Imposta prima A e B su due foto diverse",
   "BRACKET": "BRACKET",
   "STEP": "PASSO",
-  "LAST SET": "ULTIMA SERIE"
+  "LAST SET": "ULTIMA SERIE",
+  "PANO": "PANO",
+  "A panorama needs 2 frames or more": "Un panorama richiede 2 foto o più",
+  "PANO merges the JPEGs: turn JPEG on in FORMAT": "PANO unisce i JPEG: attiva JPEG in FORMAT",
+  "Motion sensor not ready: try again in a moment": "Sensore di movimento non pronto: riprova tra poco",
+  "Tap the shutter, then follow the dot": "Tocca l'otturatore, poi segui il punto",
+  "Tap the shutter, then turn any way": "Tocca l'otturatore, poi gira in una direzione",
+  "Hold still…": "Tieni fermo…",
+  "Slow down": "Più piano",
+  "HDR saved": "HDR salvato"
 }

@@ -78,6 +78,12 @@ object BurstDrive {
     }
     fun bracketProgress(taken: Int) { runFlow.value = runFlow.value?.copy(kept = taken) }
     fun bracketStop() { runFlow.value = runFlow.value?.copy(stopping = true) }
+    /** The HDR merge's progress / result in the BRACKET row's last chip. */
+    fun bracketHdr(result: String) { lastFlow.value = result }
+
+    fun hdrMerge(tag: String, count: Int, startedAtMillis: Long): String =
+        context?.let { BracketHdr.merge(it, tag, count, startedAtMillis) } ?: "no context"
+
     fun bracketFinished(result: String) {
         bracketShooting = false
         lastFlow.value = result

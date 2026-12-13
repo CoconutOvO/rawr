@@ -542,14 +542,17 @@ internal fun ModeSelectorStrip(
         // apos-fandango's rawr-xiaomi14u): Photo with the Night machinery on its Motion plans. Fixed tabs, no scrolling.
         val nightOn by com.rawr.camera.night.NightSettings.modeOn.collectAsState()
         val nightFamily by com.rawr.camera.night.NightSettings.family.collectAsState()
+        // PANO (from apos-fandango's rawr-xiaomi14u): Photo with the pano set (pano/PanoMode); the fifth tab.
+        val panoOn by com.rawr.camera.pano.PanoMode.on.collectAsState()
         val sky = com.rawr.camera.night.NightFamily.Sky
         val motion = com.rawr.camera.night.NightFamily.Motion
-        listOf(Triple(CaptureMode.Photo, false, sky), Triple(CaptureMode.Video, false, sky),
-            Triple(CaptureMode.Photo, true, sky), Triple(CaptureMode.Photo, true, motion)).forEach { (mode, nightTab, family) ->
-            val isSelected = state.captureMode == mode &&
-                (mode == CaptureMode.Video || (nightTab == nightOn && (!nightTab || family == nightFamily)))
+        data class Tab(val mode: CaptureMode, val nightTab: Boolean, val family: com.rawr.camera.night.NightFamily, val pano: Boolean = false)
+        listOf(Tab(CaptureMode.Photo, false, sky), Tab(CaptureMode.Video, false, sky), Tab(CaptureMode.Photo, true, sky),
+            Tab(CaptureMode.Photo, true, motion), Tab(CaptureMode.Photo, false, sky, pano = true)).forEach { (mode, nightTab, family, panoTab) ->
+            val isSelected = state.captureMode == mode && (mode == CaptureMode.Video ||
+                (panoTab == panoOn && nightTab == nightOn && (!nightTab || family == nightFamily)))
             val longTab = nightTab && family == motion
-            val label = tr(if (longTab) "LONG" else if (nightTab) "NIGHT" else if (mode == CaptureMode.Photo) "PHOTO" else "VIDEO")
+            val label = tr(if (panoTab) "PANO" else if (longTab) "LONG" else if (nightTab) "NIGHT" else if (mode == CaptureMode.Photo) "PHOTO" else "VIDEO")
             Box(
                 Modifier
                     .height(28.dp)
@@ -565,12 +568,14 @@ internal fun ModeSelectorStrip(
                             Modifier
                         }
                     )
-                    .padding(horizontal = 12.dp)
-                    .testTag(CaptureTestTags.captureMode(if (longTab) "Long" else if (nightTab) "Night" else mode.name))
+                    .padding(horizontal = 9.dp)
+                    .testTag(CaptureTestTags.captureMode(if (panoTab) "Pano" else if (longTab) "Long" else if (nightTab) "Night" else mode.name))
                     .then(
                         if (enabled) {
                             Modifier.captureClickable(shape = CaptureTextRippleShape) {
-                                if (!isSelected && com.rawr.camera.night.NightRun.run.value == null) {
+                                if (!isSelected && com.rawr.camera.night.NightRun.run.value == null &&
+                                    !com.rawr.camera.pano.PanoMode.set.inSet && com.rawr.camera.burst.BurstDrive.run.value == null) {
+                                    com.rawr.camera.pano.PanoMode.setOn(panoTab)
                                     haptics.selection()
                                     if (nightTab) com.rawr.camera.night.NightSettings.setFamily(family)
                                     com.rawr.camera.night.NightSettings.setMode(nightTab)
@@ -626,6 +631,8 @@ internal fun Shutter(
     val burstDrive by com.rawr.camera.burst.BurstDrive.on.collectAsState()
     val nightRun by com.rawr.camera.night.NightRun.run.collectAsState()
     val burstRun by com.rawr.camera.burst.BurstDrive.run.collectAsState()
+    val panoOnNow by com.rawr.camera.pano.PanoMode.on.collectAsState()
+    val panoInSet = panoOnNow && com.rawr.camera.pano.PanoMode.set.inSet
     // The ring runs from the press over queue + exposure + readout: the HAL
     // can report capture start a full exposure late, so waiting for it would
     // show a spinner through the whole exposure and flash the ring.
@@ -671,7 +678,8 @@ internal fun Shutter(
                 contentDescription = if (countingDown) "Cancel self timer" else "Shutter"
                 onClick {
                     haptics.capture()
-                    if (burstDrive && !night) com.rawr.camera.burst.BurstDrive.shutterAction()?.let(dispatch) ?: com.rawr.camera.burst.BurstDrive.press()
+                    if (com.rawr.camera.pano.PanoMode.press()) Unit
+                    else if (burstDrive && !night) com.rawr.camera.burst.BurstDrive.shutterAction()?.let(dispatch) ?: com.rawr.camera.burst.BurstDrive.press()
                     else dispatch(if (night) com.rawr.camera.night.NightControl.pressAction() else TriggerCapture)
                     true
                 }
@@ -680,7 +688,8 @@ internal fun Shutter(
                     pressed = true
                     try {
                         haptics.capture()
-                        if (burstDrive && !night) com.rawr.camera.burst.BurstDrive.shutterAction()?.let(dispatch) ?: com.rawr.camera.burst.BurstDrive.press()
+                        if (com.rawr.camera.pano.PanoMode.press()) Unit
+                    else if (burstDrive && !night) com.rawr.camera.burst.BurstDrive.shutterAction()?.let(dispatch) ?: com.rawr.camera.burst.BurstDrive.press()
                     else dispatch(if (night) com.rawr.camera.night.NightControl.pressAction() else TriggerCapture)
                         tryAwaitRelease()
                     } finally {
@@ -690,7 +699,7 @@ internal fun Shutter(
             },
         contentAlignment = Alignment.Center
     ) {
-        if ((night && nightRun != null) || (!night && burstRun != null)) {  // a stop square while a burst runs too
+        if ((night && nightRun != null) || (!night && burstRun != null) || panoInSet) {  // a stop square while a burst runs too
             Box(Modifier.size(28.dp).background(CaptureColors.Danger, RoundedCornerShape(6.dp)))
         } else Box(
             Modifier.size(CaptureDimens.ShutterInner)

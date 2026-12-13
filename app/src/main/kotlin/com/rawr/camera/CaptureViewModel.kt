@@ -77,6 +77,7 @@ import kotlinx.coroutines.withContext
 class CaptureViewModel(application: Application) : AndroidViewModel(application) {
     val previewCoordinator = RawPreviewCoordinator(application)
         .also { com.rawr.camera.burst.BurstDrive.attach(application, it) }  // Rawr 17U fork: Photo's BURST drive
+        .also { com.rawr.camera.pano.PanoMode.attach(application) }  // Rawr 17U fork: PANO's merge
     private val settingsDefaults = SettingsCatalog.initialState().values
     private val settingsEditor = SettingsPreferencesStore.editor(application, settingsDefaults)
 

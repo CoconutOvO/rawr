@@ -705,6 +705,9 @@ class NativeCaptureScreenController(
         val wbTint = current.whiteBalanceTint
         android.util.Log.i("RawrBracket", "BRACKET_START wb=$priorWb ${wbK}K tint=$wbTint frames=${action.evs.size} meter=${meterNs}ns iso$meterIso " +
             "shutter=$minNs..$maxNs iso=$minIso..$maxIso evs=" + action.evs.joinToString(",") { "%.2f".format(java.util.Locale.ROOT, it) })
+        // The set's photos are named "…_BKT<tag>_01" … so its HDR merge can find them (BracketHdr).
+        val tag = java.text.SimpleDateFormat("HHmmss", java.util.Locale.US).format(java.util.Date())
+        val startedWall = System.currentTimeMillis()
         bracketJob = scope.launch {
             var taken = 0
             drive.bracketStarted(action.evs.size)
@@ -722,6 +725,7 @@ class NativeCaptureScreenController(
                     delay(NIGHT_SETTLE_MS)
                     val before = state.value.pendingCaptures.map { it.id }.toSet()
                     val began = android.os.SystemClock.uptimeMillis()
+                    com.rawr.camera.storage.CaptureFileNames.setNextStillSuffix("_BKT${tag}_%02d".format(taken + 1))
                     enqueueStillCapture(token)
                     // This photo appears among the captures, then all of them are saved: only then the next exposure.
                     val done = withTimeoutOrNull(ns / 1_000_000L + 20_000L) {
@@ -744,7 +748,16 @@ class NativeCaptureScreenController(
                     }
                     if (priorWb == WhiteBalanceMode.Auto) setWhiteBalanceMode(WhiteBalanceMode.Auto)
                     android.util.Log.i("RawrBracket", "BRACKET_DONE asked=${action.evs.size} taken=$taken")
+                    com.rawr.camera.storage.CaptureFileNames.setNextStillSuffix("")
                     drive.bracketFinished("$taken photos")
+                    // HDR merge on the phone (apos-fandango's exposure fusion), from the JPEGs, after the set.
+                    if (taken >= 2 && current.jpegEnabled) {
+                        drive.bracketHdr("HDR…")
+                        scope.launch(Dispatchers.IO) {
+                            val result = runCatching { drive.hdrMerge(tag, taken, startedWall) }.getOrElse { "HDR failed: ${it.message}" }
+                            drive.bracketHdr(result)
+                        }
+                    }
                 }
             }
         }

@@ -533,6 +533,72 @@ add_library(rawrcam_native SHARED
 target_include_directories(rawrcam_native PRIVATE ../../../../native/tinydng)
 target_link_libraries(rawrcam_native PRIVATE rawr_tinydng)
 set_source_files_properties(video/RawVideoWriter.cpp video/RawVideoConvert.cpp video/RawVideoGpu.cpp PROPERTIES COMPILE_OPTIONS "-O3")
+
+# Rawr 17U fork: PANO and the BRACKET HDR merge, from apos-fandango's rawr-xiaomi14u (his pano/ sources and this
+# build of OpenCV as he set it up). X14U Pano merge: OpenCV's stitcher in its own library (librawrcam_pano), loaded only when a set is merged, so the
+# camera never depends on it. The official Android package leaves stitching out, so a slim static OpenCV (only the
+# modules the stitcher needs) is built once at configure time into build/opencv (kept between CI runs by a cache).
+if(ANDROID)
+  set(X14U_OPENCV_VERSION 4.10.0)
+  set(X14U_OPENCV_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../../build/opencv)
+  set(X14U_OPENCV_INSTALL ${X14U_OPENCV_DIR}/${X14U_OPENCV_VERSION}-${ANDROID_ABI})
+  if(NOT EXISTS ${X14U_OPENCV_INSTALL}/.done)
+    set(_src ${X14U_OPENCV_DIR}/opencv-${X14U_OPENCV_VERSION})
+    if(NOT EXISTS ${_src}/CMakeLists.txt)
+      file(DOWNLOAD https://github.com/opencv/opencv/archive/refs/tags/${X14U_OPENCV_VERSION}.tar.gz
+        ${X14U_OPENCV_DIR}/opencv-${X14U_OPENCV_VERSION}.tar.gz STATUS _dl SHOW_PROGRESS)
+      list(GET _dl 0 _dl_code)
+      if(NOT _dl_code EQUAL 0)
+        message(FATAL_ERROR "OpenCV download failed: ${_dl}")
+      endif()
+      file(ARCHIVE_EXTRACT INPUT ${X14U_OPENCV_DIR}/opencv-${X14U_OPENCV_VERSION}.tar.gz DESTINATION ${X14U_OPENCV_DIR})
+    endif()
+    set(_bld ${X14U_OPENCV_DIR}/build-${X14U_OPENCV_VERSION}-${ANDROID_ABI})
+    message(STATUS "X14U: building OpenCV ${X14U_OPENCV_VERSION} (stitching) for ${ANDROID_ABI}")
+    execute_process(
+      COMMAND ${CMAKE_COMMAND} -S ${_src} -B ${_bld} -G Ninja
+        -DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}
+        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
+        -DANDROID_ABI=${ANDROID_ABI} -DANDROID_PLATFORM=${ANDROID_PLATFORM} -DANDROID_STL=c++_static
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=${X14U_OPENCV_INSTALL}
+        -DBUILD_LIST=core,imgproc,imgcodecs,features2d,flann,calib3d,stitching
+        -DBUILD_SHARED_LIBS=OFF -DBUILD_opencv_world=OFF -DBUILD_JAVA=OFF -DBUILD_opencv_java=OFF
+        -DBUILD_ANDROID_PROJECTS=OFF -DBUILD_ANDROID_EXAMPLES=OFF -DBUILD_ANDROID_SERVICE=OFF
+        -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_DOCS=OFF -DBUILD_opencv_apps=OFF
+        -DBUILD_JPEG=ON -DWITH_JPEG=ON -DWITH_PNG=OFF -DWITH_TIFF=OFF -DWITH_WEBP=OFF -DWITH_OPENEXR=OFF
+        -DWITH_JASPER=OFF -DWITH_OPENJPEG=OFF -DWITH_AVIF=OFF -DWITH_IMGCODEC_HDR=OFF -DWITH_IMGCODEC_SUNRASTER=OFF
+        -DWITH_IMGCODEC_PXM=OFF -DWITH_IMGCODEC_PFM=OFF
+        -DWITH_OPENCL=OFF -DWITH_IPP=OFF -DWITH_ITT=OFF -DWITH_EIGEN=OFF -DWITH_PROTOBUF=OFF -DWITH_ADE=OFF
+        -DWITH_KLEIDICV=OFF -DWITH_ANDROID_MEDIANDK=OFF -DWITH_VULKAN=OFF -DWITH_FFMPEG=OFF -DBUILD_ZLIB=OFF
+        -DCV_TRACE=OFF -DOPENCV_ENABLE_NONFREE=OFF -DENABLE_PRECOMPILED_HEADERS=OFF
+      RESULT_VARIABLE _cfg)
+    if(NOT _cfg EQUAL 0)
+      message(FATAL_ERROR "OpenCV configure failed (${_cfg})")
+    endif()
+    execute_process(COMMAND ${CMAKE_COMMAND} --build ${_bld} --target install --parallel RESULT_VARIABLE _b)
+    if(NOT _b EQUAL 0)
+      message(FATAL_ERROR "OpenCV build failed (${_b})")
+    endif()
+    file(TOUCH ${X14U_OPENCV_INSTALL}/.done)
+  endif()
+  # The NDK toolchain only searches its sysroot for packages, so point straight at the installed config.
+  file(GLOB_RECURSE _cv_configs ${X14U_OPENCV_INSTALL}/*OpenCVConfig.cmake)
+  list(FILTER _cv_configs EXCLUDE REGEX "abi-")
+  if(NOT _cv_configs)
+    message(FATAL_ERROR "OpenCVConfig.cmake not found under ${X14U_OPENCV_INSTALL}")
+  endif()
+  list(GET _cv_configs 0 _cv_config)
+  get_filename_component(OpenCV_DIR ${_cv_config} DIRECTORY)
+  find_package(OpenCV REQUIRED CONFIG PATHS ${OpenCV_DIR} NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+  message(STATUS "X14U: OpenCV ${OpenCV_VERSION} from ${OpenCV_DIR}: ${OpenCV_LIBS}")
+  add_library(rawrcam_pano SHARED pano/PanoStitchJni.cpp pano/PanoStitchCore.cpp pano/StackJni.cpp)
+  target_compile_features(rawrcam_pano PRIVATE cxx_std_17)
+  # SYSTEM: OpenCV's own headers stay out of our -Werror (Stack adds calib3d.hpp).
+  target_include_directories(rawrcam_pano SYSTEM PRIVATE ${OpenCV_INCLUDE_DIRS})
+  target_include_directories(rawrcam_pano PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+  target_link_libraries(rawrcam_pano PRIVATE ${OpenCV_LIBS} log z)
+  target_compile_options(rawrcam_pano PRIVATE -O2)
+endif()
 # Rawr 17U fork: RAW video DNGs carry the lens distortion as WarpRectilinear (geometry/LensDistortion.cpp).
 target_link_libraries(rawrcam_native PRIVATE rawrcam_geometry)
 target_link_libraries(rawrcam_native PRIVATE rawrcam_backend_options rawrcam_dng_convert rawrcam_camera rawrcam_capture rawrcam_color rawrcam_develop rawrcam_diagnostics_logging rawrcam_encoding rawrcam_monitoring rawrcam_renderer rawrcam_session rawrcam_tonemap rawrcam_video rawrcam_vulkan)
