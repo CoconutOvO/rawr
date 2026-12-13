@@ -809,7 +809,7 @@ class NativeCaptureScreenController(
                     val wantJpeg = (hdrMode == 1 || hdrMode == 3) && current.jpegEnabled
                     val wantDng = (hdrMode == 2 || hdrMode == 3) && current.dngEnabled
                     if (taken >= 2 && (wantJpeg || wantDng)) {
-                        drive.bracketHdr("HDR…")
+                        drive.bracketHdr("MERGING")
                         val setEvs = action.evs.take(taken)
                         scope.launch(Dispatchers.IO) {
                             val result = runCatching { drive.hdrMerge(tag, taken, startedWall, setEvs, wantJpeg, wantDng) }

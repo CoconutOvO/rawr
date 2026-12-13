@@ -270,6 +270,9 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
     onClick: (() -> Unit)? = null
 ) {
     val haptics = LocalCaptureHaptics.current
+    // A long press explains the chip, as the other rows' keys do (Paulo, Dec 13); RANGE's hold is its preview.
+    val showHelp = rememberControlHelp()
+    val help = if (onPress == null) chipHelp(tag, label) else null
     val latestPress = androidx.compose.runtime.rememberUpdatedState(onPress)
     androidx.compose.foundation.layout.Box(
         Modifier
@@ -280,10 +283,16 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
             .then(if (DockLayout.on) Modifier.dockCell(false) else Modifier.viewfinderChip(active = active))
             .testTag(tag)
             .then(
-                if (onClick != null) Modifier.captureClickable(shape = CaptureTextRippleShape) {
+                if (onClick != null) Modifier.captureCombinedClickable(
+                    shape = CaptureTextRippleShape,
+                    onLongClickLabel = if (help != null) "Explain" else null,
+                    onLongClick = help?.let { h -> { showHelp(h) } }
+                ) {
                     haptics.selection()
                     onClick()
-                } else Modifier
+                } else if (help != null) Modifier.captureCombinedClickable(
+                    shape = CaptureTextRippleShape, onLongClickLabel = "Explain", onLongClick = { showHelp(help) }
+                ) {} else Modifier
             )
             .then(
                 if (onPress != null) Modifier.pointerInput(Unit) {
@@ -407,4 +416,29 @@ private fun NightDimEffect(dim: Boolean) {
             if (dim && window != null && before != null) window.attributes = window.attributes.apply { screenBrightness = before }
         }
     }
+}
+
+/** What a long press on a NIGHT / LONG / DRIVE chip says (English keys, translated in the i18n files). */
+private fun chipHelp(tag: String, label: String): String? = when (tag) {
+    "night_plan" -> if (label == "EFFECT")
+        "Effect: SMOOTH averages the frames, so moving water, clouds and crowds blur; TRAILS keeps the brightest of each frame, for light and star trails (needs the dark). Tap to change."
+        else "Plan: how NIGHT takes the shot. AUTO picks from the light and how steady the phone is; the others fix it (ASTRO for stars, on a tripod). Tap to change."
+    "night_time" -> if (label == "LENGTH")
+        "Length: how long the exposure lasts; longer gives more blur on what moves. Tap to change."
+        else "Time: how long NIGHT gathers light. AUTO picks it from the light; longer is cleaner but needs a steadier phone. Tap to change."
+    "night_shot" -> "Shot: the frames and shutter the shot will take, with its ISO and total time. It follows the light."
+    "night_steady" -> "Steady: whether the phone is still enough. TRIPOD NEEDED: rest it on something. HANDHELD: short frames, aligned on the phone."
+    "night_frame", "burst_frame", "bracket_frame" -> "Frame: how far the shot is. Tap the shutter to stop early; the frames already taken are kept."
+    "night_left" -> "Left: the time until the shot is done."
+    "bracket_frames" -> "Frames: how many photos the set takes. Tap to change."
+    "bracket_step" -> "Step: the exposure between one photo and the next. Tap to change."
+    "bracket_centre" -> "Centre: moves the whole set darker (−) or brighter (+) from the meter, without touching EV. Tap to change."
+    "bracket_hdr" -> "HDR: what the set is merged into after it. JPG: one photo, with what moved left out. DNG: one linear raw with the whole range, for Lightroom. BOTH, or OFF for the photos alone. Tap to change."
+    "burst_frames" -> "Frames: how many RAW frames a tap takes. Tap to change."
+    "burst_fps" -> "FPS: frames a second. The camera runs 30; 15 keeps 1 in 2, 10 keeps 1 in 3. Tap to change."
+    "burst_every" -> "Every: the seconds between frames in INTERVAL. Tap to change."
+    "burst_info" -> "RAW: how long the burst lasts; its frames go into one .rraw file."
+    "burst_viewer" -> "Bursts: opens the burst viewer, to save frames as DNG or stack them."
+    "burst_stop", "bracket_stop" -> "Tap the shutter to stop early."
+    else -> null
 }
