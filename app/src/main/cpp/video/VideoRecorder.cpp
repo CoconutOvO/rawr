@@ -111,7 +111,16 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
     const float roomX = halfW + marginX - scale * halfW, roomY = halfH + marginY - scale * halfH;
     stabilizerRoomX().store(roomX / focal, std::memory_order_relaxed);
     stabilizerRoomY().store(roomY / focal, std::memory_order_relaxed);
-    stabilizerRoomRoll().store(turning ? maxTurn(0.0f, 0.0f) : 0.0f, std::memory_order_relaxed);
+    // Without Level horizon (no zoom) the turn against the hand's roll gets at most what leaves 70% of the margin to
+    // the shift: in 4K the side margin is ~120 px, and a full turn left none (vfilm49b: the sideways shake was
+    // clipped on 67% of the frames).
+    const auto rollRoom = [&]() {
+        if (levelling) return maxTurn(0.0f, 0.0f);
+        const float keepX = 0.7f * marginX, keepY = 0.7f * marginY;
+        return maxTurn(keepX, keepY);
+    };
+    const float turnRoom = turning ? rollRoom() : 0.0f;
+    stabilizerRoomRoll().store(turnRoom, std::memory_order_relaxed);
     const int64_t frameNs = stabilizerFrameTimeNs().load(std::memory_order_relaxed);
     StabilizerSample shake;
     VideoFastPath::Warp warp{};
@@ -128,7 +137,7 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
     float angle = -shake.roll;
     if (turning) {
         // Turn first (level, or the hand's roll), then shift with what is left.
-        const float turn = maxTurn(0.0f, 0.0f);
+        const float turn = turnRoom;
         angle = std::clamp(angle, -turn, turn);
         const float c = std::cos(angle), sn = std::fabs(std::sin(angle));
         const float leftX = std::max(0.0f, halfW + marginX - scale * (halfW * c + halfH * sn));
@@ -162,7 +171,7 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
                         static_cast<long long>(frameNs), want[0], want[1], warp.shiftX, warp.shiftY, marginX, marginY,
                         -shake.rawYaw * focal, shake.rawPitch * focal, shake.rawRoll * 57.29578f, focal,
                         -shake.roll * 57.29578f, angle * 57.29578f, 1.0f / scale,
-                        turning ? maxTurn(0.0f, 0.0f) * 57.29578f : 0.0f);
+                        turnRoom * 57.29578f);
     return warp;
 }
 }  // namespace

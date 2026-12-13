@@ -9,6 +9,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.exp
+import kotlin.math.min
 import kotlin.math.round
 
 /**
@@ -130,10 +131,13 @@ internal class StabilizerSensor(context: Context) : SensorEventListener {
         }
         // Device rates to camera axes (x right, y down, z forward in the image).
         val w = floatArrayOf(-event.values[1], -event.values[0], -event.values[2])
-        val alpha = 1f - exp(-dt / seconds)
-        val beta = alpha * alpha / (2f - alpha)
         val shake = FloatArray(3)
         for (i in 0..2) {
+            // Rawr 17U fork: the roll follows the hand faster (at most 0.3 s): only its quick shake is turned out,
+            // and a slow lean goes through as the camera's own move (vfilm49b: with the Strong time constant the
+            // roll to take out reached 2-3 degrees and used the margin the sideways shake needed).
+            val alpha = 1f - exp(-dt / (if (i == 2) min(seconds, .3f) else seconds))
+            val beta = alpha * alpha / (2f - alpha)
             angle[i] += w[i] * dt
             val predicted = smooth[i] + velocity[i] * dt
             val r = angle[i] - predicted
