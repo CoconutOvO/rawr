@@ -32,9 +32,11 @@ class GalleryMediaStore(private val context: Context) {
         // Rawr 17U fork (Paulo, Dec 13: the gallery button showed a photo whose viewer opened black): a row whose file
         // is gone (deleted outside MediaStore, e.g. over adb) stays listed; the newest row whose file still opens wins.
         val newest = context.contentResolver.query(collection, projection, selection, selectionArgs, sortOrder)?.use { cursor ->
-            val rows = buildList {
+            val all = buildList {
                 while (size < 40 && cursor.moveToNext()) add(cursor.getLong(0) to cursor.getString(1).orEmpty())
-            }.filter { opens(Uri.withAppendedPath(collection, it.first.toString())) }.take(4)
+            }
+            val rows = all.filter { opens(Uri.withAppendedPath(collection, it.first.toString())) }.take(4)
+            android.util.Log.i("RawrGallery", "GALLERY_QUERY rows=${all.size} first=${all.firstOrNull()?.second} kept=${rows.map { it.second }}")
             val first = rows.firstOrNull() ?: return@use null
             // The capture's JPEG when it has one: a merged shot's is "…_372_MF17.jpg" beside "…_372.dng".
             val base = first.second.substringBeforeLast('.').replace(Regex("_MF\\d+$"), "")
@@ -79,9 +81,18 @@ class GalleryMediaStore(private val context: Context) {
         }
     }
 
-    /** The row's file is there (a stale row's open throws). */
-    private fun opens(uri: Uri): Boolean =
-        runCatching { context.contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false }.getOrDefault(false)
+    /**
+     * The row's file is there: only a missing file counts against it (a stale row's open throws FileNotFoundException).
+     * Any other refusal (a file another build of the app saved, not readable by this one) leaves the row in: the
+     * gallery app opens it, not Rawr.
+     */
+    private fun opens(uri: Uri): Boolean = try {
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: true
+    } catch (_: java.io.FileNotFoundException) {
+        false
+    } catch (_: Exception) {
+        true
+    }
 
     // Rawr 17U fork (Paulo, Dec 13: after deleting the day's photos in Google Photos the gallery button still showed
     // the last one and opened a black screen): a photo deleted from a gallery goes to the trash, where its file still
@@ -89,9 +100,11 @@ class GalleryMediaStore(private val context: Context) {
     private fun rememberedJpeg(): Uri? =
         prefs.getString("latest_jpeg_uri", null)?.let(Uri::parse)?.takeIf { remembered ->
             runCatching {
-                context.contentResolver.query(remembered, arrayOf(MediaStore.MediaColumns._ID), null, null, null)
-                    ?.use { it.count > 0 } ?: false
-            }.getOrDefault(false)
+                // A query by the row's own id can still return a trashed row: its IS_TRASHED is checked too.
+                context.contentResolver.query(remembered,
+                    arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.IS_TRASHED), null, null, null)
+                    ?.use { it.moveToFirst() && it.getInt(1) == 0 } ?: false
+            }.getOrDefault(false).also { android.util.Log.i("RawrGallery", "GALLERY_REMEMBERED $remembered usable=$it") }
         }
 
     /** True for DNG content (loadThumbnail cannot decode most RAWs). */
