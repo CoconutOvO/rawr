@@ -697,12 +697,19 @@ class NativeCaptureScreenController(
         val priorMode = current.exposureControl.mode
         val priorShutterNs = p.shutterValuesNs[current.exposureControl.requestedShutterId]
         val priorIso = p.isoValues[current.exposureControl.requestedIsoId]
-        android.util.Log.i("RawrBracket", "BRACKET_START frames=${action.evs.size} meter=${meterNs}ns iso$meterIso " +
+        // White balance held for the set (as apos-fandango's): on auto it followed each exposure (vbracket1: the dark
+        // photos came out cyan, the bright ones magenta, under the same lights). Locked at what auto shows now, then
+        // given back.
+        val priorWb = current.whiteBalanceMode
+        val wbK = current.whiteBalanceTemperatureK
+        val wbTint = current.whiteBalanceTint
+        android.util.Log.i("RawrBracket", "BRACKET_START wb=$priorWb ${wbK}K tint=$wbTint frames=${action.evs.size} meter=${meterNs}ns iso$meterIso " +
             "shutter=$minNs..$maxNs iso=$minIso..$maxIso evs=" + action.evs.joinToString(",") { "%.2f".format(java.util.Locale.ROOT, it) })
         bracketJob = scope.launch {
             var taken = 0
             drive.bracketStarted(action.evs.size)
             try {
+                if (priorWb == WhiteBalanceMode.Auto) lockWhiteBalance(wbK, wbTint)
                 coordinator.setExposureMode(ExposureMode.Manual.ordinal)
                 for (ev in action.evs) {
                     if (!isActive || drive.run.value?.stopping == true) break
@@ -735,6 +742,7 @@ class NativeCaptureScreenController(
                         priorShutterNs?.let(coordinator::setManualExposureTimeNs)
                         priorIso?.let(coordinator::setManualSensitivity)
                     }
+                    if (priorWb == WhiteBalanceMode.Auto) setWhiteBalanceMode(WhiteBalanceMode.Auto)
                     android.util.Log.i("RawrBracket", "BRACKET_DONE asked=${action.evs.size} taken=$taken")
                     drive.bracketFinished("$taken photos")
                 }
