@@ -671,7 +671,7 @@ internal fun Shutter(
                 contentDescription = if (countingDown) "Cancel self timer" else "Shutter"
                 onClick {
                     haptics.capture()
-                    if (burstDrive && !night) com.rawr.camera.burst.BurstDrive.press()
+                    if (burstDrive && !night) com.rawr.camera.burst.BurstDrive.shutterAction()?.let(dispatch) ?: com.rawr.camera.burst.BurstDrive.press()
                     else dispatch(if (night) com.rawr.camera.night.NightControl.pressAction() else TriggerCapture)
                     true
                 }
@@ -680,7 +680,7 @@ internal fun Shutter(
                     pressed = true
                     try {
                         haptics.capture()
-                        if (burstDrive && !night) com.rawr.camera.burst.BurstDrive.press()
+                        if (burstDrive && !night) com.rawr.camera.burst.BurstDrive.shutterAction()?.let(dispatch) ?: com.rawr.camera.burst.BurstDrive.press()
                     else dispatch(if (night) com.rawr.camera.night.NightControl.pressAction() else TriggerCapture)
                         tryAwaitRelease()
                     } finally {

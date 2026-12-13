@@ -219,6 +219,8 @@ class StillCaptureCoordinator(
             }
             // Flash (from apos-fandango's rawr-xiaomi14u): with multiframe on, native takes a burst of flash-lit frames
             // and merges them (Ed's #202, prepareFlashBurst).
+            // Rawr 17U fork, DRIVE on BRACKET: each photo of a set is one frame at its own exposure, never a merge.
+            .let { v -> if (com.rawr.camera.burst.BurstDrive.bracketShooting) v.copy(experimentalMultiframeEnabled = false) else v }
         input.frozenAssetId = current.selectedUserLutProfileId
         val filmDescription =
             if (current.filmSimEnabled) current.filmSimLook.describeFilm() else null

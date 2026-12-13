@@ -207,5 +207,12 @@ data class SetFlashMode(val mode: Int) : ApplicationCaptureAction
 /** From apos-fandango's rawr-xiaomi14u (Night, Dec 4): the shutter in NIGHT: plan the shot from the viewfinder's exposure and take it. */
 data class StartNight(val plan: com.rawr.camera.night.NightPlan, val timeS: Int) : ApplicationCaptureAction
 
+/**
+ * Rawr 17U fork, DRIVE on BRACKET (the idea and the frame / step choices from apos-fandango's rawr-xiaomi14u, his
+ * friend Oleg Seknin's request there): one set per press, a photo per offset from the metered exposure ([evs], darkest
+ * first), each an ordinary photo at its own exposure. A press during a set stops it.
+ */
+data class StartBracket(val evs: List<Double>) : ApplicationCaptureAction
+
 /** From apos-fandango's rawr-xiaomi14u (Night): stop the run now and merge the frames already taken. */
 data object StopNight : ApplicationCaptureAction

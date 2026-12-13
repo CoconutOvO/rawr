@@ -319,6 +319,7 @@ class NativeCaptureScreenController(
             }
             is StartNight -> startNight(action)
             StopNight -> stopNight()
+            is StartBracket -> startBracket(action)
         }
     }
 
@@ -653,6 +654,89 @@ class NativeCaptureScreenController(
                         priorIso?.let(coordinator::setManualSensitivity)
                     }
                     com.rawr.camera.night.NightRun.clear()
+                }
+            }
+        }
+    }
+
+    // ---- DRIVE on BRACKET (Rawr 17U fork; the idea and choices from apos-fandango's rawr-xiaomi14u) ----------------
+    // One set per press: a photo per offset from the metered exposure, darkest first. Each is an ordinary photo (its
+    // own DNG / JPEG in the gallery) taken as NIGHT takes its shot: the exposure set by hand, a moment for the camera
+    // to take it, the press, and the next once that photo is saved. The ISO stays at the metered value and the
+    // shutter changes; a shutter outside what the lens takes is clamped and the ISO makes up the rest. Merging is
+    // off for these (one frame each). A press during a set stops it after the photo in flight.
+    private var bracketJob: Job? = null
+
+    private fun startBracket(action: StartBracket) {
+        val drive = com.rawr.camera.burst.BurstDrive
+        if (bracketJob?.isActive == true) {
+            drive.bracketStop()
+            return
+        }
+        if (nightJob?.isActive == true || action.evs.isEmpty()) return
+        val token = foregroundToken() ?: return
+        val current = state.value
+        // Not on the full-size (50 MP) routes: the exposure can't change during those sessions (as apos-fandango's).
+        if (current.fullSizeCapture) {
+            android.util.Log.i("RawrBracket", "BRACKET_REFUSED full-size route")
+            drive.bracketFinished("not on 50 MP")
+            return
+        }
+        val p = snapshotPresentation.exposureProjectionFor(current)
+        val meterNs = current.exposureApplied.shutter?.sourceCandidateId?.let { p?.shutterValuesNs?.get(it) }
+        val meterIso = current.exposureApplied.iso?.sourceCandidateId?.let { p?.isoValues?.get(it) }
+        if (p == null || meterNs == null || meterIso == null || meterNs <= 0L || meterIso <= 0) {
+            android.util.Log.w("RawrBracket", "BRACKET_NO_METER shutter=${current.exposureApplied.shutter} iso=${current.exposureApplied.iso}")
+            drive.bracketFinished("no meter")
+            return
+        }
+        val minNs = p.shutterValuesNs.values.minOrNull() ?: meterNs
+        val maxNs = p.shutterValuesNs.values.maxOrNull() ?: meterNs
+        val minIso = p.isoValues.values.minOrNull() ?: meterIso
+        val maxIso = p.isoValues.values.maxOrNull() ?: meterIso
+        val priorMode = current.exposureControl.mode
+        val priorShutterNs = p.shutterValuesNs[current.exposureControl.requestedShutterId]
+        val priorIso = p.isoValues[current.exposureControl.requestedIsoId]
+        android.util.Log.i("RawrBracket", "BRACKET_START frames=${action.evs.size} meter=${meterNs}ns iso$meterIso " +
+            "shutter=$minNs..$maxNs iso=$minIso..$maxIso evs=" + action.evs.joinToString(",") { "%.2f".format(java.util.Locale.ROOT, it) })
+        bracketJob = scope.launch {
+            var taken = 0
+            drive.bracketStarted(action.evs.size)
+            try {
+                coordinator.setExposureMode(ExposureMode.Manual.ordinal)
+                for (ev in action.evs) {
+                    if (!isActive || drive.run.value?.stopping == true) break
+                    val want = meterNs * Math.pow(2.0, ev)
+                    val ns = want.toLong().coerceIn(minNs, maxNs)
+                    val iso = Math.round(meterIso * want / ns).toInt().coerceIn(minIso, maxIso)
+                    coordinator.setManualExposureTimeNs(ns)
+                    coordinator.setManualSensitivity(iso)
+                    // Let the camera take the new exposure before the press (a frame at the old one is in flight).
+                    delay(NIGHT_SETTLE_MS)
+                    val before = state.value.pendingCaptures.map { it.id }.toSet()
+                    val began = android.os.SystemClock.uptimeMillis()
+                    enqueueStillCapture(token)
+                    // This photo appears among the captures, then all of them are saved: only then the next exposure.
+                    val done = withTimeoutOrNull(ns / 1_000_000L + 20_000L) {
+                        while (state.value.pendingCaptures.none { it.id !in before }) delay(15L)
+                        while (state.value.pendingCaptures.any { !it.terminal }) delay(15L)
+                        true
+                    }
+                    if (done != null) taken++
+                    android.util.Log.i("RawrBracket", "BRACKET_FRAME n=$taken ev=${"%.2f".format(java.util.Locale.ROOT, ev)} " +
+                        "shutter=${ns}ns iso$iso done=${done != null} ms=${android.os.SystemClock.uptimeMillis() - began}")
+                    drive.bracketProgress(taken)
+                    if (done == null) break
+                }
+            } finally {
+                withContext(NonCancellable) {
+                    coordinator.setExposureMode(priorMode.ordinal)
+                    if (priorMode != ExposureMode.Auto) {
+                        priorShutterNs?.let(coordinator::setManualExposureTimeNs)
+                        priorIso?.let(coordinator::setManualSensitivity)
+                    }
+                    android.util.Log.i("RawrBracket", "BRACKET_DONE asked=${action.evs.size} taken=$taken")
+                    drive.bracketFinished("$taken photos")
                 }
             }
         }

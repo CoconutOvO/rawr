@@ -2347,5 +2347,8 @@
   "EVERY": "প্রতি",
   "STACK": "স্ট্যাক",
   "Merging": "মার্জ হচ্ছে",
-  "Set A and B on two different frames first": "আগে দুটি আলাদা ফ্রেমে A এবং B সেট করুন"
+  "Set A and B on two different frames first": "আগে দুটি আলাদা ফ্রেমে A এবং B সেট করুন",
+  "BRACKET": "ব্র্যাকেট",
+  "STEP": "ধাপ",
+  "LAST SET": "শেষ সেট"
 }

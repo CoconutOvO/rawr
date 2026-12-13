@@ -171,7 +171,24 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         val r = run
-        if (r == null) {
+        val bracketOn by com.rawr.camera.burst.BurstDrive.bracketOn.collectAsState()
+        if (bracketOn) {
+            // BRACKET: photos in the set and the step between them; the set is centred on the meter.
+            val bracketFrames by com.rawr.camera.burst.BurstDrive.bracketFrames.collectAsState()
+            val stepThirds by com.rawr.camera.burst.BurstDrive.bracketStepThirds.collectAsState()
+            if (r == null) {
+                NightChip("$bracketFrames", "FRAMES", true, o, "bracket_frames") { com.rawr.camera.burst.BurstDrive.cycleBracketFrames() }
+                NightChip(com.rawr.camera.burst.BurstDrive.stepLabel(stepThirds) + " EV", "STEP", true, o, "bracket_step") {
+                    com.rawr.camera.burst.BurstDrive.cycleBracketStep()
+                }
+                val span = (bracketFrames - 1) / 2.0 * stepThirds / 3.0
+                NightChip(if (last.isNotEmpty()) last else "±" + "%.1f".format(java.util.Locale.ROOT, span) + " EV",
+                    if (last.isNotEmpty()) "LAST SET" else "RANGE", false, o, "bracket_range", width = 96.dp)
+            } else {
+                NightChip(if (r.stopping) "STOP" else "${r.kept}/${r.total}", "FRAME", true, o, "bracket_frame", width = 92.dp)
+                NightChip("TAP", "TO STOP", false, o, "bracket_stop")
+            }
+        } else if (r == null) {
             NightChip("$frames", "FRAMES", true, o, "burst_frames") { com.rawr.camera.burst.BurstDrive.cycleFrames() }
             // INTERVAL: EVERY n seconds in FPS's place.
             if (intervalOn) NightChip("$intervalS S", "EVERY", true, o, "burst_every") { com.rawr.camera.burst.BurstDrive.cycleInterval() }

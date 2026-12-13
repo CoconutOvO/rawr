@@ -27,6 +27,63 @@ object BurstDrive {
     /** INTERVAL: seconds between photos. */
     val INTERVALS = listOf(1, 2, 5, 10, 30, 60)
 
+    /** BRACKET: photos in a set, and the step between them in thirds of a stop (1/3 to 3 EV). */
+    val BRACKET_FRAMES = listOf(3, 5, 7, 9)
+    val BRACKET_STEPS = listOf(1, 2, 3, 6, 9)
+    private val bracketOnFlow = MutableStateFlow(false)
+    private val bracketFramesFlow = MutableStateFlow(3)
+    private val bracketStepFlow = MutableStateFlow(3)
+    /**
+     * DRIVE is BRACKET (with [on]): a set of ordinary photos around the metered exposure, one per press (the idea and
+     * the frame / step choices from apos-fandango's rawr-xiaomi14u; taken by the capture screen's controller).
+     */
+    val bracketOn: StateFlow<Boolean> = bracketOnFlow.asStateFlow()
+    val bracketFrames: StateFlow<Int> = bracketFramesFlow.asStateFlow()
+    val bracketStepThirds: StateFlow<Int> = bracketStepFlow.asStateFlow()
+    /** A bracket set is being taken: its photos are single frames (StillCaptureCoordinator). */
+    @Volatile var bracketShooting = false
+        private set
+
+    /** Each photo's offset from the meter in EV, darkest first, centred on the meter. */
+    fun bracketEvs(): List<Double> {
+        val n = bracketFramesFlow.value
+        val step = bracketStepFlow.value / 3.0
+        return List(n) { (it - (n - 1) / 2.0) * step }
+    }
+
+    /** "⅓", "⅔", "1", "2", "3" for a step in thirds. */
+    fun stepLabel(thirds: Int): String = when (thirds) { 1 -> "⅓"; 2 -> "⅔"; else -> "${thirds / 3}" }
+
+    fun cycleBracketFrames() {
+        if (runFlow.value != null) return
+        val next = BRACKET_FRAMES[(BRACKET_FRAMES.indexOf(bracketFramesFlow.value).coerceAtLeast(0) + 1) % BRACKET_FRAMES.size]
+        bracketFramesFlow.value = next
+        prefs?.edit()?.putInt("bracket_frames", next)?.apply()
+    }
+
+    fun cycleBracketStep() {
+        if (runFlow.value != null) return
+        val next = BRACKET_STEPS[(BRACKET_STEPS.indexOf(bracketStepFlow.value).coerceAtLeast(0) + 1) % BRACKET_STEPS.size]
+        bracketStepFlow.value = next
+        prefs?.edit()?.putInt("bracket_step", next)?.apply()
+    }
+
+    /** The shutter with DRIVE on BRACKET goes to the controller (null otherwise: [press] takes it). */
+    fun shutterAction(): com.rawr.camera.architecture.CaptureAction? =
+        if (onFlow.value && bracketOnFlow.value) com.rawr.camera.architecture.StartBracket(bracketEvs()) else null
+
+    fun bracketStarted(total: Int) {
+        bracketShooting = true
+        runFlow.value = Run(total, startedAtMs = android.os.SystemClock.uptimeMillis())
+    }
+    fun bracketProgress(taken: Int) { runFlow.value = runFlow.value?.copy(kept = taken) }
+    fun bracketStop() { runFlow.value = runFlow.value?.copy(stopping = true) }
+    fun bracketFinished(result: String) {
+        bracketShooting = false
+        lastFlow.value = result
+        runFlow.value = null
+    }
+
     private var prefs: SharedPreferences? = null
     private val intervalOnFlow = MutableStateFlow(false)
     private val intervalFlow = MutableStateFlow(2)
@@ -60,17 +117,23 @@ object BurstDrive {
         fpsFlow.value = p.getInt("fps", 10).takeIf { it in SPEEDS } ?: 10
         intervalOnFlow.value = p.getBoolean("interval_on", false) && onFlow.value
         intervalFlow.value = p.getInt("interval", 2).takeIf { it in INTERVALS } ?: 2
+        bracketOnFlow.value = p.getBoolean("bracket_on", false) && onFlow.value && !intervalOnFlow.value
+        bracketFramesFlow.value = p.getInt("bracket_frames", 3).takeIf { it in BRACKET_FRAMES } ?: 3
+        bracketStepFlow.value = p.getInt("bracket_step", 3).takeIf { it in BRACKET_STEPS } ?: 3
     }
 
-    /** DRIVE: SINGLE, BURST, INTERVAL, and round again. */
+    /** DRIVE: SINGLE, BURST, INTERVAL, BRACKET, and round again. */
     fun toggle() {
         if (runFlow.value != null) return
         when {
-            !onFlow.value -> { onFlow.value = true; intervalOnFlow.value = false }
-            !intervalOnFlow.value -> intervalOnFlow.value = true
-            else -> { onFlow.value = false; intervalOnFlow.value = false }
+            !onFlow.value -> { onFlow.value = true; intervalOnFlow.value = false; bracketOnFlow.value = false }
+            bracketOnFlow.value -> { onFlow.value = false; intervalOnFlow.value = false; bracketOnFlow.value = false }
+            intervalOnFlow.value -> { intervalOnFlow.value = false; bracketOnFlow.value = true }
+            else -> intervalOnFlow.value = true
         }
-        prefs?.edit()?.putBoolean("on", onFlow.value)?.putBoolean("interval_on", intervalOnFlow.value)?.apply()
+        lastFlow.value = ""
+        prefs?.edit()?.putBoolean("on", onFlow.value)?.putBoolean("interval_on", intervalOnFlow.value)
+            ?.putBoolean("bracket_on", bracketOnFlow.value)?.apply()
     }
 
     fun cycleInterval() {
@@ -96,6 +159,7 @@ object BurstDrive {
 
     /** The shutter with DRIVE on BURST: start a burst, or stop the one running (its frames are kept). */
     @Synchronized fun press() {
+        if (bracketOnFlow.value) return  // BRACKET goes through [shutterAction]
         val running = runFlow.value
         if (running != null) {
             runFlow.value = running.copy(stopping = true)

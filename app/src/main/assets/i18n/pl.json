@@ -1977,5 +1977,8 @@
   "EVERY": "CO",
   "STACK": "STOS",
   "Merging": "Łączenie",
-  "Set A and B on two different frames first": "Najpierw ustaw A i B na dwóch różnych klatkach"
+  "Set A and B on two different frames first": "Najpierw ustaw A i B na dwóch różnych klatkach",
+  "BRACKET": "BRACKET",
+  "STEP": "KROK",
+  "LAST SET": "OSTATNI ZESTAW"
 }

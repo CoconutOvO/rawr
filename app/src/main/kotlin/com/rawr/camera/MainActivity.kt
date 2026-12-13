@@ -1006,7 +1006,8 @@ class MainActivity : ComponentActivity() {
             captureViewModel.controller.dispatch(com.rawr.camera.night.NightControl.pressAction())
         } else if (com.rawr.camera.burst.BurstDrive.on.value) {
             // Rawr 17U fork: DRIVE on BURST: a shutter key starts the burst, or stops the one running.
-            com.rawr.camera.burst.BurstDrive.press()
+            com.rawr.camera.burst.BurstDrive.shutterAction()?.let { captureViewModel.controller.dispatch(it) }
+                ?: com.rawr.camera.burst.BurstDrive.press()
         } else {
             captureViewModel.controller.dispatch(TriggerCapture)
         }

@@ -1977,5 +1977,8 @@
   "EVERY": "CHAQUE",
   "STACK": "EMPILER",
   "Merging": "Fusion",
-  "Set A and B on two different frames first": "Placez d'abord A et B sur deux images différentes"
+  "Set A and B on two different frames first": "Placez d'abord A et B sur deux images différentes",
+  "BRACKET": "BRACKET",
+  "STEP": "PAS",
+  "LAST SET": "DERNIÈRE SÉRIE"
 }
