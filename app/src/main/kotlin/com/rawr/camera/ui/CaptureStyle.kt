@@ -218,5 +218,8 @@ internal fun Modifier.marqueeIfLong(): Modifier = this.basicMarquee(
     iterations = Int.MAX_VALUE,
     initialDelayMillis = 1500,
     repeatDelayMillis = 2000,
+    // A short gap before the name comes round again (the default, a third of the width, showed the end and the
+    // start apart like two names: "100     Ektac").
+    spacing = androidx.compose.foundation.MarqueeSpacing(18.dp),
     velocity = 28.dp
 )
