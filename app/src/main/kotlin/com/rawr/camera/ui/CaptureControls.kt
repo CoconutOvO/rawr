@@ -575,13 +575,10 @@ internal fun ModeSelectorStrip(
                             Modifier
                         }
                     )
-                    // The tab in use draws its dot 9 dp in: a little more room before its text, so the dot sits
-                    // clear of the first letter (Paulo, Dec 13: the dot sat on the P).
-                    .padding(start = tabPad + if (isSelected && DockLayout.on && DockLayout.relief) 6.dp else 0.dp, end = tabPad)
                     .testTag(CaptureTestTags.captureMode(if (panoTab) "Pano" else if (longTab) "Long" else if (nightTab) "Night" else mode.name))
                     .then(
                         if (enabled) {
-                            Modifier.captureClickable(shape = CaptureTextRippleShape) {
+                            Modifier.captureClickable(shape = RoundedCornerShape(50)) {
                                 if (!isSelected && com.rawr.camera.night.NightRun.run.value == null &&
                                     !com.rawr.camera.pano.PanoMode.set.inSet && com.rawr.camera.burst.BurstDrive.run.value == null) {
                                     com.rawr.camera.pano.PanoMode.setOn(panoTab)
@@ -601,7 +598,12 @@ internal fun ModeSelectorStrip(
                         role = Role.Tab
                         selected = isSelected
                         if (!enabled) disabled()
-                    },
+                    }
+                    // The tab in use draws its dot 9 dp in: room for it before every tab's text, so the dot sits clear
+                    // of the first letter (Paulo, Dec 13) and the tabs keep their places when another is picked. In
+                    // landscape only the tab in use takes it (the five barely fit). After the click, so its ripple
+                    // fills the whole tab (Paulo, Dec 13: it lit only the text, the key looked half drawn).
+                    .padding(start = tabPad + if (DockLayout.on && DockLayout.relief && (isSelected || !compact)) 6.dp else 0.dp, end = tabPad),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
