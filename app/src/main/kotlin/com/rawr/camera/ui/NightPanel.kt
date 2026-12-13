@@ -475,12 +475,14 @@ private fun RangeRulerContent(ruler: RangeRuler, o: com.rawr.camera.model.Orient
     val held = ruler.selected != null
     Column(Modifier.uprightInLandscape(o).fillMaxWidth().padding(horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
+        // Tight line heights: with the phone's larger text sizes the EVs under the ruler fell out of the 48 dp chip
+        // (Paulo, Dec 13: they didn't show).
         Text(tr(ruler.title), color = if (held) accent else DockLayout.Label, fontFamily = CaptureMono,
-            fontWeight = FontWeight.SemiBold, fontSize = 7.5.sp, maxLines = 1, softWrap = false,
+            fontWeight = FontWeight.SemiBold, fontSize = 7.5.sp, lineHeight = 8.5.sp, maxLines = 1, softWrap = false,
             modifier = Modifier.marqueeIfLong())
         val n = ruler.evs.size.coerceAtLeast(1)
         val zero = ruler.evs.indexOfFirst { kotlin.math.abs(it) < 1e-6 }
-        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(16.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(13.dp)) {
             // A tick at the middle of each photo's share of the chip (where a finger picks it).
             val y = size.height / 2f
             val xs = List(n) { (it + 0.5f) / n * size.width }
@@ -497,11 +499,16 @@ private fun RangeRulerContent(ruler: RangeRuler, o: com.rawr.camera.model.Orient
         }
         if (ruler.caption != null) {
             Text(ruler.caption, color = Color.White, fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold,
-                fontSize = 9.sp, maxLines = 1, softWrap = false)
-        } else androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) {
-            Text(ruler.ends.first ?: "", color = DockLayout.Label, fontFamily = CaptureMono, fontSize = 8.sp, maxLines = 1)
-            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            Text(ruler.ends.second ?: "", color = DockLayout.Label, fontFamily = CaptureMono, fontSize = 8.sp, maxLines = 1)
+                fontSize = 8.5.sp, lineHeight = 9.5.sp, maxLines = 1, softWrap = false)
+        } else androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
+            // The ends' EVs under the end ticks, and 0 under the middle when the set is centred.
+            val small = androidx.compose.ui.text.TextStyle(fontFamily = CaptureMono, fontSize = 8.sp, lineHeight = 9.sp)
+            Text(ruler.ends.first ?: "", color = DockLayout.Label, style = small, maxLines = 1,
+                modifier = Modifier.align(Alignment.CenterStart))
+            if (n % 2 == 1 && zero == n / 2) Text("0", color = DockLayout.Label, style = small, maxLines = 1,
+                modifier = Modifier.align(Alignment.Center))
+            Text(ruler.ends.second ?: "", color = DockLayout.Label, style = small, maxLines = 1,
+                modifier = Modifier.align(Alignment.CenterEnd))
         }
     }
 }
