@@ -1,3 +1,4 @@
+#include "video/VideoFilmScale.h"
 #include "capture/ReducedRaw.h"
 #include "capture/single/StillCfaRemosaic.h"
 #include "capture/ReducedRawMetadata.h"
@@ -307,7 +308,7 @@ bool SessionEngine::setSurface(JNIEnv* env, jobject surfaceObj, int displayRotat
 }
 
 bool SessionEngine::setVideoSurface(JNIEnv* env, jobject surfaceObj, uint32_t width, uint32_t height,
-                                    uint32_t bitDepth) {
+                                    uint32_t bitDepth, uint32_t fps) {
     // Reuse a prewarm that is still building instead of building a second copy.
     if (surfaceObj) waitForVideoPrewarmIdle();
     std::lock_guard<std::mutex> lock(mu_);
@@ -334,6 +335,34 @@ bool SessionEngine::setVideoSurface(JNIEnv* env, jobject surfaceObj, uint32_t wi
                                  renderLut ? &*renderLut : nullptr)) {
             restoreFilm();
             return false;
+        }
+        // Rawr 17U fork: film in video - with FILM on, the recording runs the frame through its own Spektrafilm
+        // engine (built here, ~1 s; the recording keeps the tonemap if it fails), with the effects this recording's
+        // size and frame rate can afford (VideoFilmScale.h). Above 30 fps: no film.
+        if (look_.requestedFilmEnabled() && !rawrcam::video::videoFilmAllowed(fps))
+            appendDiagnostic("VIDEO_FILM_OFF fps=" + std::to_string(fps));
+        if (look_.requestedFilmEnabled() && rawrcam::video::videoFilmAllowed(fps)) {
+            const auto extent = videoSession_.extent();
+            const auto filmT0 = std::chrono::steady_clock::now();
+            try {
+                // The engine runs at about 1536x864 (VideoFilmScale brings the film back up to the video's size).
+                const auto look = rawrcam::video::videoFilmLook(look_.filmLook());
+                const auto filmSize = rawrcam::video::videoFilmExtent(extent.width, extent.height, look);
+                bool cached = false;
+                videoSession_.setFilm(takeVideoFilm(look, filmSize.width, filmSize.height, cached), look, fps);
+                appendDiagnostic("VIDEO_FILM_CREATED out=" + std::to_string(extent.width) + "x" +
+                                 std::to_string(extent.height) + " film=" + std::to_string(filmSize.width) + "x" +
+                                 std::to_string(filmSize.height) + " fps=" + std::to_string(fps) +
+                                 " grain=" + std::to_string(look.grainEnabled ? 1 : 0) +
+                                 " dir=" + std::to_string(look.dirCouplersAmount) +
+                                 " diffusion=" + std::to_string(look.cameraDiffusionEnabled ? 1 : 0) +
+                                 " cached=" + std::to_string(cached ? 1 : 0) + " ms=" +
+                                 std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                                    std::chrono::steady_clock::now() - filmT0)
+                                                    .count()));
+            } catch (const std::exception& error) {
+                appendDiagnostic(std::string("VIDEO_FILM_CREATE_FAIL ") + error.what());
+            }
         }
         std::array<VkImageView, rawrcam::imaging::kRealtimeFramesInFlight> monitorViews{};
         for (uint32_t i = 0; i < monitorViews.size(); ++i) monitorViews[i] = videoSession_.monitorView(i);
@@ -648,6 +677,7 @@ void SessionEngine::consumeIngress(imaging::FrameIngressQueue::Event event, imag
 }
 
 void SessionEngine::shutdown() {
+    dropVideoFilm();
     videoSession_.stopPrewarm();
     look_.stop();
     cameraControls_.shutdown();
@@ -683,8 +713,70 @@ void SessionEngine::requestVideoPrewarm(uint32_t width, uint32_t height, uint32_
         }
     }
     videoSession_.requestVideoPrewarm(width, height, bitDepth);
+    prewarmVideoFilm(width, height);
 }
-void SessionEngine::releaseVideoProcessing() { videoSession_.releaseVideoProcessing(); }
+void SessionEngine::releaseVideoProcessing() {
+    dropVideoFilm();
+    videoSession_.releaseVideoProcessing();
+}
+
+// Rawr 17U fork: film in video - the engine takes 1-3 s to build; built ahead it is ready when the recording starts.
+void SessionEngine::prewarmVideoFilm(uint32_t width, uint32_t height) {
+    spektrafilm_native::FilmLook look{};
+    {
+        std::lock_guard<std::mutex> lock(mu_);
+        if (!width || !height || !vulkanContext_.device() || !look_.requestedFilmEnabled()) return;
+        look = rawrcam::video::videoFilmLook(look_.filmLook());
+    }
+    const auto size = rawrcam::video::videoFilmExtent(width, height, look);
+    {
+        std::lock_guard<std::mutex> lock(videoFilmMu_);
+        if (videoFilmCache_ && pipeline::PreviewLookController::filmBakeMatches(videoFilmCacheLook_, look) &&
+            videoFilmCacheW_ >= size.width && videoFilmCacheH_ >= size.height)
+            return;
+    }
+    if (videoFilmThread_.joinable()) videoFilmThread_.join();
+    videoFilmThread_ = std::thread([this, look, size] {
+        try {
+            auto engine = look_.createVideoFilm(look, size.width, size.height);
+            std::lock_guard<std::mutex> lock(videoFilmMu_);
+            videoFilmCache_ = std::move(engine);
+            videoFilmCacheLook_ = look;
+            videoFilmCacheW_ = size.width;
+            videoFilmCacheH_ = size.height;
+        } catch (const std::exception& error) {
+            LOGE("VIDEO_FILM_PREWARM_FAIL %s", error.what());
+        }
+    });
+}
+
+std::shared_ptr<spektrafilm_native::SpektraFilm> SessionEngine::takeVideoFilm(
+    const spektrafilm_native::FilmLook& look, uint32_t width, uint32_t height, bool& cached) {
+    if (videoFilmThread_.joinable()) videoFilmThread_.join();
+    {
+        std::lock_guard<std::mutex> lock(videoFilmMu_);
+        if (videoFilmCache_ && pipeline::PreviewLookController::filmBakeMatches(videoFilmCacheLook_, look) &&
+            videoFilmCacheW_ >= width && videoFilmCacheH_ >= height) {
+            cached = true;
+            return videoFilmCache_;
+        }
+    }
+    cached = false;
+    auto engine = look_.createVideoFilm(look, width, height);
+    std::lock_guard<std::mutex> lock(videoFilmMu_);
+    videoFilmCache_ = engine;
+    videoFilmCacheLook_ = look;
+    videoFilmCacheW_ = width;
+    videoFilmCacheH_ = height;
+    return engine;
+}
+
+void SessionEngine::dropVideoFilm() {
+    if (videoFilmThread_.joinable()) videoFilmThread_.join();
+    std::lock_guard<std::mutex> lock(videoFilmMu_);
+    videoFilmCache_.reset();
+    videoFilmCacheW_ = videoFilmCacheH_ = 0;
+}
 void SessionEngine::markVideoPrewarmDirty() { videoSession_.markVideoPrewarmDirty(); }
 void SessionEngine::waitForVideoPrewarmIdle() { videoSession_.waitForVideoPrewarmIdle(); }
 }  // namespace rawrcam::session

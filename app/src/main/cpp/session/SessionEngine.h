@@ -61,7 +61,9 @@ class SessionEngine {
     // restarts the session. Call on the serial lane before tickSession().
     void tickRawReaderUsage();
     bool setSurface(JNIEnv* env, jobject surfaceObj, int displayRotationDegrees);
-    bool setVideoSurface(JNIEnv* env, jobject surfaceObj, uint32_t width, uint32_t height, uint32_t bitDepth);
+    // [fps]: the recording's frame rate (0 = unknown), for what its film can afford (VideoFilmScale.h).
+    bool setVideoSurface(JNIEnv* env, jobject surfaceObj, uint32_t width, uint32_t height, uint32_t bitDepth,
+                         uint32_t fps = 0);
     // Idle video-mode preview crop: recording output size (0 = full frame).
     // Shows exactly the record window in the viewfinder before recording
     // starts, so framing never jumps. No-op for Open Gate (already full).
@@ -279,6 +281,17 @@ class SessionEngine {
     void stopIngress();
     // Schedules the requested prewarm again (camera reconfigured, recording ended).
     void markVideoPrewarmDirty();
+    // Rawr 17U fork: the recording's film engine, built ahead (requestVideoPrewarm, on its own thread) and kept
+    // between recordings while its film, paper and size still fit; released with the video processing.
+    void prewarmVideoFilm(uint32_t width, uint32_t height);
+    std::shared_ptr<spektrafilm_native::SpektraFilm> takeVideoFilm(const spektrafilm_native::FilmLook& look,
+                                                                   uint32_t width, uint32_t height, bool& cached);
+    void dropVideoFilm();
+    std::mutex videoFilmMu_;
+    std::shared_ptr<spektrafilm_native::SpektraFilm> videoFilmCache_;  // videoFilmMu_
+    spektrafilm_native::FilmLook videoFilmCacheLook_{};                // videoFilmMu_
+    uint32_t videoFilmCacheW_ = 0, videoFilmCacheH_ = 0;               // videoFilmMu_
+    std::thread videoFilmThread_;
     void waitForVideoPrewarmIdle();
 
     rawrcam::camera::CameraControlSurface cameraControls_;
