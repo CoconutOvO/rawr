@@ -207,7 +207,7 @@ object NightPlanner {
     fun shutterLabel(s: Double): String = when {
         s >= 1.0 -> "${if (s % 1.0 == 0.0) s.toInt().toString() else s.toString()}\""
         // LONG's 0.6 / 0.8 s: a fraction only when it is one ("1/3"), else tenths ("0.6\"").
-        abs(1.0 / s - (1.0 / s).roundToInt()) < 0.05 -> "1/${(1.0 / s).roundToInt()}"
+        s < 0.25 || abs(1.0 / s - (1.0 / s).roundToInt()) < 0.05 -> "1/${(1.0 / s).roundToInt()}"
         else -> "${"%.1f".format(java.util.Locale.ROOT, s)}\""
     }
 

@@ -20,6 +20,12 @@
 #include "Look.h"
 
 namespace rawr::astro_stack {
+// Rawr 17U fork (Config::clipSoft): 0 below minShare of clipped frames, 1 when every frame clipped, smooth between.
+static inline float softClipWeight(float share, float minShare) {
+    if (minShare >= 1.0f) return share >= 1.0f ? 1.0f : 0.0f;
+    const float t = std::clamp((share - minShare) / (1.0f - minShare), 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
 using namespace detail;
 
 namespace {
@@ -418,6 +424,7 @@ Result stack(const Config& cfg, std::uint32_t frameCount, const ReadRows& read, 
                         std::size_t px[4];
                         int n = 0;
                         bool clipped = false;
+                        float clipShare = 0.0f;  // Rawr 17U fork: the group's largest share of clipped samples
                         for (std::uint32_t dy = 0; dy < 2; ++dy)
                             for (std::uint32_t dx = 0; dx < 2; ++dx) {
                                 if (x + dx >= W || y + dy >= H) continue;
@@ -443,11 +450,18 @@ Result stack(const Config& cfg, std::uint32_t frameCount, const ReadRows& read, 
                                 // Clipped in enough of the samples: the whole 2 x 2 group goes to full scale (white,
                                 // not green: green clips first).
                                 if (nClip >= 2 && float(nClip) >= cfg.clipMinShare * float(m)) clipped = true;
+                                if (nClip >= 2 && m > 0) clipShare = std::max(clipShare, float(nClip) / float(m));
                                 out[n] += bl;
                                 ++n;
                             }
                         for (int j = 0; j < n; ++j) {
-                            if (clipped) {
+                            if (cfg.clipSoft) {
+                                const float w = softClipWeight(clipShare, cfg.clipMinShare);
+                                const float code = out[j] * cfg.outputScale;
+                                result.cfa[px[j]] = std::uint16_t(
+                                    std::clamp(std::lround(code + w * (float(fullScale) - code)), 0L, 65535L));
+                                if (w >= 0.5f) clippedCount.fetch_add(1, std::memory_order_relaxed);
+                            } else if (clipped) {
                                 result.cfa[px[j]] = fullScale;
                                 clippedCount.fetch_add(1, std::memory_order_relaxed);
                             } else {
@@ -549,8 +563,17 @@ Result stack(const Config& cfg, std::uint32_t frameCount, const ReadRows& read, 
                                     if (v[j][kmax] + bl[j] >= clipCode) clipped = true;
                             }
                         }
+                        float clipShare = 0.0f;  // Rawr 17U fork: the group's largest share of clipped frames
+                        for (int j = 0; j < n; ++j)
+                            if (nClip[j] >= 2) clipShare = std::max(clipShare, float(nClip[j]) / float(N));
                         for (int j = 0; j < n; ++j) {
-                            if (clipped) {
+                            if (cfg.clipSoft && !lighten) {
+                                const float w = softClipWeight(clipShare, cfg.clipMinShare);
+                                const float code = (out[j] + bl[j]) * cfg.outputScale;
+                                result.cfa[px[j]] = std::uint16_t(
+                                    std::clamp(std::lround(code + w * (float(fullScale) - code)), 0L, 65535L));
+                                if (w >= 0.5f) clippedCount.fetch_add(1, std::memory_order_relaxed);
+                            } else if (clipped) {
                                 result.cfa[px[j]] = fullScale;
                                 clippedCount.fetch_add(1, std::memory_order_relaxed);
                             } else {

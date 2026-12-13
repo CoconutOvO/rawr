@@ -784,6 +784,7 @@ void MfsrCaptureJob::runStages(Published& published) {
             cfg.reference = frameCount / 2;  // handheld: the frames are aligned to the middle one
             cfg.combine = motionCombine;
             cfg.look = false;
+            cfg.clipSoft = true;  // Smooth: no hard-edged white shapes where moving water clips in some frames
             auto stacked = rawr::astro_stack::stack(
                 cfg, frameCount,
                 [&](std::uint32_t i, std::uint32_t y0, std::uint32_t rows, std::uint16_t* dst) {

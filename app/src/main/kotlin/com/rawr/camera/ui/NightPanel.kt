@@ -119,7 +119,7 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
                 shot?.let { "ISO ${it.iso} · ${NightPlanner.durationLabel(it.totalS)}" } ?: "METERING",
                 false, o, "night_shot", width = 92.dp
             )
-            if (shot?.handheld == true) NightChip("HANDHELD", "HOLD STILL", false, o, "night_steady",
+            if (shot?.handheld == true) NightChip("HANDHELD", "HOLD STILL", false, o, "night_steady", width = 78.dp,
                 valueColor = Color(0xFF7BD88F))
             else NightChip(
                 if (motion.steady) "STEADY" else "TRIPOD",

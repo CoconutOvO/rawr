@@ -62,6 +62,11 @@ struct Config {
     // passing bright thing (plane, cosmic ray, twinkle) and stay as stacked. clipFraction 0 = off.
     float clipFraction = 0.98f;
     float clipMinShare = 0.25f;
+    // Rawr 17U fork (Dec 13): averages (combine 1 and 3) fade to full scale with the share of clipped frames (from
+    // clipMinShare, average kept, to every frame clipped, full scale) instead of switching at clipMinShare: moving
+    // water over a bright patch clips in some frames only, and the switch drew hard-edged white shapes in it
+    // (vlong1-1). Light trails and Astro keep the switch. false = as apos-fandango's.
+    bool clipSoft = false;
     // Astro look for the JPEG (Dec 9, second version; see src/Look.h), on a copy (Result::lookCfa); the stacked CFA
     // (the DNG) stays linear. Light pollution and airglow gradients taken off the sky and the sky brought down to
     // lookSkyLevel x its median level, neutral after white balance; applied where the image matches the fitted sky
