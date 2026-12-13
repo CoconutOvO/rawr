@@ -225,6 +225,12 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
 - **ALL PARAMS** (the last tab of the film sheet): every film parameter in three rows in the sheet's space -
   sections, subsections, and the values five across. A section whose switch is off shows OFF and its values are
   dimmed (they stay editable); the idea comes from apos-fandango's Rawr X14U fork.
+- **Film in video** *(in testing)*: Spektrafilm on every frame of SDR recordings up to 30 fps, in 4K and 1080p -
+  the engine at about 960x540 inside the one-pass fast path, the film brought back to the video's size with each
+  pixel's own detail; grain (new on every frame), DIR couplers and the camera diffusion (mist, glow) in a realtime
+  form; halation, the scanner and the print diffusion photo only. On the 17U, 30 fps 10-bit with grain, DIR and
+  Black Pro-Mist: 4K for 5 minutes with no dropped frames at 3.4-3.8 W. A FILM key and the film sheet in Video;
+  with LOG / HDR, above 30 fps or a lens DCP the key shows why the film is left out.
 - **A photo's look as a preset:** every JPEG now carries the processing recipe a DNG already carries (Ed's), and
   "+ FROM PHOTO" in the PRESETS tab (or Import look file in Settings) turns a JPEG or DNG taken with Rawr into a
   preset named after the shot's time and film, never saving the same look twice; JPEGs exported from the
@@ -383,9 +389,17 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
 - **Recording aspect ratios (cinema formats):** 1.43:1 IMAX 70mm, 1.66:1 European, 1.85:1 Flat, 1.90:1 DCI /
   IMAX digital, 2:1 Univisium, 2.20:1 Todd-AO 70mm, 2.39:1 Scope, 2.76:1 Ultra Panavision 70 and XPan
   65:24. *(Already in Rawr: Ed's #201.)*
+- **1080p in one GPU pass:** the 2x reduced recording from the 4K crop through the same fast path as 4K
+  (it took five passes), so it has the gyro stabilisation and Level horizon too.
+- **Auto exposure while recording** in the fast path: Rawr AE measures a small image of every frame (the exposure
+  stayed where a 4K recording began).
 - **Gyro stabilisation** (Standard, Strong) and **Level horizon**, built on apos-fandango's gyro integrator
-  from the Rawr X14U fork. The lens OIS is turned off only while the gyro stabilisation is applied; STAB on the
-  recording line shows which one is steadying the picture (GYRO, OIS or OFF).
+  from the Rawr X14U fork, in 4K and 1080p (with the film on, the frame moves but does not turn). The lens OIS
+  is turned off only while the gyro stabilisation is applied; STAB on the recording line shows which one is
+  steadying the picture (GYRO, OIS or OFF).
+- **Recording figures as bars** (GPU, CPU, power, heat, the clip's size, free storage), none shown twice; held
+  sideways, every figure in one column in the margin away from the shutter, nothing over the picture; in Open
+  Gate, in the panel in place of the PHOTO / VIDEO strip.
 - **Clean recording view** (controls fade out, a swipe shows them) and **Do not disturb while recording**;
   the scopes refresh about 10 times a second while recording, to leave the GPU to the video.
 - **Diagnostics bundle with the recordings' journals:** the last five, a sample a second (dropped frames and why,
@@ -489,6 +503,8 @@ Credits are in the commits and in the code comments.
 | Linear DNG export (Renderer) | `convert/DngConverter.cpp` (writeLinearDng), `jni/RendererJni.cpp` (linearDng), `renderer/RendererExportCoordinator.kt` (exportLinearDng) | caa82332 | Generic |
 | Clean recording view, DND while recording | `ClassicCaptureLayout.kt` (and the recording rate of the scopes) | 36752802 | Generic |
 | Top sheet | `ui/ViewfinderQuickRail.kt`, `CaptureViewfinder.kt` | 1f66f6e1 | Generic |
+| Film in video | `video/VideoFilmScale`, film variants in `VideoFastPath` and `shaders/video_fast_yuv.comp`, `VideoRecorder::runFilmEngine`, realtime diffusion in `native/spektrafilm` (`SpektraDiffusion.comp`) | 36a35cb6 | Generic shaders; tuned on the 17U |
+| 1080p fast pass, scene meter in the fast pass | `VideoFastPath` (2x and meter variants), `VideoDemosaic::fastHalfGeometry` | 36a35cb6 | Generic |
 | Film sheet, hold to compare, ALL PARAMS | `ui/FilmStockSheet.kt`, `ui/FilmStrip.kt`, `CaptureFilmEvent.kt` | 06d22725, 6eceae7e, afc69cc5 | Generic |
 | Look from a photo (recipe in JPEGs) | `settings/preferences/PhotoRecipe.kt`, `settings/ui/LookFiles.kt`, `JpegExif.cpp` | cdaba1c7 | Generic |
 | LOOK button and look sheet | `ui/LookSheet.kt`, `TonemapStrip.kt`, `CaptureControls.kt` | 98d0ecf7 | Generic |
