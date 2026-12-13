@@ -580,6 +580,9 @@ if(ANDROID)
       message(FATAL_ERROR "OpenCV build failed (${_b})")
     endif()
     file(TOUCH ${X14U_OPENCV_INSTALL}/.done)
+    # Rawr 17U fork: only the installed libraries stay (a kept CI checkout with OpenCV's sources fails the Gradle
+    # wrapper check: they carry their own wrapper).
+    file(REMOVE_RECURSE ${_src} ${_bld} ${X14U_OPENCV_DIR}/opencv-${X14U_OPENCV_VERSION}.tar.gz)
   endif()
   # The NDK toolchain only searches its sysroot for packages, so point straight at the installed config.
   file(GLOB_RECURSE _cv_configs ${X14U_OPENCV_INSTALL}/*OpenCVConfig.cmake)
