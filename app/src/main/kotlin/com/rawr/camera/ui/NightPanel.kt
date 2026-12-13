@@ -270,6 +270,7 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
     onClick: (() -> Unit)? = null
 ) {
     val haptics = LocalCaptureHaptics.current
+    val latestPress = androidx.compose.runtime.rememberUpdatedState(onPress)
     androidx.compose.foundation.layout.Box(
         Modifier
             // Across the picture: the cells share the row by their widths; otherwise fixed widths.
@@ -286,20 +287,22 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
             )
             .then(
                 if (onPress != null) Modifier.pointerInput(Unit) {
+                    // The latest [onPress] (the set's EVs change with FRAMES / STEP / CENTRE while the chip stays).
+                    val press: (Float?) -> Unit = { latestPress.value?.invoke(it) }
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         haptics.selection()
-                        onPress((down.position.x / size.width).coerceIn(0f, 1f))
+                        press((down.position.x / size.width).coerceIn(0f, 1f))
                         try {
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                 if (!change.pressed) break
-                                onPress((change.position.x / size.width).coerceIn(0f, 0.999f))
+                                press((change.position.x / size.width).coerceIn(0f, 0.999f))
                                 change.consume()
                             }
                         } finally {
-                            onPress(null)
+                            press(null)
                         }
                     }
                 } else Modifier
