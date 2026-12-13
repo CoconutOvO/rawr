@@ -41,6 +41,10 @@ internal class StabilizerSensor(context: Context) : SensorEventListener {
     // smoothed; NaN until the first gravity reading.
     @Volatile private var level = Float.NaN
     private var levelNanos = 0L
+    // Rawr 17U fork: with Level horizon, the gap between the gravity's roll and the gyro's integrated roll, followed
+    // slowly (~1 s): the turn is the gyro's roll plus this gap, so it levels like the gravity sensor and also takes
+    // out the hand's quick roll, which the gravity reading lags or smooths away (vfilm48). NaN until the first gap.
+    private var levelGap = Float.NaN
 
     private var lastNanos = 0L
     private val angle = FloatArray(3)
@@ -56,11 +60,13 @@ internal class StabilizerSensor(context: Context) : SensorEventListener {
         if (want != enabled) {
             lastNanos = 0L
             angle.fill(0f); smooth.fill(0f); velocity.fill(0f)
+            levelGap = Float.NaN
         }
         val wantHorizon = want && levelHorizon && gravity != null
         if (wantHorizon && !listeningGravity) {
             level = Float.NaN
             levelNanos = 0L
+            levelGap = Float.NaN
             listeningGravity = manager?.registerListener(this, gravity, 10_000) == true
         } else if (!wantHorizon && listeningGravity) {
             manager?.unregisterListener(this, gravity)
@@ -145,7 +151,12 @@ internal class StabilizerSensor(context: Context) : SensorEventListener {
         clampAxis(2, shake, room[2] * .9f)
         // Levelling: the window turns by the tilt (native turns by -roll), whatever the hand's smoothed roll.
         val tilt = level
-        if (horizon && !tilt.isNaN()) shake[2] = -tilt
+        if (horizon && !tilt.isNaN()) {
+            // The camera's roll from gravity is -tilt (the gyro's angle moves the other way: vfilm48, r = -0.88).
+            val gap = -tilt - angle[2]
+            levelGap = if (levelGap.isNaN()) gap else levelGap + (1f - exp(-dt / 1f)) * (gap - levelGap)
+            shake[2] = angle[2] + levelGap
+        }
         runCatching { NativeStabilizer.push(t, shake[0], shake[1], shake[2], angle[0], angle[1], angle[2]) }
     }
 

@@ -64,7 +64,19 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
     constexpr float kMinLevelZoom = 1.1f, kMaxLevelZoom = 1.25f;
     // Turning needs the turned shader variant (sub-pixel resampling, about twice the GPU work of the regular pass on
     // the 17U), so only horizon levelling turns; plain stabilisation moves the crop in even steps for free.
+    // Rawr 17U fork: the frame also turns against the hand's roll whenever the turned variant can run - with
+    // Level horizon, and at 30 fps and below without it (Paulo, Dec 13, vfilm48: plain stabilisation only shifted
+    // the crop, so the roll shake went through untouched). At 60 fps without Level horizon the plain pass stays.
+    static int64_t intervalPrevNs = 0;
+    static float intervalNs = 33.3e6f;
+    {
+        const int64_t now = stabilizerFrameTimeNs().load(std::memory_order_relaxed);
+        if (intervalPrevNs != 0 && now > intervalPrevNs && now - intervalPrevNs < 200'000'000)
+            intervalNs += 0.2f * (float(now - intervalPrevNs) - intervalNs);
+        intervalPrevNs = now;
+    }
     const bool levelling = stabilizerLevelHorizon().load(std::memory_order_relaxed) && turnAvailable;
+    const bool turning = turnAvailable && (levelling || intervalNs > 25e6f);
     // Chosen on a take's first frame and kept for the take, so a sensor mode change mid-take can't jump the zoom
     // (maxTurn below still follows the current margins, so the corners stay covered).
     static float levelScale = 1.0f / kMinLevelZoom;
@@ -99,20 +111,23 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
     const float roomX = halfW + marginX - scale * halfW, roomY = halfH + marginY - scale * halfH;
     stabilizerRoomX().store(roomX / focal, std::memory_order_relaxed);
     stabilizerRoomY().store(roomY / focal, std::memory_order_relaxed);
-    stabilizerRoomRoll().store(levelling ? maxTurn(0.0f, 0.0f) : 0.0f, std::memory_order_relaxed);
+    stabilizerRoomRoll().store(turning ? maxTurn(0.0f, 0.0f) : 0.0f, std::memory_order_relaxed);
     const int64_t frameNs = stabilizerFrameTimeNs().load(std::memory_order_relaxed);
     StabilizerSample shake;
     VideoFastPath::Warp warp{};
     warp.cosAngle = scale;
-    warp.turn = levelling;
-    if (!stabilizerTrack().at(frameNs, shake)) return warp;
+    warp.turn = turning;
+    // The gyro sample for this frame is taken 8 ms before its timestamp: on the 17U (vfilm48, 4K 30 fps walking)
+    // the image moved about a quarter of a frame before the gyro said, and the correction landed that late.
+    constexpr int64_t kGyroLeadNs = 8'000'000;
+    if (!stabilizerTrack().at(frameNs - kGyroLeadNs, shake)) return warp;
     // A camera turn about y moves the scene sideways in the image, about x up and down: the window follows the
     // scene. A turn about the lens axis turns the scene the other way, so the window turns back by the same angle
     // (checked on the 17U: the applied turn cancels the camera's roll in the recorded video).
     const float want[2] = {-shake.yaw * focal, shake.pitch * focal};
     float angle = -shake.roll;
-    if (levelling) {
-        // Level first, then shift with what is left.
+    if (turning) {
+        // Turn first (level, or the hand's roll), then shift with what is left.
         const float turn = maxTurn(0.0f, 0.0f);
         angle = std::clamp(angle, -turn, turn);
         const float c = std::cos(angle), sn = std::fabs(std::sin(angle));
@@ -147,7 +162,7 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
                         static_cast<long long>(frameNs), want[0], want[1], warp.shiftX, warp.shiftY, marginX, marginY,
                         -shake.rawYaw * focal, shake.rawPitch * focal, shake.rawRoll * 57.29578f, focal,
                         -shake.roll * 57.29578f, angle * 57.29578f, 1.0f / scale,
-                        levelling ? maxTurn(0.0f, 0.0f) * 57.29578f : 0.0f);
+                        turning ? maxTurn(0.0f, 0.0f) * 57.29578f : 0.0f);
     return warp;
 }
 }  // namespace
