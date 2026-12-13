@@ -34,6 +34,15 @@ object BurstDrive {
     private val bracketFramesFlow = MutableStateFlow(3)
     private val bracketStepFlow = MutableStateFlow(3)
     /**
+     * CENTRE: the set moved off the meter, in thirds of a stop (Oleg Seknin on Telegram, Dec 13: more frames under or
+     * over the meter without reaching for EV); HDR: the in-camera merge on or off (he merges the DNGs elsewhere).
+     */
+    val BRACKET_SHIFTS = listOf(0, 3, 6, 9, -9, -6, -3)
+    private val bracketShiftFlow = MutableStateFlow(0)
+    private val bracketHdrOnFlow = MutableStateFlow(true)
+    val bracketShiftThirds: StateFlow<Int> = bracketShiftFlow.asStateFlow()
+    val bracketHdrOn: StateFlow<Boolean> = bracketHdrOnFlow.asStateFlow()
+    /**
      * DRIVE is BRACKET (with [on]): a set of ordinary photos around the metered exposure, one per press (the idea and
      * the frame / step choices from apos-fandango's rawr-xiaomi14u; taken by the capture screen's controller).
      */
@@ -44,11 +53,44 @@ object BurstDrive {
     @Volatile var bracketShooting = false
         private set
 
-    /** Each photo's offset from the meter in EV, darkest first, centred on the meter. */
+    /** Each photo's offset from the meter in EV, darkest first, centred on the meter moved by CENTRE. */
     fun bracketEvs(): List<Double> {
         val n = bracketFramesFlow.value
         val step = bracketStepFlow.value / 3.0
-        return List(n) { (it - (n - 1) / 2.0) * step }
+        val shift = bracketShiftFlow.value / 3.0
+        return List(n) { (it - (n - 1) / 2.0) * step + shift }
+    }
+
+    /** CENTRE's value: "0 EV", "+1 EV", "−2 EV". */
+    fun shiftLabel(thirds: Int): String = when {
+        thirds == 0 -> "0 EV"
+        thirds > 0 -> "+${thirds / 3} EV"
+        else -> "−${-thirds / 3} EV"
+    }
+
+    /** The set's darkest and brightest offsets, as RANGE shows them: "±2 EV" when centred, "−3…+1 EV" moved. */
+    fun rangeLabel(): String {
+        val evs = bracketEvs()
+        fun ev(v: Double): String {
+            val t = "%.1f".format(java.util.Locale.ROOT, kotlin.math.abs(v)).removeSuffix(".0")
+            return if (v > 0) "+$t" else if (v < 0) "−$t" else "0"
+        }
+        return if (bracketShiftFlow.value == 0) "±" + ev(evs.last()).removePrefix("+") + " EV"
+        else ev(evs.first()) + "…" + ev(evs.last()) + " EV"
+    }
+
+    fun cycleBracketShift() {
+        if (runFlow.value != null) return
+        val next = BRACKET_SHIFTS[(BRACKET_SHIFTS.indexOf(bracketShiftFlow.value).coerceAtLeast(0) + 1) % BRACKET_SHIFTS.size]
+        bracketShiftFlow.value = next
+        prefs?.edit()?.putInt("bracket_shift", next)?.apply()
+    }
+
+    fun toggleBracketHdr() {
+        if (runFlow.value != null) return
+        bracketHdrOnFlow.value = !bracketHdrOnFlow.value
+        lastFlow.value = ""
+        prefs?.edit()?.putBoolean("bracket_hdr", bracketHdrOnFlow.value)?.apply()
     }
 
     /** "⅓", "⅔", "1", "2", "3" for a step in thirds. */
@@ -126,6 +168,8 @@ object BurstDrive {
         bracketOnFlow.value = p.getBoolean("bracket_on", false) && onFlow.value && !intervalOnFlow.value
         bracketFramesFlow.value = p.getInt("bracket_frames", 3).takeIf { it in BRACKET_FRAMES } ?: 3
         bracketStepFlow.value = p.getInt("bracket_step", 3).takeIf { it in BRACKET_STEPS } ?: 3
+        bracketShiftFlow.value = p.getInt("bracket_shift", 0).takeIf { it in BRACKET_SHIFTS } ?: 0
+        bracketHdrOnFlow.value = p.getBoolean("bracket_hdr", true)
     }
 
     /** DRIVE: SINGLE, BURST, INTERVAL, BRACKET, and round again. */

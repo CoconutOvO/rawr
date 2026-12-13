@@ -751,10 +751,12 @@ class NativeCaptureScreenController(
                     com.rawr.camera.storage.CaptureFileNames.setNextStillSuffix("")
                     drive.bracketFinished("$taken photos")
                     // HDR merge on the phone (apos-fandango's exposure fusion), from the JPEGs, after the set.
-                    if (taken >= 2 && current.jpegEnabled) {
+                    // HDR (the BRACKET row's key) off: the photos only, for merging elsewhere (Oleg Seknin, Dec 13).
+                    if (taken >= 2 && current.jpegEnabled && drive.bracketHdrOn.value) {
                         drive.bracketHdr("HDR…")
                         scope.launch(Dispatchers.IO) {
                             val result = runCatching { drive.hdrMerge(tag, taken, startedWall) }.getOrElse { "HDR failed: ${it.message}" }
+                            android.util.Log.i("RawrBracket", "BRACKET_HDR_RESULT $result")
                             drive.bracketHdr(result)
                         }
                     }

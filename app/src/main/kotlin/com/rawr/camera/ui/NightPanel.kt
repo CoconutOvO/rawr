@@ -182,8 +182,16 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier) {
                 NightChip(com.rawr.camera.burst.BurstDrive.stepLabel(stepThirds) + " EV", "STEP", true, o, "bracket_step") {
                     com.rawr.camera.burst.BurstDrive.cycleBracketStep()
                 }
-                val span = (bracketFrames - 1) / 2.0 * stepThirds / 3.0
-                NightChip(if (last.isNotEmpty()) last else "±" + "%.1f".format(java.util.Locale.ROOT, span) + " EV",
+                // CENTRE moves the set off the meter; HDR turns the in-camera merge off (the DNGs stay either way).
+                val shiftThirds by com.rawr.camera.burst.BurstDrive.bracketShiftThirds.collectAsState()
+                val hdrOn by com.rawr.camera.burst.BurstDrive.bracketHdrOn.collectAsState()
+                NightChip(com.rawr.camera.burst.BurstDrive.shiftLabel(shiftThirds), "CENTRE", shiftThirds != 0, o, "bracket_centre") {
+                    com.rawr.camera.burst.BurstDrive.cycleBracketShift()
+                }
+                NightChip(if (hdrOn) "ON" else "OFF", "HDR", hdrOn, o, "bracket_hdr") {
+                    com.rawr.camera.burst.BurstDrive.toggleBracketHdr()
+                }
+                NightChip(if (last.isNotEmpty()) last else com.rawr.camera.burst.BurstDrive.rangeLabel(),
                     if (last.isNotEmpty()) "LAST SET" else "RANGE", false, o, "bracket_range", width = 96.dp)
             } else {
                 NightChip(if (r.stopping) "STOP" else "${r.kept}/${r.total}", "FRAME", true, o, "bracket_frame", width = 92.dp)
