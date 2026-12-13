@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -58,7 +59,7 @@ private const val STEADY_HOLD_MS = 1500L
  * - ASTRO moves to the 1x and sets focus to infinity; AF comes back when Astro (or NIGHT) goes.
  */
 @Composable
-internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifier: Modifier = Modifier) {
+internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifier: Modifier = Modifier, fill: Boolean = false) {
     val nightOn by NightSettings.modeOn.collectAsState()
     val night = nightOn && state.captureMode == CaptureMode.Photo
     val context = LocalContext.current
@@ -93,8 +94,12 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
     // Paulo (Dec 6): a row of chips at the foot of the picture, just above the values, in the VIEW sheet's style (value
     // over name); held sideways each chip's text turns, as the values row's do.
     val o = state.orientation
+    // Under the picture: across its width as the FILM sheet, its cells sharing the row (Paulo, Dec 13: the row was a
+    // small box, out of proportion with the sheets, and a little higher than them).
+    androidx.compose.runtime.CompositionLocalProvider(LocalChipFill provides fill) {
     Row(
         modifier
+            .then(if (fill) Modifier.fillMaxWidth().padding(horizontal = CaptureDimens.CompactParamRowEdgeInset) else Modifier)
             .flatSheet(androidx.compose.foundation.shape.RoundedCornerShape(14.dp), Color.Black.copy(alpha = .66f))
             .testTag("night_panel")
             .padding(6.dp),
@@ -144,6 +149,7 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
             NightChip(NightPlanner.shotLabel(s), "ISO ${s.iso}", false, o, "night_shot", width = 92.dp)
         }
     }
+    }
 }
 
 /**
@@ -151,7 +157,7 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
  * the time it takes; during a burst the count. The last burst's result stays in the third chip until the next.
  */
 @Composable
-internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier) {
+internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier, fill: Boolean = false) {
     val nightOn by NightSettings.modeOn.collectAsState()
     val on by com.rawr.camera.burst.BurstDrive.on.collectAsState()
     val panoOn by com.rawr.camera.pano.PanoMode.on.collectAsState()
@@ -163,8 +169,12 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier) {
     val run by com.rawr.camera.burst.BurstDrive.run.collectAsState()
     val last by com.rawr.camera.burst.BurstDrive.last.collectAsState()
     val o = state.orientation
+    // Under the picture: across its width as the FILM sheet, its cells sharing the row (Paulo, Dec 13: the row was a
+    // small box, out of proportion with the sheets, and a little higher than them).
+    androidx.compose.runtime.CompositionLocalProvider(LocalChipFill provides fill) {
     Row(
         modifier
+            .then(if (fill) Modifier.fillMaxWidth().padding(horizontal = CaptureDimens.CompactParamRowEdgeInset) else Modifier)
             .flatSheet(androidx.compose.foundation.shape.RoundedCornerShape(14.dp), Color.Black.copy(alpha = .66f))
             .testTag("burst_panel")
             .padding(6.dp),
@@ -216,11 +226,15 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier) {
             NightChip("TAP", "TO STOP", false, o, "burst_stop")
         }
     }
+    }
 }
+
+/** The NIGHT / BURST row spans the picture's width (its cells share it). */
+private val LocalChipFill = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** A NIGHT chip: value over name, as the VIEW sheet's chips; null [onClick] for a readout. */
 @Composable
-private fun NightChip(
+private fun androidx.compose.foundation.layout.RowScope.NightChip(
     value: String,
     label: String,
     active: Boolean,
@@ -233,7 +247,8 @@ private fun NightChip(
     val haptics = LocalCaptureHaptics.current
     androidx.compose.foundation.layout.Box(
         Modifier
-            .width(width)
+            // Across the picture: the cells share the row by their widths; otherwise fixed widths.
+            .then(if (LocalChipFill.current) Modifier.weight(width.value) else Modifier.width(width))
             .height(48.dp)
             // Dock layout: a cell like the rest (name over value, a hairline, white when set), no chip.
             .then(if (DockLayout.on) Modifier.dockCell(false) else Modifier.viewfinderChip(active = active))

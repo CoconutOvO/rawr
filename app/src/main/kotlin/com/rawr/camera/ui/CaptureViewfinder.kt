@@ -304,8 +304,14 @@ internal fun CaptureViewfinder(
                 }
             }
         } else {
-            NightPanel(state, dispatch, Modifier.align(Alignment.BottomCenter).padding(bottom = scopeBottomInset + dockSheetLift))
-            BurstPanel(state, Modifier.align(Alignment.BottomCenter).padding(bottom = scopeBottomInset + dockSheetLift))
+            // Under the picture the row sits where the FILM sheet sits (6 dp off the picture's foot, not the scope's
+            // 10 dp) and spans its width (Paulo, Dec 13).
+            val rowLift = if (PanelPlace.below && !PanelPlace.cleanRecording) 4.dp else 0.dp
+            val rowFill = state.orientation != Orientation.Landscape
+            NightPanel(state, dispatch, Modifier.align(Alignment.BottomCenter)
+                .padding(bottom = (scopeBottomInset + dockSheetLift - rowLift).coerceAtLeast(0.dp)), fill = rowFill)
+            BurstPanel(state, Modifier.align(Alignment.BottomCenter)
+                .padding(bottom = (scopeBottomInset + dockSheetLift - rowLift).coerceAtLeast(0.dp)), fill = rowFill)
         }
         // Rawr 17U fork: PANO's aiming overlay over the picture, its strip and the merge's progress at the foot.
         PanoLayer(state, dispatch, Modifier.matchParentSize(), bottomInset = scopeBottomInset + dockSheetLift)
