@@ -1084,7 +1084,8 @@ internal fun DockFnButton(modifier: Modifier = Modifier) {
                     fontWeight = FontWeight.SemiBold, fontSize = 7.5.sp, lineHeight = 9.sp, letterSpacing = .8.sp, maxLines = 1)
                 val look = LookSheetState.label.uppercase()
                 Text(look, color = Color(0xFFD5D7DB), fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold,
-                    fontSize = if (look.length > 8) 8.5.sp else 10.5.sp, lineHeight = 13.sp, maxLines = 1, softWrap = false)
+                    fontSize = if (look.length > 8) 8.5.sp else 10.5.sp, lineHeight = 13.sp, maxLines = 1, softWrap = false,
+                    modifier = Modifier.marqueeIfLong())  // a long look name scrolls (it was cut at 62 dp)
             }
         }
         return
