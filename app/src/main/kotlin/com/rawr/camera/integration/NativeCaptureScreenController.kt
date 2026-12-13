@@ -752,10 +752,16 @@ class NativeCaptureScreenController(
                     drive.bracketFinished("$taken photos")
                     // HDR merge on the phone (apos-fandango's exposure fusion), from the JPEGs, after the set.
                     // HDR (the BRACKET row's key) off: the photos only, for merging elsewhere (Oleg Seknin, Dec 13).
-                    if (taken >= 2 && current.jpegEnabled && drive.bracketHdrOn.value) {
+                    // HDR JPG: the JPEGs fused; DNG: the DNGs into one linear DNG (apos-fandango's RAW merge); BOTH.
+                    val hdrMode = drive.bracketHdrMode.value
+                    val wantJpeg = (hdrMode == 1 || hdrMode == 3) && current.jpegEnabled
+                    val wantDng = (hdrMode == 2 || hdrMode == 3) && current.dngEnabled
+                    if (taken >= 2 && (wantJpeg || wantDng)) {
                         drive.bracketHdr("HDR…")
+                        val setEvs = action.evs.take(taken)
                         scope.launch(Dispatchers.IO) {
-                            val result = runCatching { drive.hdrMerge(tag, taken, startedWall) }.getOrElse { "HDR failed: ${it.message}" }
+                            val result = runCatching { drive.hdrMerge(tag, taken, startedWall, setEvs, wantJpeg, wantDng) }
+                                .getOrElse { "HDR failed: ${it.message}" }
                             android.util.Log.i("RawrBracket", "BRACKET_HDR_RESULT $result")
                             drive.bracketHdr(result)
                         }

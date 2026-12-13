@@ -8,7 +8,11 @@ import android.net.Uri
 import android.provider.MediaStore
 import java.io.File
 
-/** OpenCV exposure fusion (pano/StackJni.cpp in librawrcam_pano, from apos-fandango's rawr-xiaomi14u). */
+/**
+ * OpenCV exposure fusion and the bracket RAW merge (pano/StackJni.cpp in librawrcam_pano, from apos-fandango's
+ * rawr-xiaomi14u, main 656564fe: deghosting, dark frames brightened before alignment, the set's DNGs into one linear
+ * 16-bit DNG).
+ */
 internal object FrameStackNative {
     private val loaded: Boolean by lazy { runCatching { System.loadLibrary("rawrcam_pano") }.isSuccess }
     val available: Boolean get() = loaded
@@ -22,7 +26,16 @@ internal object FrameStackNative {
      * A bracket set (EV order) fused into one photo (exposure fusion, Mertens et al.), [ref] = the frame nearest the
      * meter; [alignMode] 0 off, 1 handheld (homography), 2 tripod (shift). "OK|…" or why not.
      */
-    external fun fuseHdr(paths: Array<String>, ref: Int, alignMode: Int, outPath: String, quality: Int, progress: Progress?): String
+    external fun fuseHdr(
+        paths: Array<String>, ref: Int, alignMode: Int, outPath: String, quality: Int, strength: Float,
+        /** The frames' EVs (deghosting needs them) and where to write an UltraHDR gain map (null: none). */
+        evs: DoubleArray?, gainPath: String?,
+        /** Leave out frames where something moved against the 0 EV frame. */
+        deghost: Boolean, progress: Progress?
+    ): String
+
+    /** The set's DNGs (EV order) into one linear 16-bit DNG with the whole set's range. "OK|…" or why not. */
+    external fun mergeRawHdr(paths: Array<String>, evs: DoubleArray, ref: Int, alignMode: Int, outPath: String, deghost: Boolean, progress: Progress?): String
 }
 
 /**
@@ -34,8 +47,24 @@ internal object FrameStackNative {
 internal object BracketHdr {
     data class Frame(val uri: Uri, val name: String, val relativePath: String)
 
+    /**
+     * The set's merges as the BRACKET row's HDR key asks: the JPEGs fused ([jpeg]) and / or the DNGs into one linear
+     * DNG ([dng]); returns a line for the row.
+     */
+    fun mergeSet(context: Context, tag: String, count: Int, startedAtMillis: Long, evs: List<Double>,
+                 jpeg: Boolean, dng: Boolean): String {
+        val parts = mutableListOf<String>()
+        if (jpeg) parts += merge(context, tag, count, startedAtMillis, evs)
+        if (dng) parts += mergeDng(context, tag, count, startedAtMillis, evs)
+        return parts.joinToString(" · ")
+    }
+
+    /** The ref: the photo nearest the meter's exposure (CENTRE can move the set off it). */
+    private fun refOf(evs: List<Double>, size: Int): Int =
+        if (evs.size == size) evs.withIndex().minByOrNull { kotlin.math.abs(it.value) }!!.index else size / 2
+
     /** Waits for the set's [count] JPEGs, merges them; returns a line for the BRACKET row. */
-    fun merge(context: Context, tag: String, count: Int, startedAtMillis: Long): String {
+    fun merge(context: Context, tag: String, count: Int, startedAtMillis: Long, evs: List<Double> = emptyList()): String {
         if (!FrameStackNative.available) return "HDR merge not available"
         val frames = waitFor(context, tag, count, startedAtMillis)
         if (frames.size < 2) return if (frames.isEmpty()) "HDR needs JPEG photos" else "HDR: only ${frames.size} JPEG"
@@ -47,10 +76,12 @@ internal object BracketHdr {
                 resolver.openInputStream(f.uri)?.use { input -> out.outputStream().use { input.copyTo(it) } }
                 out.absolutePath
             }
-            val ref = frames.size / 2  // the set is centred on the meter
+            val ref = refOf(evs, frames.size)
             val temp = File(dir, "hdr.jpg")
             val began = android.os.SystemClock.uptimeMillis()
-            val summary = FrameStackNative.fuseHdr(paths.toTypedArray(), ref, 1, temp.absolutePath, 95, null)
+            val known = evs.size == frames.size
+            val summary = FrameStackNative.fuseHdr(paths.toTypedArray(), ref, 1, temp.absolutePath, 95, 1f,
+                if (known) evs.toDoubleArray() else null, null, known, null).substringBefore('\t')
             android.util.Log.i("RawrBracket", "BRACKET_HDR tag=$tag frames=${frames.size} result=$summary " +
                 "ms=${android.os.SystemClock.uptimeMillis() - began}")
             if (!summary.startsWith("OK|")) return "HDR failed: $summary"
@@ -72,26 +103,66 @@ internal object BracketHdr {
         }
     }
 
-    private fun waitFor(context: Context, tag: String, count: Int, startedAtMillis: Long): List<Frame> {
+    /** Waits for the set's [count] DNGs, merges them into "…_BKT<tag>_HDR.dng" beside them. */
+    fun mergeDng(context: Context, tag: String, count: Int, startedAtMillis: Long, evs: List<Double>): String {
+        if (!FrameStackNative.available) return "DNG merge not available"
+        val frames = waitFor(context, tag, count, startedAtMillis, dng = true)
+        if (frames.size < 2) return if (frames.isEmpty()) "HDR DNG needs DNG photos" else "HDR DNG: only ${frames.size} DNG"
+        val resolver = context.contentResolver
+        val dir = File(context.cacheDir, "bracket_dng_$tag").apply { mkdirs() }
+        try {
+            val paths = frames.mapIndexed { i, f ->
+                val out = File(dir, "%02d.dng".format(i + 1))
+                resolver.openInputStream(f.uri)?.use { input -> out.outputStream().use { input.copyTo(it) } }
+                out.absolutePath
+            }
+            val temp = File(dir, "hdr.dng")
+            val began = android.os.SystemClock.uptimeMillis()
+            val known = evs.size == frames.size
+            val summary = FrameStackNative.mergeRawHdr(paths.toTypedArray(),
+                (if (known) evs else List(frames.size) { 0.0 }).toDoubleArray(), refOf(evs, frames.size), 1,
+                temp.absolutePath, true, null)
+            android.util.Log.i("RawrBracket", "BRACKET_HDR_DNG tag=$tag frames=${frames.size} result=$summary " +
+                "ms=${android.os.SystemClock.uptimeMillis() - began}")
+            if (!summary.startsWith("OK|")) return "HDR DNG failed: $summary"
+            val first = frames.first()
+            val name = first.name.replace(Regex("_\\d+(_MF\\d+)?(\\.dng)$", RegexOption.IGNORE_CASE), "_HDR$2")
+            val uri = resolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+                ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/x-adobe-dng")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, first.relativePath)
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }) ?: return "HDR DNG: can't save"
+            resolver.openOutputStream(uri)?.use { out -> temp.inputStream().use { it.copyTo(out) } }
+            resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+            return "DNG saved"
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    private fun waitFor(context: Context, tag: String, count: Int, startedAtMillis: Long, dng: Boolean = false): List<Frame> {
         var last = emptyList<Frame>()
         val deadline = System.currentTimeMillis() + 60_000L
         while (System.currentTimeMillis() < deadline) {
-            last = query(context, tag, startedAtMillis)
+            last = query(context, tag, startedAtMillis, dng)
             if (last.size >= count) return last
             Thread.sleep(500L)
         }
         return last
     }
 
-    private fun query(context: Context, tag: String, startedAtMillis: Long): List<Frame> {
+    private fun query(context: Context, tag: String, startedAtMillis: Long, dng: Boolean = false): List<Frame> {
         val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
         val out = mutableListOf<Frame>()
-        val pattern = Regex("_BKT${tag}_(\\d+)(_MF\\d+)?\\.jpe?g$", RegexOption.IGNORE_CASE)
+        val pattern = if (dng) Regex("_BKT${tag}_(\\d+)(_MF\\d+)?\\.dng$", RegexOption.IGNORE_CASE)
+            else Regex("_BKT${tag}_(\\d+)(_MF\\d+)?\\.jpe?g$", RegexOption.IGNORE_CASE)
         context.contentResolver.query(collection,
             arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME, MediaStore.Images.Media.RELATIVE_PATH),
             "${MediaStore.Images.Media.DISPLAY_NAME} LIKE ? AND ${MediaStore.Images.Media.MIME_TYPE} = ? AND " +
                 "${MediaStore.Images.Media.DATE_ADDED} >= ?",
-            arrayOf("%_BKT${tag}_%", "image/jpeg", ((startedAtMillis / 1000L) - 5L).toString()), null)?.use { c ->
+            arrayOf("%_BKT${tag}_%", if (dng) "image/x-adobe-dng" else "image/jpeg", ((startedAtMillis / 1000L) - 5L).toString()), null)?.use { c ->
             while (c.moveToNext()) {
                 val name = c.getString(1) ?: continue
                 if (!pattern.containsMatchIn(name)) continue

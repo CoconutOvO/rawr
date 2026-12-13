@@ -194,12 +194,12 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier, fi
                 }
                 // CENTRE moves the set off the meter; HDR turns the in-camera merge off (the DNGs stay either way).
                 val shiftThirds by com.rawr.camera.burst.BurstDrive.bracketShiftThirds.collectAsState()
-                val hdrOn by com.rawr.camera.burst.BurstDrive.bracketHdrOn.collectAsState()
+                val hdrMode by com.rawr.camera.burst.BurstDrive.bracketHdrMode.collectAsState()
                 NightChip(com.rawr.camera.burst.BurstDrive.shiftLabel(shiftThirds), "CENTRE", shiftThirds != 0, o, "bracket_centre") {
                     com.rawr.camera.burst.BurstDrive.cycleBracketShift()
                 }
-                NightChip(if (hdrOn) "ON" else "OFF", "HDR", hdrOn, o, "bracket_hdr") {
-                    com.rawr.camera.burst.BurstDrive.toggleBracketHdr()
+                NightChip(com.rawr.camera.burst.BurstDrive.HDR_MODES[hdrMode], "HDR", hdrMode != 0, o, "bracket_hdr") {
+                    com.rawr.camera.burst.BurstDrive.cycleBracketHdr()
                 }
                 NightChip(if (last.isNotEmpty()) last else com.rawr.camera.burst.BurstDrive.rangeLabel(),
                     if (last.isNotEmpty()) "LAST SET" else "RANGE", false, o, "bracket_range", width = 96.dp)

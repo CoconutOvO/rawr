@@ -39,9 +39,11 @@ object BurstDrive {
      */
     val BRACKET_SHIFTS = listOf(0, 3, 6, 9, -9, -6, -3)
     private val bracketShiftFlow = MutableStateFlow(0)
-    private val bracketHdrOnFlow = MutableStateFlow(true)
+    /** HDR: what the set is merged into after it: OFF, JPG (exposure fusion), DNG (one linear DNG), BOTH. */
+    val HDR_MODES = listOf("OFF", "JPG", "DNG", "BOTH")
+    private val bracketHdrModeFlow = MutableStateFlow(1)
     val bracketShiftThirds: StateFlow<Int> = bracketShiftFlow.asStateFlow()
-    val bracketHdrOn: StateFlow<Boolean> = bracketHdrOnFlow.asStateFlow()
+    val bracketHdrMode: StateFlow<Int> = bracketHdrModeFlow.asStateFlow()
     /**
      * DRIVE is BRACKET (with [on]): a set of ordinary photos around the metered exposure, one per press (the idea and
      * the frame / step choices from apos-fandango's rawr-xiaomi14u; taken by the capture screen's controller).
@@ -86,11 +88,11 @@ object BurstDrive {
         prefs?.edit()?.putInt("bracket_shift", next)?.apply()
     }
 
-    fun toggleBracketHdr() {
+    fun cycleBracketHdr() {
         if (runFlow.value != null) return
-        bracketHdrOnFlow.value = !bracketHdrOnFlow.value
+        bracketHdrModeFlow.value = (bracketHdrModeFlow.value + 1) % HDR_MODES.size
         lastFlow.value = ""
-        prefs?.edit()?.putBoolean("bracket_hdr", bracketHdrOnFlow.value)?.apply()
+        prefs?.edit()?.putInt("bracket_hdr_mode", bracketHdrModeFlow.value)?.apply()
     }
 
     /** "⅓", "⅔", "1", "2", "3" for a step in thirds. */
@@ -123,8 +125,8 @@ object BurstDrive {
     /** The HDR merge's progress / result in the BRACKET row's last chip. */
     fun bracketHdr(result: String) { lastFlow.value = result }
 
-    fun hdrMerge(tag: String, count: Int, startedAtMillis: Long): String =
-        context?.let { BracketHdr.merge(it, tag, count, startedAtMillis) } ?: "no context"
+    fun hdrMerge(tag: String, count: Int, startedAtMillis: Long, evs: List<Double>, jpeg: Boolean, dng: Boolean): String =
+        context?.let { BracketHdr.mergeSet(it, tag, count, startedAtMillis, evs, jpeg, dng) } ?: "no context"
 
     fun bracketFinished(result: String) {
         bracketShooting = false
@@ -169,7 +171,7 @@ object BurstDrive {
         bracketFramesFlow.value = p.getInt("bracket_frames", 3).takeIf { it in BRACKET_FRAMES } ?: 3
         bracketStepFlow.value = p.getInt("bracket_step", 3).takeIf { it in BRACKET_STEPS } ?: 3
         bracketShiftFlow.value = p.getInt("bracket_shift", 0).takeIf { it in BRACKET_SHIFTS } ?: 0
-        bracketHdrOnFlow.value = p.getBoolean("bracket_hdr", true)
+        bracketHdrModeFlow.value = p.getInt("bracket_hdr_mode", 1).takeIf { it in HDR_MODES.indices } ?: 1
     }
 
     /** DRIVE: SINGLE, BURST, INTERVAL, BRACKET, and round again. */

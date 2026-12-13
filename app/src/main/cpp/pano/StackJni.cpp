@@ -1,4 +1,4 @@
-// Rawr 17U fork: from apos-fandango's rawr-xiaomi14u (as of his main 98b070c, Dec 13), unchanged.
+// Rawr 17U fork: copied whole from apos-fandango's rawr-xiaomi14u (main 656564fe): Stack, exposure-fusion HDR with deghosting, bracket RAW merge.
 // X14U Stack (Nov 17): a burst's or timed run's JPEGs into one photo.
 //   Average  every frame's mean: a long exposure (smooth water, blurred clouds), and less noise.
 //   Lighten  the brightest value per pixel: star trails, light trails.
@@ -13,9 +13,14 @@
 // frames: land, not clouds or water), the patches' agreeing median; Lanczos resampling. The same measurement
 // steadies the video export (shifts()).
 #include <android/log.h>
+#include "convert/DngConverter.h"
+#include "pano/JpegParams.h"
 #include <jni.h>
 
 #include <algorithm>
+#include <array>
+#include <cstdio>
+#include <cstring>
 #include <cmath>
 #include <functional>
 #include <string>
@@ -441,7 +446,7 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_burst_FrameStackNative
             }
         }
         if (used < 2) return env->NewStringUTF("Fewer than 2 frames could be used (they didn't line up)");
-        std::vector<int> params = {cv::IMWRITE_JPEG_QUALITY, std::clamp(int(quality), 50, 100)};
+        const std::vector<int> params = x14u::jpegParams(int(quality));
         if (!cv::imwrite(out, result, params)) return env->NewStringUTF("Can't write the photo");
         std::string summary = "OK|" + std::to_string(used) + " of " + std::to_string(paths.size()) + " frames";
         if (align) summary += ", " + std::to_string(aligned) + (tripod ? " shifted" : " aligned");
@@ -554,12 +559,76 @@ cv::Mat fusionWeight(const cv::Mat& f) {  // f: CV_32FC3 in [0, 1]
     return w;
 }
 
+// Dec 13 (user: deghosting next): where something moved between the frames of a bracket set. [light]: each frame's
+// light at one scale (the reference's), [valid]: 8-bit masks where a frame isn't clipped (its light can be trusted),
+// [floors]: each frame's noise floor in the same light units (a darker frame's is higher). Each frame is compared
+// with the reference, or where the reference is clipped with its neighbour toward the reference, in log light with
+// the pair's noise floor added (so noise in the dark doesn't count as motion, but a dark object over a bright
+// background does); the frame's typical difference (median: the tone curve's or exposure's small bias) is taken out
+// first. Differences over [threshold] mark the frame moved there: speckles opened away, grown by a few pixels and
+// feathered. Returns per frame a CV_32F mask (1 = don't use this frame here; the reference's stays empty) and the
+// share of the picture marked in any frame.
+std::vector<cv::Mat> ghostMasks(const std::vector<cv::Mat>& light, const std::vector<cv::Mat>& valid,
+                                const std::vector<double>& floors, size_t ref, double threshold, double* percent) {
+    const size_t count = light.size();
+    std::vector<cv::Mat> masks(count);
+    cv::Mat any = cv::Mat::zeros(light[ref].size(), CV_8U);
+    const cv::Mat open = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(3, 3));
+    const cv::Mat grow = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(9, 9));
+    for (size_t k = 0; k < count; ++k) {
+        if (k == ref || light[k].empty() || light[ref].empty()) continue;
+        const size_t towards = k < ref ? k + 1 : k - 1;
+        // The comparison: the reference where it isn't clipped, else the neighbour toward it.
+        cv::Mat target = light[ref].clone(), targetValid = valid[ref].clone();
+        double targetFloor = floors[ref];
+        if (towards != ref && !light[towards].empty()) {
+            const cv::Mat use = (valid[ref] == 0) & (valid[towards] != 0);
+            light[towards].copyTo(target, use);
+            targetValid.setTo(255, use);
+            targetFloor = std::max(targetFloor, floors[towards]);
+        }
+        const cv::Mat both = (valid[k] != 0) & (targetValid != 0);
+        if (cv::countNonZero(both) < 100) continue;
+        const double e = std::max(floors[k], targetFloor);
+        cv::Mat a = light[k] + e, b = target + e, la, lb;
+        cv::log(a, la);
+        cv::log(b, lb);
+        cv::Mat diff = la - lb;
+        // The frame's own bias (median over the trusted points).
+        std::vector<float> samples;
+        samples.reserve(size_t(cv::countNonZero(both)) / 4 + 1);
+        for (int y = 0; y < diff.rows; y += 2) {
+            const float* d = diff.ptr<float>(y);
+            const uchar* t = both.ptr<uchar>(y);
+            for (int x = 0; x < diff.cols; x += 2)
+                if (t[x]) samples.push_back(d[x]);
+        }
+        if (samples.empty()) continue;
+        std::nth_element(samples.begin(), samples.begin() + long(samples.size() / 2), samples.end());
+        const double bias = samples[samples.size() / 2];
+        cv::Mat away = cv::abs(diff - bias);
+        cv::Mat moved = (away > threshold) & both;
+        cv::morphologyEx(moved, moved, cv::MORPH_OPEN, open);
+        cv::dilate(moved, moved, grow);
+        any |= moved;
+        cv::Mat soft;
+        moved.convertTo(soft, CV_32F, 1.0 / 255.0);
+        cv::GaussianBlur(soft, soft, cv::Size(0, 0), 2.0);
+        soft *= 1.5;
+        soft = cv::min(soft, 1.0);
+        masks[k] = soft;
+    }
+    if (percent) *percent = 100.0 * double(cv::countNonZero(any)) / double(any.total());
+    return masks;
+}
+
 }  // namespace
 
 // paths: the set in EV order; ref: the frame nearest the meter; alignMode 0 off, 1 handheld, 2 tripod.
 // progress.onProgress(done, total) false = stop. Returns "OK|<frames> frames[, <n> aligned]" or why not.
 extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_burst_FrameStackNative_fuseHdr(
-    JNIEnv* env, jobject, jobjectArray jpaths, jint jref, jint alignMode, jstring jout, jint quality, jobject progress) {
+    JNIEnv* env, jobject, jobjectArray jpaths, jint jref, jint alignMode, jstring jout, jint quality, jfloat jstrength,
+    jdoubleArray jevs, jstring jgain, jboolean jdeghost, jobject progress) {
     std::vector<std::string> paths;
     const jsize n = env->GetArrayLength(jpaths);
     for (jsize i = 0; i < n; ++i) {
@@ -577,7 +646,7 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_burst_FrameStackNative
         onProgress = env->GetMethodID(cls, "onProgress", "(II)Z");
         env->DeleteLocalRef(cls);
     }
-    const int total = int(count) * 3;
+    const int total = int(count) * 4;
     int done = 0;
     auto tick = [&]() -> bool {
         ++done;
@@ -598,6 +667,16 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_burst_FrameStackNative
                 cv::Mat frame = cv::imread(paths[i], cv::IMREAD_COLOR);
                 bool ok = false;
                 if (!neighbour.empty() && !frame.empty() && frame.size() == size && neighbour.size() == size) {
+                    // Dec 13 (a 9-frame ±4 EV handheld set: frames −4..−2 EV found nothing to match): the darker of
+                    // the pair is brightened to the other's level before measuring, so dark frames show their detail.
+                    {
+                        const double mf = cv::mean(frame)[0] + cv::mean(frame)[1] + cv::mean(frame)[2];
+                        const double mn = cv::mean(neighbour)[0] + cv::mean(neighbour)[1] + cv::mean(neighbour)[2];
+                        if (mf > 1.0 && mn > 1.0) {
+                            if (mf < mn) frame.convertTo(frame, -1, std::min(32.0, mn / mf));
+                            else if (mn < mf) neighbour.convertTo(neighbour, -1, std::min(32.0, mf / mn));
+                        }
+                    }
                     if (alignMode == 2) {
                         ShiftAligner shifter;
                         if (shifter.reference(ShiftAligner::gray32(neighbour), {})) {
@@ -643,14 +722,90 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_burst_FrameStackNative
             f.convertTo(out32, CV_32FC3, 1.0 / 255.0);
             return out32;
         };
+        // Dec 13 (user: UltraHDR for every JPEG): the scene's light at quarter size for the gain map, from the
+        // brightest frame not clipped at each point (frames' EVs from the manifest; display gamma taken as sRGB).
+        const std::string gainPath = jgain ? jstr(env, jgain) : std::string();
+        std::vector<double> evs;
+        if (jevs && env->GetArrayLength(jevs) == jsize(count)) {
+            evs.resize(count);
+            env->GetDoubleArrayRegion(jevs, 0, jsize(count), evs.data());
+        }
+        const bool wantGain = !gainPath.empty() && !evs.empty();
+        const cv::Size quarter(std::max(1, size.width / 4), std::max(1, size.height / 4));
+        cv::Mat light, lightRatio;
+        auto toLinear = [](const cv::Mat& gray) {  // sRGB decode of [0, 1]
+            cv::Mat low = gray / 12.92, shifted = (gray + 0.055) / 1.055, high;
+            cv::pow(shifted, 2.4, high);
+            cv::Mat out = high.clone();
+            low.copyTo(out, gray <= 0.04045);
+            return out;
+        };
+        // Dec 13: deghosting: each aligned frame's light at quarter size (JPEG decoded as sRGB, / its exposure),
+        // compared with the reference's; where a frame moved, its weight goes (the reference's stays).
+        std::vector<cv::Mat> ghost(count);
+        double ghostPercent = 0.0;
+        if (jdeghost && !evs.empty()) {
+            std::vector<cv::Mat> lights(count), valids(count);
+            for (size_t i = 0; i < count; ++i) {
+                const cv::Mat f = load(i);
+                if (!f.empty()) {
+                    cv::Mat small, gray;
+                    cv::resize(f, small, quarter, 0, 0, cv::INTER_AREA);
+                    cv::cvtColor(small, gray, cv::COLOR_BGR2GRAY);
+                    lights[i] = toLinear(gray) / std::pow(2.0, evs[i] - evs[ref]);
+                    valids[i] = gray < 0.92f;
+                }
+                if (!tick()) return env->NewStringUTF("Stopped");
+            }
+            if (!lights[ref].empty()) {
+                // Noise floor: ~1 % of a frame's white (an 8-bit JPEG's dark end), in the reference's light.
+                std::vector<double> floors(count);
+                for (size_t i = 0; i < count; ++i) floors[i] = 0.01 / std::pow(2.0, evs[i] - evs[ref]);
+                const auto masks = ghostMasks(lights, valids, floors, ref, 0.4, &ghostPercent);
+                for (size_t i = 0; i < count; ++i) {
+                    if (masks[i].empty()) continue;
+                    cv::Mat keep = 1.0 - masks[i];
+                    cv::resize(keep, ghost[i], size, 0, 0, cv::INTER_LINEAR);
+                }
+            }
+        } else {
+            done += int(count);
+        }
+        auto weightOf = [&](size_t i, const cv::Mat& f) {
+            cv::Mat w = fusionWeight(f);
+            if (!ghost[i].empty()) w = w.mul(ghost[i]) + 1e-12;
+            return w;
+        };
         // 2. The weights' sum.
         cv::Mat sum = cv::Mat::zeros(size, CV_32F);
         std::vector<bool> usable(count, false);
         for (size_t i = 0; i < count; ++i) {
             const cv::Mat f = load(i);
             if (!f.empty()) {
-                sum += fusionWeight(f);
+                sum += weightOf(i, f);
                 usable[i] = true;
+                if (wantGain) {
+                    cv::Mat small, gray;
+                    cv::resize(f, small, quarter, 0, 0, cv::INTER_AREA);
+                    cv::cvtColor(small, gray, cv::COLOR_BGR2GRAY);
+                    cv::Mat maxc;
+                    {
+                        std::vector<cv::Mat> ch;
+                        cv::split(small, ch);
+                        maxc = cv::max(cv::max(ch[0], ch[1]), ch[2]);
+                    }
+                    const double ratio = std::pow(2.0, evs[i] - evs[ref]);
+                    cv::Mat here = toLinear(gray) / ratio;
+                    if (light.empty()) {
+                        light = here;
+                        lightRatio = cv::Mat(quarter, CV_32F, cv::Scalar(float(ratio)));
+                    } else {
+                        // A brighter frame that isn't clipped here is cleaner.
+                        cv::Mat take = (maxc < 0.92f) & (lightRatio < float(ratio));
+                        here.copyTo(light, take);
+                        lightRatio.setTo(float(ratio), take);
+                    }
+                }
             }
             if (!tick()) return env->NewStringUTF("Stopped");
         }
@@ -662,7 +817,7 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_burst_FrameStackNative
         for (size_t i = 0; i < count; ++i) {
             if (usable[i]) {
                 cv::Mat f = load(i);
-                cv::Mat w = fusionWeight(f) / sum;
+                cv::Mat w = weightOf(i, f) / sum;
                 std::vector<cv::Mat> lap;
                 std::vector<cv::Mat> gw{w};
                 cv::Mat cur = f;
@@ -699,11 +854,59 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_burst_FrameStackNative
         result.clear();
         cv::Mat out8;
         fused.convertTo(out8, CV_8UC3, 255.0);
-        std::vector<int> params = {cv::IMWRITE_JPEG_QUALITY, std::clamp(int(quality), 50, 100)};
+        // Dec 13 (user: many frames looked flat, "HDR-ish"): Strength blends the fusion back toward the reference
+        // frame (the one nearest the meter, never warped), which keeps the scene's own contrast.
+        const double strength = std::clamp(double(jstrength), 0.0, 1.0);
+        if (strength < 0.999) {
+            cv::Mat refImg = cv::imread(paths[ref], cv::IMREAD_COLOR);
+            if (!refImg.empty() && refImg.size() == out8.size()) cv::addWeighted(out8, strength, refImg, 1.0 - strength, 0.0, out8);
+        }
+        const std::vector<int> params = x14u::jpegParams(int(quality));
         if (!cv::imwrite(out, out8, params)) return env->NewStringUTF("Can't write the photo");
+        // The gain map: how much brighter than the photo the scene was (>= 1), log-encoded over [1, max] in a
+        // quarter-size 8-bit gray PNG. Only highlights past the photo's white gain; the rest stays at 1.
+        double gainMax = 1.0;
+        if (wantGain && !light.empty()) {
+            cv::Mat small, gray;
+            cv::resize(out8, small, quarter, 0, 0, cv::INTER_AREA);
+            cv::cvtColor(small, gray, cv::COLOR_BGR2GRAY);
+            gray.convertTo(gray, CV_32F, 1.0 / 255.0);
+            cv::Mat sdr = toLinear(gray);
+            sdr = cv::max(sdr, 1e-3);
+            cv::Mat ratioMap = light / sdr;
+            ratioMap = cv::max(ratioMap, 1.0);
+            cv::Mat logGain;
+            cv::log(ratioMap, logGain);
+            cv::GaussianBlur(logGain, logGain, cv::Size(0, 0), 1.5);
+            double lo = 0.0, hi = 0.0;
+            cv::minMaxLoc(logGain, &lo, &hi);
+            // At most the set's range above the reference (and 3 stops).
+            const double span = std::min(evs[ref] - *std::min_element(evs.begin(), evs.end()), 3.0);
+            const double cap = std::log(std::pow(2.0, std::max(span, 0.0)));
+            hi = std::min(hi, cap);
+            if (hi > std::log(1.05)) {
+                cv::Mat enc;
+                cv::Mat(cv::min(logGain, hi) / hi).convertTo(enc, CV_8U, 255.0);
+                // Dec 13 (a user's merge failed: this OpenCV has no PNG writer): a JPEG at 100, and a gain map that
+                // can't be written only means no UltraHDR, never a failed merge.
+                try {
+                    if (cv::imwrite(gainPath, enc, {cv::IMWRITE_JPEG_QUALITY, 100})) gainMax = std::exp(hi);
+                } catch (const cv::Exception& e) {
+                    STACK_LOG("HDR_GAIN_WRITE_FAIL %s", e.what());
+                }
+            }
+        }
         std::string summary = "OK|" + std::to_string(used) + " frames";
         if (alignMode != 0) summary += ", " + std::to_string(aligned) + " of " + std::to_string(count - 1) + " aligned";
-        STACK_LOG("HDR_FUSE %s levels=%d ref=%d mode=%d", summary.c_str(), levels, int(ref), int(alignMode));
+        if (jdeghost && !evs.empty()) {
+            char g[48];
+            std::snprintf(g, sizeof g, ", deghosted %.1f%%", ghostPercent);
+            summary += g;
+        }
+        STACK_LOG("HDR_FUSE %s levels=%d ref=%d mode=%d strength=%.2f gainMax=%.2f", summary.c_str(), levels, int(ref),
+                  int(alignMode), strength, gainMax);
+        // The gain map's top ratio rides after a tab (none: 1).
+        if (gainMax > 1.0) summary += "\tGAIN=" + std::to_string(gainMax);
         return env->NewStringUTF(summary.c_str());
     } catch (const cv::Exception& e) {
         STACK_LOG("HDR_FUSE_FAIL %s", e.what());
@@ -711,4 +914,171 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_burst_FrameStackNative
     } catch (const std::exception& e) {
         return env->NewStringUTF((std::string("HDR merge failed: ") + e.what()).c_str());
     }
+}
+
+// Dec 13 (user: "DNG later in post"): the bracket set's DNGs merged into one linear 16-bit DNG with the whole set's
+// range (convert::mergeBracketDng). Alignment as the HDR merge (each frame onto its neighbour, chained to the
+// reference), measured on the frames' half-size raw green brought to the same light and clip level per pair.
+// [evs]: the manifest's EV per frame, used when a DNG has no exposure in its EXIF. Returns "OK|<summary>" or an error.
+extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_burst_FrameStackNative_mergeRawHdr(
+    JNIEnv* env, jobject, jobjectArray jpaths, jdoubleArray jevs, jint jref, jint alignMode, jstring jout, jboolean jdeghost,
+    jobject progress) {
+    std::vector<std::string> paths;
+    const jsize n = env->GetArrayLength(jpaths);
+    for (jsize i = 0; i < n; ++i) {
+        auto s = static_cast<jstring>(env->GetObjectArrayElement(jpaths, i));
+        paths.push_back(jstr(env, s));
+        env->DeleteLocalRef(s);
+    }
+    std::vector<double> evs(size_t(n), 0.0);
+    if (jevs && env->GetArrayLength(jevs) == n) env->GetDoubleArrayRegion(jevs, 0, n, evs.data());
+    const std::string out = jstr(env, jout);
+    if (paths.size() < 2) return env->NewStringUTF("Needs at least 2 DNG frames");
+    const size_t count = paths.size();
+    const size_t ref = size_t(std::clamp(int(jref), 0, int(count) - 1));
+    jmethodID onProgress = nullptr;
+    if (progress) {
+        jclass cls = env->GetObjectClass(progress);
+        onProgress = env->GetMethodID(cls, "onProgress", "(II)Z");
+        env->DeleteLocalRef(cls);
+    }
+    const int total = int(count) * 3 + 1;
+    int done = 0;
+    auto tick = [&](int steps) -> bool {
+        done += steps;
+        return !onProgress || env->CallBooleanMethod(progress, onProgress, std::min(done, total), total) == JNI_TRUE;
+    };
+    try {
+        // 1. Half-size raw green and exposure of every frame.
+        std::vector<rawrcam::convert::BracketGreen> greens(count);
+        for (size_t i = 0; i < count; ++i) {
+            std::string error;
+            if (!rawrcam::convert::readBracketGreen(paths[i], &greens[i], &error))
+                return env->NewStringUTF(("Can't read a DNG: " + error).c_str());
+            if (greens[i].width != greens[0].width || greens[i].height != greens[0].height)
+                return env->NewStringUTF("The DNGs' sizes differ");
+            if (!tick(1)) return env->NewStringUTF("Stopped");
+        }
+        // Exposure relative to the reference: the EXIF's (shutter x ISO), else the manifest's EVs.
+        bool exif = true;
+        for (const auto& g : greens) exif = exif && g.exposure > 0;
+        std::vector<double> ratio(count);
+        for (size_t i = 0; i < count; ++i)
+            ratio[i] = exif ? greens[i].exposure / greens[ref].exposure : std::pow(2.0, evs[i] - evs[ref]);
+        const int gw = int(greens[0].width), gh = int(greens[0].height);
+        auto view = [&](size_t i, double cap) {
+            cv::Mat g(gh, gw, CV_32F, greens[i].green.data());
+            cv::Mat light = g / ratio[i];
+            cv::Mat clipped = cv::min(light, cap);
+            clipped = cv::max(clipped / cap, 0.0);
+            cv::Mat gamma;
+            cv::pow(clipped, 1.0 / 2.2, gamma);
+            cv::Mat u8;
+            gamma.convertTo(u8, CV_8U, 255.0);
+            return u8;
+        };
+        // 2. Each frame onto the reference through its neighbours (half-size coordinates, frame -> reference).
+        std::vector<cv::Mat> toRef(count);
+        toRef[ref] = cv::Mat::eye(3, 3, CV_64F);
+        int aligned = 0;
+        auto step = [&](size_t i, size_t towards) {
+            cv::Mat m = cv::Mat::eye(3, 3, CV_64F);
+            bool ok = false;
+            if (alignMode != 0) {
+                // Both at the light both can hold (the brighter frame's white), so they look alike.
+                const double cap = 0.95 * std::min(1.0 / ratio[i], 1.0 / ratio[towards]);
+                const cv::Mat a = view(towards, cap), b = view(i, cap);
+                if (alignMode == 2) {
+                    ShiftAligner shifter;
+                    if (shifter.reference(ShiftAligner::gray32(a), {})) {
+                        cv::Point2d d;
+                        if (shifter.measure(ShiftAligner::gray32(b), d)) {
+                            m.at<double>(0, 2) = d.x;
+                            m.at<double>(1, 2) = d.y;
+                            ok = true;
+                        }
+                    }
+                } else {
+                    cv::Mat abgr, bbgr;
+                    cv::cvtColor(a, abgr, cv::COLOR_GRAY2BGR);
+                    cv::cvtColor(b, bbgr, cv::COLOR_GRAY2BGR);
+                    Aligner aligner;
+                    aligner.reference(abgr);
+                    const cv::Mat h = aligner.transform(bbgr);
+                    if (!h.empty()) { m = h; ok = true; }
+                }
+                if (ok) ++aligned;
+                STACK_LOG("RAW_HDR_ALIGN frame=%d onto=%d ok=%d dx=%.2f dy=%.2f (half size)", int(i), int(towards),
+                          ok ? 1 : 0, m.at<double>(0, 2), m.at<double>(1, 2));
+            }
+            toRef[i] = toRef[towards] * m;
+        };
+        for (size_t i = ref; i-- > 0;) {
+            step(i, i + 1);
+            if (!tick(1)) return env->NewStringUTF("Stopped");
+        }
+        for (size_t i = ref + 1; i < count; ++i) {
+            step(i, i - 1);
+            if (!tick(1)) return env->NewStringUTF("Stopped");
+        }
+        // Dec 13: deghosting on the half-size green, in the reference's place (each frame warped onto it).
+        std::vector<std::vector<float>> ghost(count);
+        double ghostPercent = 0.0;
+        if (jdeghost) {
+            std::vector<cv::Mat> lights(count), valids(count);
+            for (size_t i = 0; i < count; ++i) {
+                cv::Mat g(gh, gw, CV_32F, greens[i].green.data()), placed;
+                if (i == ref) placed = g.clone();
+                else cv::warpPerspective(g, placed, toRef[i], cv::Size(gw, gh), cv::INTER_LINEAR, cv::BORDER_REPLICATE);
+                valids[i] = placed < 0.9f;
+                lights[i] = placed / ratio[i];
+            }
+            // Noise floor: ~0.5 % of a frame's white on the half-size green, in the reference's light.
+            std::vector<double> floors(count);
+            for (size_t i = 0; i < count; ++i) floors[i] = 0.005 / ratio[i];
+            const auto masks = ghostMasks(lights, valids, floors, ref, 0.3, &ghostPercent);
+            for (size_t i = 0; i < count; ++i) {
+                if (masks[i].empty()) continue;
+                ghost[i].assign(size_t(gw) * size_t(gh), 0.f);
+                for (int y = 0; y < gh; ++y) std::memcpy(ghost[i].data() + size_t(y) * size_t(gw), masks[i].ptr<float>(y), size_t(gw) * 4);
+            }
+        }
+        greens.clear();
+        // Half size -> full size: a half-size green pixel (u, v) sits at (2u + 0.5, 2v + 0.5).
+        const cv::Mat a = (cv::Mat_<double>(3, 3) << 2, 0, 0.5, 0, 2, 0.5, 0, 0, 1);
+        std::vector<std::array<double, 9>> refToFrame(count);
+        for (size_t i = 0; i < count; ++i) {
+            cv::Mat full = a * toRef[i].inv() * a.inv();
+            full /= full.at<double>(2, 2);
+            for (int k = 0; k < 9; ++k) refToFrame[i][size_t(k)] = full.at<double>(k / 3, k % 3);
+            if (i == ref) refToFrame[i] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+        }
+        // 3. The merge (progress: one step per frame, the last for writing).
+        bool stop = false;
+        const auto merged = rawrcam::convert::mergeBracketDng(
+            paths, ratio, refToFrame, ref, out,
+            [&](uint32_t, uint32_t) { if (!tick(1)) stop = true; },
+            [&]() { return stop; }, {}, jdeghost ? &ghost : nullptr, uint32_t(gw), uint32_t(gh));
+        if (!merged.ok) return env->NewStringUTF(merged.cancelled ? "Stopped" : ("RAW merge failed: " + merged.error).c_str());
+        char summary[200];
+        std::snprintf(summary, sizeof summary, "OK|%d frames%s, %.1f EV more highlight room, %.2f%% still clipped",
+                      int(count), alignMode != 0 ? (", " + std::to_string(aligned) + " of " + std::to_string(count - 1) + " aligned").c_str() : "",
+                      merged.headroomEv, merged.clippedPercent);
+        if (jdeghost) {
+            const size_t len = std::strlen(summary);
+            std::snprintf(summary + len, sizeof summary - len, ", deghosted %.1f%%", ghostPercent);
+        }
+        STACK_LOG("RAW_HDR_MERGE %s ref=%d exif=%d mode=%d", summary, int(ref), exif ? 1 : 0, int(alignMode));
+        return env->NewStringUTF(summary);
+    } catch (const cv::Exception& e) {
+        STACK_LOG("RAW_HDR_FAIL %s", e.what());
+        return env->NewStringUTF((std::string("RAW merge failed: ") + e.what()).c_str());
+    } catch (const std::exception& e) {
+        return env->NewStringUTF((std::string("RAW merge failed: ") + e.what()).c_str());
+    }
+}
+
+// Dec 13: Settings' chroma subsampling for this library's JPEGs (0 = 4:4:4, 1 = 4:2:2, 2 = 4:2:0).
+extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_burst_FrameStackNative_setJpegSampling(JNIEnv*, jobject, jint sampling) {
+    x14u::jpegSampling().store(std::clamp(int(sampling), 0, 2));
 }
