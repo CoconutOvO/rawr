@@ -172,8 +172,12 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier) {
         if (r == null) {
             NightChip("$frames", "FRAMES", true, o, "burst_frames") { com.rawr.camera.burst.BurstDrive.cycleFrames() }
             NightChip("$fps", "FPS", true, o, "burst_fps") { com.rawr.camera.burst.BurstDrive.cycleFps() }
-            NightChip(if (last.isNotEmpty()) last else NightPlanner.durationLabel(frames / fps.toDouble()),
-                if (last.isNotEmpty()) "LAST BURST" else "RAW", false, o, "burst_info", width = 110.dp)
+            NightChip(NightPlanner.durationLabel(frames / fps.toDouble()), "RAW", false, o, "burst_info")
+            // The viewer; after a burst it reads what the burst kept ("300 frames").
+            val viewerContext = LocalContext.current
+            NightChip(if (last.isNotEmpty()) last else "OPEN", "BURSTS", last.isNotEmpty(), o, "burst_viewer", width = 96.dp) {
+                com.rawr.camera.burst.BurstViewerActivity.open(viewerContext)
+            }
         } else {
             NightChip(if (r.stopping) "STOP" else "${r.kept}/${r.total}", "FRAME", true, o, "burst_frame", width = 92.dp)
             NightChip("$fps", "FPS", false, o, "burst_fps")

@@ -163,6 +163,21 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_video_RawVideoConvertN
     return env->NewStringUTF(error.c_str());
 }
 
+// Rawr 17U fork, burst viewer: {width, height, pixels...} (0xAARRGGBB), or an empty array when the frame can't be read.
+extern "C" JNIEXPORT jintArray JNICALL Java_com_rawr_camera_video_RawVideoConvertNative_nativeThumbnail(
+    JNIEnv* env, jclass, jlong handle, jint index, jint shift) {
+    std::vector<uint32_t> argb;
+    uint32_t w = 0, h = 0;
+    std::string error;
+    if (!converter(handle)->thumbnail(size_t(index), int(shift), argb, w, h, error)) return env->NewIntArray(0);
+    jintArray out = env->NewIntArray(jsize(argb.size() + 2));
+    if (!out) return nullptr;
+    const jint size[2] = {jint(w), jint(h)};
+    env->SetIntArrayRegion(out, 0, 2, size);
+    env->SetIntArrayRegion(out, 2, jsize(argb.size()), reinterpret_cast<const jint*>(argb.data()));
+    return out;
+}
+
 extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_video_RawVideoConvertNative_nativeWav(JNIEnv* env, jclass,
                                                                                                jlong handle, jint fd) {
     std::string error;

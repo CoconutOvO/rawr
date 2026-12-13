@@ -625,6 +625,7 @@ internal fun Shutter(
     // Rawr 17U fork: DRIVE on BURST (Photo): the shutter starts / stops a burst (burst/BurstDrive).
     val burstDrive by com.rawr.camera.burst.BurstDrive.on.collectAsState()
     val nightRun by com.rawr.camera.night.NightRun.run.collectAsState()
+    val burstRun by com.rawr.camera.burst.BurstDrive.run.collectAsState()
     // The ring runs from the press over queue + exposure + readout: the HAL
     // can report capture start a full exposure late, so waiting for it would
     // show a spinner through the whole exposure and flash the ring.
@@ -689,7 +690,7 @@ internal fun Shutter(
             },
         contentAlignment = Alignment.Center
     ) {
-        if (night && nightRun != null) {
+        if ((night && nightRun != null) || (!night && burstRun != null)) {  // a stop square while a burst runs too
             Box(Modifier.size(28.dp).background(CaptureColors.Danger, RoundedCornerShape(6.dp)))
         } else Box(
             Modifier.size(CaptureDimens.ShutterInner)

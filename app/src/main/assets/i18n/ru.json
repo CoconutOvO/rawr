@@ -1962,5 +1962,15 @@
   "FRAMES": "КАДРЫ",
   "LAST BURST": "ПОСЛЕДНЯЯ СЕРИЯ",
   "TAP": "НАЖМИ",
-  "TO STOP": "ДЛЯ ОСТАНОВКИ"
+  "TO STOP": "ДЛЯ ОСТАНОВКИ",
+  "BURSTS": "СЕРИИ",
+  "Bursts": "Серии",
+  "SAVE DNG": "СОХРАНИТЬ DNG",
+  "DELETE BURST": "УДАЛИТЬ СЕРИЮ",
+  "Opening": "Открытие",
+  "Saving": "Сохранение",
+  "Saved to DCIM/Camera": "Сохранено в DCIM/Camera",
+  "Could not save": "Не удалось сохранить",
+  "Could not open the burst": "Не удалось открыть серию",
+  "No bursts yet. In Photo, set DRIVE to BURST and tap the shutter.": "Серий пока нет. В Photo выберите DRIVE = BURST и нажмите на спуск."
 }

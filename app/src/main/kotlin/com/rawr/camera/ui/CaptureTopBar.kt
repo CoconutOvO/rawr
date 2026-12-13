@@ -313,7 +313,9 @@ internal fun CaptureTopBar(
             // into one .rraw). Not in NIGHT / LONG.
             if (dockSplit && !nightTab) cell("drive") {
                 val burstOn by com.rawr.camera.burst.BurstDrive.on.collectAsState()
-                DockToggleCell("DRIVE", if (burstOn) "BURST" else "SINGLE", burstOn, o, onLongClick = {}) {
+                DockToggleCell("DRIVE", if (burstOn) "BURST" else "SINGLE", burstOn, o, onLongClick = {
+                    com.rawr.camera.burst.BurstViewerActivity.open(dockContext)  // a long press: the burst viewer
+                }) {
                     com.rawr.camera.burst.BurstDrive.toggle()
                 }
             }

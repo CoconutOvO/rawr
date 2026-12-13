@@ -57,6 +57,14 @@ class RawVideoConverter final {
     [[nodiscard]] double measuredFps() const;
     /** Writes DNG [index] of the sequence to [outFd] (not closed). */
     bool writeDng(size_t index, int outFd, bool compressed, std::string& error);
+    /**
+     * Rawr 17U fork, burst viewer: frame [index] of the sequence as a small sRGB picture (0xAARRGGBB), one pixel per
+     * 2^[shift] x 2^[shift] CFA quads (shift 2 on 4096x3072: 512x384): black level, the frame's white balance, the
+     * camera's forward matrix, a brightness that puts the frame's mean at mid grey (at most 4 stops up), sRGB gamma.
+     * Not rotated. A look at the frame, not a development.
+     */
+    bool thumbnail(size_t index, int shift, std::vector<uint32_t>& argb, uint32_t& outWidth, uint32_t& outHeight,
+                   std::string& error);
     /** The audio as a WAV, aligned to the first frame (silence before the first chunk). Bytes written, -1 = error. */
     int64_t writeWav(int outFd, std::string& error);
 

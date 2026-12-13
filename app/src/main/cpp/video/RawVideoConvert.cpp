@@ -399,6 +399,145 @@ const RawVideoConverter::Meta* RawVideoConverter::metaFor(int64_t ts) const {
     return best && bestDiff <= tolerance ? best : nullptr;
 }
 
+bool RawVideoConverter::thumbnail(size_t index, int shift, std::vector<uint32_t>& argb, uint32_t& outWidth,
+                                  uint32_t& outHeight, std::string& error) {
+    if (index >= timeline_.size()) {
+        error = "frame out of range";
+        return false;
+    }
+    const FrameRef& f = frames_[timeline_[index]];
+    std::vector<uint8_t> payload(f.bytes);
+    if (!readAt(f.offset, payload.data(), payload.size()) || payload.size() < 20) {
+        error = "frame unreadable";
+        return false;
+    }
+    uint32_t h5[5];
+    std::memcpy(h5, payload.data(), 20);
+    const uint32_t width = h5[0], height = h5[1], bits = h5[2], tileRows = h5[3], tileCount = h5[4];
+    if (width < 16 || height < 16 || tileRows == 0 || tileCount == 0 || payload.size() < 20 + 4ull * tileCount ||
+        uint64_t(tileRows) * tileCount < height) {
+        error = "frame layout";
+        return false;
+    }
+    std::vector<uint32_t> lengths(tileCount);
+    std::memcpy(lengths.data(), payload.data() + 20, 4ull * tileCount);
+    std::vector<uint16_t> raw(size_t(width) * height);
+    size_t tileAt = 20 + 4ull * tileCount;
+    for (uint32_t i = 0; i < tileCount; ++i) {
+        const uint32_t row0 = i * tileRows;
+        if (tileAt + lengths[i] > payload.size()) {
+            error = "frame tiles";
+            return false;
+        }
+        if (row0 < height) {
+            const uint32_t rows = std::min(tileRows, height - row0);
+            tdng_lj92 lj = nullptr;
+            int w2 = 0, h2 = 0, bd = 0, comps = 0;
+            if (tdng_lj92_open(&lj, payload.data() + tileAt, int(lengths[i]), &w2, &h2, &bd, &comps) != 0) {
+                error = "tile unreadable";
+                return false;
+            }
+            const bool ok = uint32_t(w2) * 2 == width && uint32_t(h2) == rows &&
+                            tdng_lj92_decode(lj, raw.data() + size_t(row0) * width, int(width), 0, nullptr, 0) == 0;
+            tdng_lj92_close(lj);
+            if (!ok) {
+                error = "tile decode";
+                return false;
+            }
+        }
+        tileAt += lengths[i];
+    }
+    // Levels and white balance as writeDng takes them.
+    const RawDngParams& p = params_;
+    std::array<double, 4> black = p.black;
+    double white = p.white > 0 ? p.white : double((1u << bits) - 1);
+    std::array<double, 3> neutral = p.neutral;
+    const int cfa = std::clamp(p.cfa, 0, 3);
+    static const int kPos[4][4] = {{0, 1, 2, 3}, {1, 0, 3, 2}, {2, 3, 0, 1}, {3, 2, 1, 0}};
+    if (const Meta* m = metaFor(f.ts)) {
+        if (m->blackRggb[0] > 0 || m->blackRggb[1] > 0 || m->blackRggb[2] > 0 || m->blackRggb[3] > 0)
+            for (int i = 0; i < 4; ++i) black[size_t(i)] = m->blackRggb[size_t(kPos[cfa][i])];
+        if (m->white > 0) white = m->white;
+        if (m->neutral[0] > 0 && m->neutral[1] > 0 && m->neutral[2] > 0)
+            neutral = {m->neutral[0], m->neutral[1], m->neutral[2]};
+    }
+    const double maxCode = double((1u << bits) - 1);
+    if (white > maxCode) {
+        double depth = 1;
+        while (depth <= white) depth *= 2;
+        const double k = (maxCode + 1) / depth;
+        white = std::min(maxCode, std::round(white * k));
+        for (auto& b : black) b *= k;
+    }
+    // Colour of each 2x2 position: 0 R, 1 G, 2 B.
+    static const int kColour[4][4] = {{0, 1, 1, 2}, {1, 0, 2, 1}, {1, 2, 0, 1}, {2, 1, 1, 0}};
+    const int step = 1 << std::clamp(shift, 0, 5);  // quads per output pixel, a side
+    const uint32_t ow = (width / 2) / uint32_t(step), oh = (height / 2) / uint32_t(step);
+    if (ow == 0 || oh == 0) {
+        error = "frame too small";
+        return false;
+    }
+    // Camera RGB (white balanced) to linear sRGB: the forward matrix (to XYZ D50), then XYZ D50 to sRGB.
+    float cam[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+    if (p.forwardMatrix1.size() == 9) {
+        static const double kXyzToSrgb[9] = {3.1338561, -1.6168667, -0.4906146, -0.9787684, 1.9161415,
+                                             0.0334540, 0.0719453,  -0.2289914, 1.4052427};
+        for (int r = 0; r < 3; ++r)
+            for (int c = 0; c < 3; ++c) {
+                double v = 0;
+                for (int k = 0; k < 3; ++k) v += kXyzToSrgb[r * 3 + k] * p.forwardMatrix1[size_t(k * 3 + c)];
+                cam[r * 3 + c] = float(v);
+            }
+    }
+    const float gain[3] = {float(1.0 / std::max(1e-3, neutral[0])), float(1.0 / std::max(1e-3, neutral[1])),
+                           float(1.0 / std::max(1e-3, neutral[2]))};
+    std::vector<float> lin(size_t(ow) * oh * 3);
+    double meanG = 0;
+    // Four quads per output pixel (its corners' quarters) when it spans several: steadier than one sample.
+    const int taps = step > 1 ? 2 : 1;
+    for (uint32_t oy = 0; oy < oh; ++oy)
+        for (uint32_t ox = 0; ox < ow; ++ox) {
+            float sum[3] = {0, 0, 0};
+            int count[3] = {0, 0, 0};
+            for (int ty = 0; ty < taps; ++ty)
+                for (int tx = 0; tx < taps; ++tx) {
+                    const uint32_t qx = ox * uint32_t(step) + uint32_t(tx * step / 2);
+                    const uint32_t qy = oy * uint32_t(step) + uint32_t(ty * step / 2);
+                    for (int k = 0; k < 4; ++k) {
+                        const uint32_t x = qx * 2 + uint32_t(k & 1), y = qy * 2 + uint32_t(k >> 1);
+                        const float v = (float(raw[size_t(y) * width + x]) - float(black[size_t(k)])) /
+                                        float(std::max(1.0, white - black[size_t(k)]));
+                        sum[kColour[cfa][k]] += std::clamp(v, 0.0f, 1.0f);
+                        ++count[kColour[cfa][k]];
+                    }
+                }
+            float* o = &lin[(size_t(oy) * ow + ox) * 3];
+            for (int c = 0; c < 3; ++c) o[c] = std::min(1.0f, sum[c] / float(std::max(1, count[c])) * gain[c]);
+            meanG += o[1];
+        }
+    meanG /= double(size_t(ow) * oh);
+    const float expose = float(std::clamp(0.18 / std::max(1e-4, meanG), 1.0, 16.0));
+    argb.resize(size_t(ow) * oh);
+    auto encode = [](float v) {
+        v = std::clamp(v, 0.0f, 1.0f);
+        const float s = v <= 0.0031308f ? 12.92f * v : 1.055f * std::pow(v, 1.0f / 2.4f) - 0.055f;
+        return uint32_t(std::lround(std::clamp(s, 0.0f, 1.0f) * 255.0f));
+    };
+    for (size_t i = 0; i < argb.size(); ++i) {
+        const float* c = &lin[i * 3];
+        // Soft shoulder so lifted highlights don't clip hard.
+        float rgb[3];
+        for (int r = 0; r < 3; ++r) {
+            const float v = (cam[r * 3] * c[0] + cam[r * 3 + 1] * c[1] + cam[r * 3 + 2] * c[2]) * expose;
+            rgb[r] = v <= 0.0f ? 0.0f : v / (1.0f + 0.25f * v) * 1.25f;
+        }
+        argb[i] = 0xFF000000u | (encode(rgb[0]) << 16) | (encode(rgb[1]) << 8) | encode(rgb[2]);
+    }
+    outWidth = ow;
+    outHeight = oh;
+    return true;
+}
+
 bool RawVideoConverter::writeDng(size_t index, int outFd, bool compressed, std::string& error) {
     if (timeline_.empty()) setParams(params_);
     if (index >= timeline_.size()) {

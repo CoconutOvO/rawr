@@ -1962,5 +1962,15 @@
   "FRAMES": "BILDER",
   "LAST BURST": "LETZTE SERIE",
   "TAP": "TIPPEN",
-  "TO STOP": "ZUM STOPPEN"
+  "TO STOP": "ZUM STOPPEN",
+  "BURSTS": "SERIEN",
+  "Bursts": "Serien",
+  "SAVE DNG": "DNG SICHERN",
+  "DELETE BURST": "SERIE LÖSCHEN",
+  "Opening": "Öffnen",
+  "Saving": "Sichern",
+  "Saved to DCIM/Camera": "In DCIM/Camera gesichert",
+  "Could not save": "Sichern fehlgeschlagen",
+  "Could not open the burst": "Serie konnte nicht geöffnet werden",
+  "No bursts yet. In Photo, set DRIVE to BURST and tap the shutter.": "Noch keine Serien. In Photo DRIVE auf BURST stellen und den Auslöser antippen."
 }

@@ -2332,5 +2332,15 @@
   "FRAMES": "ফ্রেম",
   "LAST BURST": "শেষ বার্স্ট",
   "TAP": "ট্যাপ",
-  "TO STOP": "থামাতে"
+  "TO STOP": "থামাতে",
+  "BURSTS": "বার্স্ট",
+  "Bursts": "বার্স্ট",
+  "SAVE DNG": "DNG সেভ",
+  "DELETE BURST": "মুছুন",
+  "Opening": "খুলছে",
+  "Saving": "সেভ হচ্ছে",
+  "Saved to DCIM/Camera": "DCIM/Camera-তে সেভ হয়েছে",
+  "Could not save": "সেভ করা যায়নি",
+  "Could not open the burst": "বার্স্ট খোলা যায়নি",
+  "No bursts yet. In Photo, set DRIVE to BURST and tap the shutter.": "এখনও কোনো বার্স্ট নেই। Photo-তে DRIVE কে BURST করুন এবং শাটারে ট্যাপ করুন।"
 }

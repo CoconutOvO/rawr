@@ -1962,5 +1962,15 @@
   "FRAMES": "IMAGES",
   "LAST BURST": "DERNIÈRE RAFALE",
   "TAP": "TOUCHER",
-  "TO STOP": "POUR ARRÊTER"
+  "TO STOP": "POUR ARRÊTER",
+  "BURSTS": "RAFALES",
+  "Bursts": "Rafales",
+  "SAVE DNG": "ENREGISTRER DNG",
+  "DELETE BURST": "SUPPRIMER",
+  "Opening": "Ouverture",
+  "Saving": "Enregistrement",
+  "Saved to DCIM/Camera": "Enregistré dans DCIM/Camera",
+  "Could not save": "Enregistrement impossible",
+  "Could not open the burst": "Impossible d'ouvrir la rafale",
+  "No bursts yet. In Photo, set DRIVE to BURST and tap the shutter.": "Pas encore de rafales. En Photo, réglez DRIVE sur BURST et touchez le déclencheur."
 }
