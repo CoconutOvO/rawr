@@ -596,7 +596,7 @@ internal fun FilmStockSheet(
                     Text("+", color = CaptureColors.AccentSoft, fontFamily = CaptureMono, fontSize = 10.sp, maxLines = 1,
                         style = ViewfinderTextStyle)
                     Text(tr("FROM PHOTO"), color = Color.White.copy(alpha = .85f), fontFamily = CaptureMono, fontSize = 11.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, style = ViewfinderTextStyle)
+                        maxLines = 1, style = ViewfinderTextStyle, modifier = Modifier.marqueeIfLong())
                 }
             }
         }
@@ -664,8 +664,8 @@ private fun CardView(card: Card, onTap: () -> Unit, onHold: (Boolean) -> Unit) {
             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
             fontSize = 11.sp,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = ViewfinderTextStyle
+            style = ViewfinderTextStyle,
+            modifier = Modifier.marqueeIfLong()
         )
     }
 }
