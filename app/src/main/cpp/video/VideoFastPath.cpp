@@ -24,6 +24,10 @@
 #include "video_fast_turn_p010.h"
 #include "video_fast_halfturn_nv12.h"
 #include "video_fast_halfturn_p010.h"
+#include "video_fast_filmturn_nv12.h"
+#include "video_fast_filmturn_p010.h"
+#include "video_fast_halffilmturn_nv12.h"
+#include "video_fast_halffilmturn_p010.h"
 #include "video_fast_yuv_nv12.h"
 #include "video_fast_yuv_p010.h"
 #include "vulkan/HostMemory.h"
@@ -235,6 +239,20 @@ VideoFastPath::VideoFastPath(VkPhysicalDevice physical, VkDevice device, uint32_
             filmLowPipeline_ = VK_NULL_HANDLE;
             __android_log_print(ANDROID_LOG_WARN, "RawrNativeVideo", "VIDEO_FAST_FILM_UNAVAILABLE %s", e.what());
         }
+        // Film with horizon levelling: optional, without it a film recording moves the crop only.
+        if (filmPipeline_) try {
+            if (half)
+                makePipeline(tenBit ? video_fast_halffilmturn_p010_spv : video_fast_halffilmturn_nv12_spv,
+                             tenBit ? video_fast_halffilmturn_p010_spv_size : video_fast_halffilmturn_nv12_spv_size,
+                             filmTurnPipeline_, "fast path 2x film turn pipeline");
+            else
+                makePipeline(tenBit ? video_fast_filmturn_p010_spv : video_fast_filmturn_nv12_spv,
+                             tenBit ? video_fast_filmturn_p010_spv_size : video_fast_filmturn_nv12_spv_size,
+                             filmTurnPipeline_, "fast path film turn pipeline");
+        } catch (const std::exception& e) {
+            filmTurnPipeline_ = VK_NULL_HANDLE;
+            __android_log_print(ANDROID_LOG_WARN, "RawrNativeVideo", "VIDEO_FAST_FILM_TURN_UNAVAILABLE %s", e.what());
+        }
         try {
             makePipeline(video_fast_meter_low_spv, video_fast_meter_low_spv_size, meterLowPipeline_,
                          "fast path meter pipeline");
@@ -289,6 +307,8 @@ void VideoFastPath::destroy() noexcept {
     if (filmPipeline_) vkDestroyPipeline(device_, filmPipeline_, nullptr);
     if (filmLowPipeline_) vkDestroyPipeline(device_, filmLowPipeline_, nullptr);
     filmPipeline_ = filmLowPipeline_ = VK_NULL_HANDLE;
+    if (filmTurnPipeline_) vkDestroyPipeline(device_, filmTurnPipeline_, nullptr);
+    filmTurnPipeline_ = VK_NULL_HANDLE;
     if (meterLowPipeline_) vkDestroyPipeline(device_, meterLowPipeline_, nullptr);
     meterLowPipeline_ = VK_NULL_HANDLE;
     for (auto& image : meter_) rawrcam::vulkan::destroyOwnedImage(device_, image);
@@ -355,8 +375,7 @@ void VideoFastPath::record(VkCommandBuffer command, uint32_t frameSlot, const Vi
                              nullptr, 0, nullptr, 1, &reuse);
     }
     // Film mode: the engine's film takes the LUT's place, so there is no bake.
-    const bool filmMode = film != nullptr && film->run && film->width && film->height && filmAvailable() &&
-                          !(warp != nullptr && warp->turn);
+    const bool filmMode = film != nullptr && film->run && film->width && film->height && filmAvailable();
     if (filmMode) {
         std::vector<VkImageMemoryBarrier> ready;
         for (auto* images : {&filmIn_, &filmOut_}) {
@@ -430,7 +449,9 @@ void VideoFastPath::record(VkCommandBuffer command, uint32_t frameSlot, const Vi
     }
     // Horizon levelling (turn and zoom) runs the turned variant; plain stabilisation moves the crop of the regular
     // pass in even steps (the CFA phase), which costs nothing.
-    const bool turned = warp != nullptr && warp->turn && turnPipeline_ != VK_NULL_HANDLE;
+    // With the film, the turned film variant (its small image follows the same window, video_fast_yuv.comp).
+    const bool turned = warp != nullptr && warp->turn &&
+                        (filmMode ? filmTurnPipeline_ : turnPipeline_) != VK_NULL_HANDLE;
     const int32_t cropShiftX = (warp != nullptr && !turned) ? int32_t(warp->shiftX) & ~1 : 0;
     const int32_t cropShiftY = (warp != nullptr && !turned) ? int32_t(warp->shiftY) & ~1 : 0;
     params.warp[0] = turned ? warp->cosAngle : 1.0f;
@@ -551,7 +572,7 @@ void VideoFastPath::record(VkCommandBuffer command, uint32_t frameSlot, const Vi
     }
     // (If the engine could not record this frame - it logs why - its image keeps this slot's previous film frame.)
     vkCmdBindPipeline(command, VK_PIPELINE_BIND_POINT_COMPUTE,
-                      filmMode ? filmPipeline_ : (turned ? turnPipeline_ : pipeline_));
+                      filmMode ? (turned ? filmTurnPipeline_ : filmPipeline_) : (turned ? turnPipeline_ : pipeline_));
     vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout_, 0, 1, &sets_[frameSlot], 0,
                             nullptr);
     vkCmdPushConstants(command, pipelineLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);

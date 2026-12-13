@@ -48,12 +48,14 @@ class VideoFastPath final {
     // bind its own pipelines); the RAW -> YUV pass then gives each pixel the film's colour and tone with its own
     // luminance detail in place of the tone LUT. One 4K pass in all instead of the five of the full path (demosaic,
     // white balance, reduction, back to full size, YUV pack): on the 17U in 4K 30 fps that path cost 3.5-5 W more
-    // than a recording without the film even with the engine at 960x540 (Dec 12). Not with the turned variant.
+    // than a recording without the film even with the engine at 960x540 (Dec 12). With horizon levelling, the turned film variant.
     struct FilmPass {
         uint32_t width = 0, height = 0;
         std::function<bool(VkCommandBuffer, uint32_t slot, VkImageView input, VkImageView output)> run;
     };
     bool filmAvailable() const noexcept { return filmPipeline_ != VK_NULL_HANDLE && filmLowPipeline_ != VK_NULL_HANDLE; }
+    // Film with horizon levelling (the turned film variant).
+    bool filmTurnAvailable() const noexcept { return filmAvailable() && filmTurnPipeline_ != VK_NULL_HANDLE; }
 
     // Rawr 17U fork: the scene meter's image (auto exposure while recording). The full path meters its demosaiced
     // frame; this pass has none, so with [meter] it bins the RAW into a quarter-size linear camera-colour image
@@ -109,6 +111,7 @@ class VideoFastPath final {
     VkPipeline pipeline_ = VK_NULL_HANDLE;
     VkPipeline turnPipeline_ = VK_NULL_HANDLE;   // turn and zoom (horizon levelling)
     VkPipeline filmPipeline_ = VK_NULL_HANDLE;     // RAW -> YUV with the film sampled (film mode)
+    VkPipeline filmTurnPipeline_ = VK_NULL_HANDLE;  // the same, turned and zoomed (film with horizon levelling)
     VkPipeline filmLowPipeline_ = VK_NULL_HANDLE;  // RAW -> the small image the engine films
     // Film mode, per frame slot: the image the engine films and its film frame (RGBA16F, sampled by the pass).
     std::array<rawrcam::vulkan::OwnedImage, kSlots> filmIn_{}, filmOut_{};

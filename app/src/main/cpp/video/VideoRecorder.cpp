@@ -385,9 +385,12 @@ void VideoRecorder::record(VkCommandBuffer command, uint32_t frameSlot, uint32_t
         bakeTone.cameraToWorkingColumnMajor3x3 = cameraToAp1.data();
         bakeTone.params = params;
         const auto& buffer = *output_.yuvFrames_[imageIndex].buffer;
-        // The film's pass has no turned variant: with the film, stabilisation moves the crop only.
+        // With the film, horizon levelling runs the turned film variant (Paulo, Dec 13: the release had film
+        // recordings without it).
         const auto warp = stabilizerWarp(*resources_.demosaic_, resources_.processingKey_.kept,
-                                         resources_.fast_->turnAvailable() && !filmFused, resources_.fast_->half());
+                                         filmFused ? resources_.fast_->filmTurnAvailable()
+                                                   : resources_.fast_->turnAvailable(),
+                                         resources_.fast_->half());
         VideoFastPath::FilmPass filmPass{};
         if (filmFused) {
             const VkExtent2D filmSize = videoFilmExtent(output_.extent_.width, output_.extent_.height, filmLook_);

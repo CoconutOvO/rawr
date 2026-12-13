@@ -173,8 +173,14 @@ void main() {
     vec2 scale = vec2(pc.outWidth, pc.outHeight) / vec2(lowSize);
     int side = scale.x >= 3.0 ? 4 : 2;
     vec2 centre = (vec2(p) + 0.5) * scale;
+    // Rawr 17U fork: horizon levelling - the small image follows the turned, zoomed window as the RAW to YUV pass
+    // does (fp.warp: scale * cos, scale * sin, shift; 1, 0, 0, 0 when the frame is not turned), so the film and the
+    // pixels it is laid on line up. The block stays axis-aligned: at this size the turn inside it does not matter.
+    vec2 c = vec2(pc.cropX, pc.cropY) + 0.5 * vec2(pc.outWidth, pc.outHeight);
+    vec2 d = vec2(pc.cropX, pc.cropY) + centre - c;
+    vec2 source = c + vec2(fp.warp.x * d.x - fp.warp.y * d.y, fp.warp.y * d.x + fp.warp.x * d.y) + fp.warp.zw;
     // An even origin keeps the CFA phase (the crop is even).
-    ivec2 origin = ivec2(pc.cropX, pc.cropY) + (ivec2(centre - 0.5 * float(side) + 0.5) & ~1);
+    ivec2 origin = ivec2(source - 0.5 * float(side) + 0.5) & ~1;
     vec4 shading = lensShadingGainsAt(vec2(origin) + 0.5 * float(side));
     vec3 gain = vec3(shading.x, 0.5 * (shading.y + shading.z), shading.w);
     vec3 sum = vec3(0.0);
