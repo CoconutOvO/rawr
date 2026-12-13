@@ -22,7 +22,7 @@ object PanoMode {
     fun setOn(value: Boolean) { onFlow.value = value }
 
     /** The set in progress (state for the overlay and the strip). */
-    val set = com.rawr.camera.ui.PanoSet()
+    internal val set = com.rawr.camera.ui.PanoSet()
 
     /** What the shutter does in PANO; set by the overlay while it is shown. */
     @Volatile var shutter: (() -> Unit)? = null
