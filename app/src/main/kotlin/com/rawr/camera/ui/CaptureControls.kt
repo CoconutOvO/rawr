@@ -531,6 +531,9 @@ internal fun ModeSelectorStrip(
     // letter spacing there, still no scrolling.
     BoxWithConstraints(modifier) {
     val compact = constraints.hasBoundedWidth && maxWidth < 300.dp
+    // Landscape (compact): a step smaller type, and the room it frees goes between the words (Paulo, Dec 13: the
+    // first try was very cramped).
+    val tabPad = if (compact) 6.dp else 9.dp
     // Rawr 17U fork: PHOTO / VIDEO as a capsule with the active mode filled in the accent colour (was two text labels).
     Row(
         Modifier
@@ -572,7 +575,9 @@ internal fun ModeSelectorStrip(
                             Modifier
                         }
                     )
-                    .padding(horizontal = if (compact) 4.dp else 9.dp)
+                    // The tab in use draws its dot 9 dp in: a little more room before its text, so the dot sits
+                    // clear of the first letter (Paulo, Dec 13: the dot sat on the P).
+                    .padding(start = tabPad + if (isSelected && DockLayout.on && DockLayout.relief) 6.dp else 0.dp, end = tabPad)
                     .testTag(CaptureTestTags.captureMode(if (panoTab) "Pano" else if (longTab) "Long" else if (nightTab) "Night" else mode.name))
                     .then(
                         if (enabled) {
@@ -612,7 +617,7 @@ internal fun ModeSelectorStrip(
                     },
                     fontFamily = CaptureMono,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
+                    fontSize = if (compact) 9.sp else 10.sp,
                     letterSpacing = if (compact) 0.sp else .4.sp
                 )
             }
@@ -1148,7 +1153,7 @@ private fun TurnedFnWithLook(modifier: Modifier, open: Boolean, tap: () -> Unit)
             val look = shortLookName()
             Text(look, color = Color(0xFFD5D7DB), fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold,
                 fontSize = if (look.length > 5) 8.5.sp else 11.sp, lineHeight = 13.sp, maxLines = 1, softWrap = false,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 40.dp))
+                modifier = Modifier.widthIn(max = 40.dp).marqueeIfLong())
         }
     }
     val keyModifier = Modifier
