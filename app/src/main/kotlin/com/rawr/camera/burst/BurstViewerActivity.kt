@@ -74,6 +74,11 @@ class BurstViewerActivity : ComponentActivity() {
     private var selected by mutableIntStateOf(0)
     private var large by mutableStateOf<Bitmap?>(null)
     private var busy by mutableStateOf("")
+    // The merge's range: frames A to B (both in), set from the chosen frame.
+    private var rangeA by mutableIntStateOf(0)
+    private var rangeB by mutableIntStateOf(0)
+    private var thumbMs = 0L
+    private var thumbCount = 0
     private val small = mutableStateMapOf<Int, Bitmap>()
     private val covers = mutableStateMapOf<String, Bitmap>()
     private val asked = HashSet<Int>()
@@ -157,6 +162,8 @@ class BurstViewerActivity : ComponentActivity() {
                     asked.clear()
                     large = null
                     selected = 0
+                    rangeA = 0
+                    rangeB = (result.frames - 1).coerceAtLeast(0)
                     open = result
                     select(0)
                 }
@@ -192,7 +199,10 @@ class BurstViewerActivity : ComponentActivity() {
         val mine = generation
         worker.execute {
             if (mine != generation) return@execute
+            val began = android.os.SystemClock.uptimeMillis()
             val bitmap = runCatching { bitmapOf(current.handle, index, 3, current.rotation) }.getOrNull() ?: return@execute
+            thumbMs += android.os.SystemClock.uptimeMillis() - began
+            if (++thumbCount % 10 == 0) android.util.Log.i("RawrBurst", "BURST_THUMBS count=$thumbCount avgMs=${thumbMs / thumbCount}")
             runOnUiThread { if (mine == generation) small[index] = bitmap }
         }
     }
@@ -225,6 +235,56 @@ class BurstViewerActivity : ComponentActivity() {
                 message
             }.getOrElse { it.message ?: "failed" }
             android.util.Log.i("RawrBurst", "BURST_SAVE_DNG frame=${index + 1} name=$name error=$error")
+            runOnUiThread {
+                busy = ""
+                Toast.makeText(this, if (error.isEmpty()) tr("Saved to DCIM/Camera") + ": $name" else tr("Could not save") + ": $error",
+                    Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    /** Frames A to B merged into one DNG in DCIM/Camera: [combine] 3 = STACK (aligned average), 2 = TRAILS (lighten). */
+    private fun merge(combine: Int) {
+        val current = open ?: return
+        if (busy.isNotEmpty()) return
+        val first = minOf(rangeA, rangeB)
+        val count = (maxOf(rangeA, rangeB) - first + 1).coerceAtMost(MAX_MERGE)
+        if (count < 2) {
+            Toast.makeText(this, tr("Set A and B on two different frames first"), Toast.LENGTH_LONG).show()
+            return
+        }
+        busy = "Merging"
+        val mine = generation
+        worker.execute {
+            val kind = if (combine == 2) "TRAILS" else "STACK"
+            val name = current.clip.name.removeSuffix(".rraw") + "_${kind}_" + (first + 1).toString().padStart(3, '0') +
+                "-" + (first + count).toString().padStart(3, '0') + ".dng"
+            val began = android.os.SystemClock.uptimeMillis()
+            var report = ""
+            val error = runCatching {
+                if (mine != generation) return@runCatching "closed"
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/x-adobe-dng")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "DCIM/Camera")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: return@runCatching "no file"
+                val answer = contentResolver.openFileDescriptor(uri, "rw")?.use { pfd ->
+                    RawVideoConvertNative.nativeMerge(current.handle, first, count, combine, pfd.fd)
+                } ?: "no file|"
+                val message = answer.substringBefore('|')
+                report = answer.substringAfter('|', "")
+                if (message.isEmpty()) {
+                    contentResolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+                } else {
+                    contentResolver.delete(uri, null, null)
+                }
+                message
+            }.getOrElse { it.message ?: "failed" }
+            android.util.Log.i("RawrBurst", "BURST_MERGE kind=$kind first=${first + 1} count=$count name=$name error=$error " +
+                "$report wallMs=${android.os.SystemClock.uptimeMillis() - began}")
             runOnUiThread {
                 busy = ""
                 Toast.makeText(this, if (error.isEmpty()) tr("Saved to DCIM/Camera") + ": $name" else tr("Could not save") + ": $error",
@@ -311,7 +371,9 @@ class BurstViewerActivity : ComponentActivity() {
                     LaunchedEffect(index, current.handle) { askSmall(index) }
                     Box(
                         Modifier.size(96.dp, 72.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF1B1B1E))
-                            .border(2.dp, if (index == selected) Color(0xFFE56456) else Color.Transparent, RoundedCornerShape(6.dp))
+                            .border(2.dp, if (index == selected) Color(0xFFE56456)
+                                else if (index in minOf(rangeA, rangeB)..maxOf(rangeA, rangeB)) Color(0xFF6C8CD5)
+                                else Color.Transparent, RoundedCornerShape(6.dp))
                             .clickable { select(index) }
                     ) {
                         small[index]?.let {
@@ -319,6 +381,16 @@ class BurstViewerActivity : ComponentActivity() {
                         }
                     }
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+            // The merge: A and B mark the range on the chosen frame (blue in the strip); STACK and TRAILS merge it.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Key("A ${rangeA + 1}") { rangeA = selected }
+                Key("B ${rangeB + 1}") { rangeB = selected }
+                Spacer(Modifier.weight(1f))
+                Key(tr("TRAILS")) { merge(2) }
+                Key(tr("STACK"), accent = true) { merge(3) }
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -345,6 +417,9 @@ class BurstViewerActivity : ComponentActivity() {
     }
 
     companion object {
+        /** Most frames in one merge (time, not memory: the stacker works in strips). */
+        const val MAX_MERGE = 100
+
         fun open(context: Context) {
             context.startActivity(Intent(context, BurstViewerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }

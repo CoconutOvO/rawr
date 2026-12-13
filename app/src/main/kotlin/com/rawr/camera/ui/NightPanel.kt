@@ -157,6 +157,8 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier) {
     if (!on || nightOn || state.captureMode != CaptureMode.Photo) return
     val frames by com.rawr.camera.burst.BurstDrive.frames.collectAsState()
     val fps by com.rawr.camera.burst.BurstDrive.fps.collectAsState()
+    val intervalOn by com.rawr.camera.burst.BurstDrive.intervalOn.collectAsState()
+    val intervalS by com.rawr.camera.burst.BurstDrive.intervalS.collectAsState()
     val run by com.rawr.camera.burst.BurstDrive.run.collectAsState()
     val last by com.rawr.camera.burst.BurstDrive.last.collectAsState()
     val o = state.orientation
@@ -171,8 +173,11 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier) {
         val r = run
         if (r == null) {
             NightChip("$frames", "FRAMES", true, o, "burst_frames") { com.rawr.camera.burst.BurstDrive.cycleFrames() }
-            NightChip("$fps", "FPS", true, o, "burst_fps") { com.rawr.camera.burst.BurstDrive.cycleFps() }
-            NightChip(NightPlanner.durationLabel(frames / fps.toDouble()), "RAW", false, o, "burst_info")
+            // INTERVAL: EVERY n seconds in FPS's place.
+            if (intervalOn) NightChip("$intervalS S", "EVERY", true, o, "burst_every") { com.rawr.camera.burst.BurstDrive.cycleInterval() }
+            else NightChip("$fps", "FPS", true, o, "burst_fps") { com.rawr.camera.burst.BurstDrive.cycleFps() }
+            NightChip(NightPlanner.durationLabel(if (intervalOn) frames * intervalS.toDouble() else frames / fps.toDouble()),
+                "RAW", false, o, "burst_info")
             // The viewer; after a burst it reads what the burst kept ("300 frames").
             val viewerContext = LocalContext.current
             NightChip(if (last.isNotEmpty()) last else "OPEN", "BURSTS", last.isNotEmpty(), o, "burst_viewer", width = 96.dp) {
@@ -180,7 +185,8 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier) {
             }
         } else {
             NightChip(if (r.stopping) "STOP" else "${r.kept}/${r.total}", "FRAME", true, o, "burst_frame", width = 92.dp)
-            NightChip("$fps", "FPS", false, o, "burst_fps")
+            if (intervalOn) NightChip("$intervalS S", "EVERY", false, o, "burst_every")
+            else NightChip("$fps", "FPS", false, o, "burst_fps")
             NightChip("TAP", "TO STOP", false, o, "burst_stop")
         }
     }

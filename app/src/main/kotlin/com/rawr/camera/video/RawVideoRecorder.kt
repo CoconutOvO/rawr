@@ -50,7 +50,9 @@ class RawVideoRecorder(private val context: Context, private val preview: RawPre
                              * sound, [burstFrames] frames at the camera's [fps] / [burstEvery], with Photo's own
                              * viewfinder left on. 0 = a RAW video.
                              */
-                            burstFrames: Int = 0, burstEvery: Int = 1) {
+                            burstFrames: Int = 0, burstEvery: Int = 1,
+                            /** DRIVE on INTERVAL: milliseconds between the burst's frames (0 = a burst at a frame rate). */
+                            burstIntervalMs: Int = 0) {
         check(!running) { "Video recording already active" }
         val rotation = preview.videoRotationDegrees(deviceRotationDegrees)
         check(rotation >= 0) { "Camera orientation is not ready for recording" }
@@ -84,6 +86,7 @@ class RawVideoRecorder(private val context: Context, private val preview: RawPre
             if (burst) {
                 header.put("fps", (chosen / burstEvery.coerceAtLeast(1)).coerceAtLeast(1))
                 header.put("burstFrames", burstFrames)
+                if (burstIntervalMs > 0) header.put("burstIntervalMs", burstIntervalMs)
             }
             // The largest frame: 16 bits per pixel (a RAW10 stream needs less). The recorded area: RawVideoArea.
             val area = RawVideoArea.of(snapshot, chosen)

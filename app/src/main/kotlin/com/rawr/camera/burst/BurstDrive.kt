@@ -24,7 +24,15 @@ object BurstDrive {
 
     data class Run(val total: Int, val kept: Int = 0, val stopping: Boolean = false, val startedAtMs: Long = 0L)
 
+    /** INTERVAL: seconds between photos. */
+    val INTERVALS = listOf(1, 2, 5, 10, 30, 60)
+
     private var prefs: SharedPreferences? = null
+    private val intervalOnFlow = MutableStateFlow(false)
+    private val intervalFlow = MutableStateFlow(2)
+    /** DRIVE is INTERVAL (with [on]): one photo every [intervalS] seconds, FRAMES of them, into one .rraw. */
+    val intervalOn: StateFlow<Boolean> = intervalOnFlow.asStateFlow()
+    val intervalS: StateFlow<Int> = intervalFlow.asStateFlow()
     private val onFlow = MutableStateFlow(false)
     private val framesFlow = MutableStateFlow(30)
     private val fpsFlow = MutableStateFlow(10)
@@ -50,12 +58,26 @@ object BurstDrive {
         onFlow.value = p.getBoolean("on", false)
         framesFlow.value = p.getInt("frames", 30).takeIf { it in FRAMES } ?: 30
         fpsFlow.value = p.getInt("fps", 10).takeIf { it in SPEEDS } ?: 10
+        intervalOnFlow.value = p.getBoolean("interval_on", false) && onFlow.value
+        intervalFlow.value = p.getInt("interval", 2).takeIf { it in INTERVALS } ?: 2
     }
 
+    /** DRIVE: SINGLE, BURST, INTERVAL, and round again. */
     fun toggle() {
         if (runFlow.value != null) return
-        onFlow.value = !onFlow.value
-        prefs?.edit()?.putBoolean("on", onFlow.value)?.apply()
+        when {
+            !onFlow.value -> { onFlow.value = true; intervalOnFlow.value = false }
+            !intervalOnFlow.value -> intervalOnFlow.value = true
+            else -> { onFlow.value = false; intervalOnFlow.value = false }
+        }
+        prefs?.edit()?.putBoolean("on", onFlow.value)?.putBoolean("interval_on", intervalOnFlow.value)?.apply()
+    }
+
+    fun cycleInterval() {
+        if (runFlow.value != null) return
+        val next = INTERVALS[(INTERVALS.indexOf(intervalFlow.value).coerceAtLeast(0) + 1) % INTERVALS.size]
+        intervalFlow.value = next
+        prefs?.edit()?.putInt("interval", next)?.apply()
     }
 
     fun cycleFrames() {
@@ -83,14 +105,17 @@ object BurstDrive {
         val preview = preview ?: return
         val total = framesFlow.value
         val fps = fpsFlow.value
+        // INTERVAL: one camera frame in 30 x seconds.
+        val interval = if (intervalOnFlow.value) intervalFlow.value else 0
+        val every = if (interval > 0) CAMERA_FPS * interval else CAMERA_FPS / fps
         runFlow.value = Run(total, startedAtMs = android.os.SystemClock.uptimeMillis())
         Thread({
             val recorder = RawVideoRecorder(context, preview)
             var result = ""
             try {
                 recorder.start(CAMERA_FPS, preview.captureDeviceRotationDegrees, "Burst", "Native", startTone = false,
-                    burstFrames = total, burstEvery = CAMERA_FPS / fps)
-                val limitMs = total * 1000L / fps + 6_000L
+                    burstFrames = total, burstEvery = every, burstIntervalMs = interval * 1000)
+                val limitMs = total * 1000L * every / CAMERA_FPS + 6_000L
                 val started = android.os.SystemClock.uptimeMillis()
                 while (true) {
                     Thread.sleep(40)
@@ -104,7 +129,7 @@ object BurstDrive {
                 val kept = stats.optInt("burstKept")
                 val lost = stats.optInt("dropped")
                 result = "$kept frames" + if (lost > 0) " · $lost lost" else ""
-                android.util.Log.i("RawrBurst", "BURST_DONE asked=$total fps=$fps kept=$kept dropped=$lost " +
+                android.util.Log.i("RawrBurst", "BURST_DONE asked=$total fps=$fps intervalS=$interval kept=$kept dropped=$lost " +
                     "cameraMissed=${stats.optInt("cameraMissed")} fileMB=${stats.optDouble("fileMB")} " +
                     "MBps=${stats.optDouble("MBps")} writeMBpsMin1s=${stats.optDouble("writeMBpsMin1s")} " +
                     "ms=${android.os.SystemClock.uptimeMillis() - started}")

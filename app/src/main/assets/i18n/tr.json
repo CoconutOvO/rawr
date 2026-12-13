@@ -2342,5 +2342,10 @@
   "Saved to DCIM/Camera": "DCIM/Camera'ya kaydedildi",
   "Could not save": "Kaydedilemedi",
   "Could not open the burst": "Seri açılamadı",
-  "No bursts yet. In Photo, set DRIVE to BURST and tap the shutter.": "Henüz seri yok. Photo'da DRIVE'ı BURST yapın ve deklanşöre dokunun."
+  "No bursts yet. In Photo, set DRIVE to BURST and tap the shutter.": "Henüz seri yok. Photo'da DRIVE'ı BURST yapın ve deklanşöre dokunun.",
+  "INTERVAL": "ARALIK",
+  "EVERY": "HER",
+  "STACK": "YIĞ",
+  "Merging": "Birleştiriliyor",
+  "Set A and B on two different frames first": "Önce A ve B'yi iki farklı kareye koyun"
 }

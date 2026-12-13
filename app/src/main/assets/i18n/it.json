@@ -1972,5 +1972,10 @@
   "Saved to DCIM/Camera": "Salvato in DCIM/Camera",
   "Could not save": "Impossibile salvare",
   "Could not open the burst": "Impossibile aprire la raffica",
-  "No bursts yet. In Photo, set DRIVE to BURST and tap the shutter.": "Ancora nessuna raffica. In Photo, imposta DRIVE su BURST e tocca l'otturatore."
+  "No bursts yet. In Photo, set DRIVE to BURST and tap the shutter.": "Ancora nessuna raffica. In Photo, imposta DRIVE su BURST e tocca l'otturatore.",
+  "INTERVAL": "INTERVALLO",
+  "EVERY": "OGNI",
+  "STACK": "IMPILA",
+  "Merging": "Unione",
+  "Set A and B on two different frames first": "Imposta prima A e B su due foto diverse"
 }

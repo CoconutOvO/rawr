@@ -328,6 +328,8 @@ internal object RawVideoConvertNative {
     /** "" when written, else the error. [fd] stays open. */
     @JvmStatic external fun nativeDng(handle: Long, index: Int, fd: Int, compressed: Boolean): String
     @JvmStatic external fun nativeWav(handle: Long, fd: Int): String
+    /** Burst viewer: [count] frames from [first] merged into one DNG on [fd] (3 stack, 2 trails): "error|report". */
+    @JvmStatic external fun nativeMerge(handle: Long, first: Int, count: Int, combine: Int, fd: Int): String
     /** Burst viewer: {width, height, 0xAARRGGBB pixels...} of DNG [index] at 1 pixel per 2^[shift] CFA quads a side. */
     @JvmStatic external fun nativeThumbnail(handle: Long, index: Int, shift: Int): IntArray
     @JvmStatic external fun nativeClose(handle: Long)

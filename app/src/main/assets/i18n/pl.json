@@ -1972,5 +1972,10 @@
   "Saved to DCIM/Camera": "Zapisano w DCIM/Camera",
   "Could not save": "Nie udało się zapisać",
   "Could not open the burst": "Nie udało się otworzyć serii",
-  "No bursts yet. In Photo, set DRIVE to BURST and tap the shutter.": "Brak serii. W Photo ustaw DRIVE na BURST i dotknij spustu."
+  "No bursts yet. In Photo, set DRIVE to BURST and tap the shutter.": "Brak serii. W Photo ustaw DRIVE na BURST i dotknij spustu.",
+  "INTERVAL": "INTERWAŁ",
+  "EVERY": "CO",
+  "STACK": "STOS",
+  "Merging": "Łączenie",
+  "Set A and B on two different frames first": "Najpierw ustaw A i B na dwóch różnych klatkach"
 }

@@ -2342,5 +2342,10 @@
   "Saved to DCIM/Camera": "DCIM/Camera-তে সেভ হয়েছে",
   "Could not save": "সেভ করা যায়নি",
   "Could not open the burst": "বার্স্ট খোলা যায়নি",
-  "No bursts yet. In Photo, set DRIVE to BURST and tap the shutter.": "এখনও কোনো বার্স্ট নেই। Photo-তে DRIVE কে BURST করুন এবং শাটারে ট্যাপ করুন।"
+  "No bursts yet. In Photo, set DRIVE to BURST and tap the shutter.": "এখনও কোনো বার্স্ট নেই। Photo-তে DRIVE কে BURST করুন এবং শাটারে ট্যাপ করুন।",
+  "INTERVAL": "ইন্টারভাল",
+  "EVERY": "প্রতি",
+  "STACK": "স্ট্যাক",
+  "Merging": "মার্জ হচ্ছে",
+  "Set A and B on two different frames first": "আগে দুটি আলাদা ফ্রেমে A এবং B সেট করুন"
 }

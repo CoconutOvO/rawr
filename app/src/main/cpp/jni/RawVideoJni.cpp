@@ -163,6 +163,15 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_video_RawVideoConvertN
     return env->NewStringUTF(error.c_str());
 }
 
+// Rawr 17U fork, burst viewer: frames merged into one DNG; "" or the error, then '|' and the stacker's report.
+extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_video_RawVideoConvertNative_nativeMerge(
+    JNIEnv* env, jclass, jlong handle, jint first, jint count, jint combine, jint fd) {
+    std::string error, report;
+    converter(handle)->mergeDng(size_t(std::max(0, int(first))), size_t(std::max(0, int(count))), int(combine), fd,
+                                error, report);
+    return env->NewStringUTF((error + "|" + report).c_str());
+}
+
 // Rawr 17U fork, burst viewer: {width, height, pixels...} (0xAARRGGBB), or an empty array when the frame can't be read.
 extern "C" JNIEXPORT jintArray JNICALL Java_com_rawr_camera_video_RawVideoConvertNative_nativeThumbnail(
     JNIEnv* env, jclass, jlong handle, jint index, jint shift) {
