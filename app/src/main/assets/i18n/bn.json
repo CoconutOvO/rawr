@@ -2315,5 +2315,6 @@
   "Not in video: print diffusion is too heavy to run on every frame. Photos keep it.": "ভিডিওতে নেই: প্রিন্ট ডিফিউশন প্রতিটি ফ্রেমে চালানোর জন্য খুব ভারী। ছবিতে এটি থাকে।",
   "FILM is not recorded with LOG or HDR on. This video keeps the LOG / HDR picture.": "LOG বা HDR চালু থাকলে FILM রেকর্ড হয় না। এই ভিডিওতে LOG / HDR ছবি থাকে।",
   "FILM is not recorded above 30 fps. This video keeps the picture without the film.": "৩০ fps-এর উপরে FILM রেকর্ড হয় না। এই ভিডিওতে ফিল্ম ছাড়া ছবি থাকে।",
-  "FILM is not recorded with a lens DCP profile. This video keeps the DCP colour.": "লেন্সের DCP প্রোফাইল থাকলে FILM রেকর্ড হয় না। এই ভিডিওতে DCP-র রং থাকে।"
+  "FILM is not recorded with a lens DCP profile. This video keeps the DCP colour.": "লেন্সের DCP প্রোফাইল থাকলে FILM রেকর্ড হয় না। এই ভিডিওতে DCP-র রং থাকে।",
+  "Strong also zooms in 1.1x at 30 fps and below, for more room to steady the frame.": "Strong ৩০ fps বা তার কমে ১.১x জুমও করে, যাতে ছবি স্থির রাখতে বেশি জায়গা থাকে।"
 }

@@ -82,6 +82,10 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
     static float levelScale = 1.0f / kMinLevelZoom;
     static int64_t levelScaleNs = 0;
     float scale = 1.0f;
+    // Rawr 17U fork: Strong zooms 1.1x whenever the frame turns, so the shift has ~290 px a side in 4K instead of
+    // ~120 (Paulo, Dec 13, vfilm51b: Strong without Level horizon left 97% of the sideways shake).
+    const bool strongZoom = turning && !levelling && stabilizerStrongZoom().load(std::memory_order_relaxed);
+    if (strongZoom) scale = 1.0f / kMinLevelZoom;
     if (levelling) {
         const int64_t nowNs = stabilizerFrameTimeNs().load(std::memory_order_relaxed);
         if (nowNs - levelScaleNs > 500'000'000 || nowNs < levelScaleNs) {
@@ -116,7 +120,8 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
     // clipped on 67% of the frames).
     const auto rollRoom = [&]() {
         if (levelling) return maxTurn(0.0f, 0.0f);
-        const float keepX = 0.7f * marginX, keepY = 0.7f * marginY;
+        // 70% of the room the zoom leaves (the margin itself without the zoom).
+        const float keepX = 0.7f * (halfW + marginX - scale * halfW), keepY = 0.7f * (halfH + marginY - scale * halfH);
         return maxTurn(keepX, keepY);
     };
     const float turnRoom = turning ? rollRoom() : 0.0f;

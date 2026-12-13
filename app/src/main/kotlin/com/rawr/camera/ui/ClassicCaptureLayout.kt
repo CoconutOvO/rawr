@@ -628,7 +628,8 @@ internal fun StabilizerEffect(isVideo: Boolean) {
     androidx.compose.runtime.LaunchedEffect(cellMode) { if (cellMode >= 0) mode = cellMode }
     val sensor = androidx.compose.runtime.remember { com.rawr.camera.video.StabilizerSensor(context) }
     androidx.compose.runtime.DisposableEffect(isVideo, mode, levelHorizon) {
-        sensor.configure(isVideo && mode > 0, com.rawr.camera.video.StabilizerSensor.smoothingSeconds(mode), levelHorizon)
+        sensor.configure(isVideo && mode > 0, com.rawr.camera.video.StabilizerSensor.smoothingSeconds(mode), levelHorizon,
+            strongZoom = mode >= 2)
         onDispose { sensor.close() }
     }
 }

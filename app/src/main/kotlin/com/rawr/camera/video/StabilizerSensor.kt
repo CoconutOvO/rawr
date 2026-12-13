@@ -55,7 +55,7 @@ internal class StabilizerSensor(context: Context) : SensorEventListener {
     private var roomCountdown = 0
 
     @Synchronized
-    fun configure(on: Boolean, smoothingSeconds: Float, levelHorizon: Boolean = false) {
+    fun configure(on: Boolean, smoothingSeconds: Float, levelHorizon: Boolean = false, strongZoom: Boolean = false) {
         seconds = smoothingSeconds.coerceAtLeast(.05f)
         val want = on && gyro != null
         if (want != enabled) {
@@ -75,6 +75,7 @@ internal class StabilizerSensor(context: Context) : SensorEventListener {
         }
         horizon = wantHorizon
         runCatching { NativeStabilizer.setLevelHorizon(wantHorizon) }
+        runCatching { NativeStabilizer.setStrongZoom(want && strongZoom) }
         enabled = want
         runCatching { NativeStabilizer.setEnabled(want) }
         StabilizerState.setActive(want)

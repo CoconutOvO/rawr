@@ -1945,5 +1945,6 @@
   "Not in video: print diffusion is too heavy to run on every frame. Photos keep it.": "Não disponível em vídeo: a difusão da impressão é demasiado pesada para correr em cada frame. As fotos mantêm-na.",
   "FILM is not recorded with LOG or HDR on. This video keeps the LOG / HDR picture.": "O FILM não é gravado com LOG ou HDR ligado. Este vídeo fica com a imagem LOG / HDR.",
   "FILM is not recorded above 30 fps. This video keeps the picture without the film.": "O FILM não é gravado acima de 30 fps. Este vídeo fica com a imagem sem o filme.",
-  "FILM is not recorded with a lens DCP profile. This video keeps the DCP colour.": "O FILM não é gravado com um perfil DCP da lente. Este vídeo fica com a cor do DCP."
+  "FILM is not recorded with a lens DCP profile. This video keeps the DCP colour.": "O FILM não é gravado com um perfil DCP da lente. Este vídeo fica com a cor do DCP.",
+  "Strong also zooms in 1.1x at 30 fps and below, for more room to steady the frame.": "O Strong também amplia 1.1x a 30 fps ou menos, para ter mais margem para estabilizar a imagem."
 }

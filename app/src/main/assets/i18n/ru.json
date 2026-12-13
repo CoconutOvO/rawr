@@ -1945,5 +1945,6 @@
   "Not in video: print diffusion is too heavy to run on every frame. Photos keep it.": "Недоступно в видео: диффузия печати слишком тяжела для каждого кадра. В фото она сохраняется.",
   "FILM is not recorded with LOG or HDR on. This video keeps the LOG / HDR picture.": "FILM не записывается при включённом LOG или HDR. Это видео сохраняет изображение LOG / HDR.",
   "FILM is not recorded above 30 fps. This video keeps the picture without the film.": "FILM не записывается выше 30 кадр/с. Это видео сохраняет изображение без плёнки.",
-  "FILM is not recorded with a lens DCP profile. This video keeps the DCP colour.": "FILM не записывается с DCP-профилем объектива. Это видео сохраняет цвет DCP."
+  "FILM is not recorded with a lens DCP profile. This video keeps the DCP colour.": "FILM не записывается с DCP-профилем объектива. Это видео сохраняет цвет DCP.",
+  "Strong also zooms in 1.1x at 30 fps and below, for more room to steady the frame.": "Strong также увеличивает в 1.1x при 30 кадр/с и ниже, чтобы было больше запаса для стабилизации."
 }
