@@ -1955,5 +1955,12 @@
   "TOO BRIGHT": "НАДТО ЯСКРАВО",
   "NEEDS THE DARK": "ПОТРІБНА ТЕМРЯВА",
   "HANDHELD": "З РУК",
-  "HOLD STILL": "НЕ РУХАТИ"
+  "HOLD STILL": "НЕ РУХАТИ",
+  "DRIVE": "ЗЙОМКА",
+  "SINGLE": "ОДИН",
+  "BURST": "СЕРІЯ",
+  "FRAMES": "КАДРИ",
+  "LAST BURST": "ОСТАННЯ СЕРІЯ",
+  "TAP": "НАТИСНИ",
+  "TO STOP": "ЩОБ ЗУПИНИТИ"
 }

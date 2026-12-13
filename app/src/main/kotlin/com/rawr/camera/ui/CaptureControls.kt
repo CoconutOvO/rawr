@@ -622,6 +622,8 @@ internal fun Shutter(
     // Rawr 17U fork, NIGHT (from apos-fandango's rawr-xiaomi14u): the shutter plans and takes the Night shot; during a
     // run it is a stop square (the frames in are merged).
     val night by com.rawr.camera.night.NightSettings.modeOn.collectAsState()
+    // Rawr 17U fork: DRIVE on BURST (Photo): the shutter starts / stops a burst (burst/BurstDrive).
+    val burstDrive by com.rawr.camera.burst.BurstDrive.on.collectAsState()
     val nightRun by com.rawr.camera.night.NightRun.run.collectAsState()
     // The ring runs from the press over queue + exposure + readout: the HAL
     // can report capture start a full exposure late, so waiting for it would
@@ -668,7 +670,8 @@ internal fun Shutter(
                 contentDescription = if (countingDown) "Cancel self timer" else "Shutter"
                 onClick {
                     haptics.capture()
-                    dispatch(if (night) com.rawr.camera.night.NightControl.pressAction() else TriggerCapture)
+                    if (burstDrive && !night) com.rawr.camera.burst.BurstDrive.press()
+                    else dispatch(if (night) com.rawr.camera.night.NightControl.pressAction() else TriggerCapture)
                     true
                 }
             }.pointerInput(Unit) {
@@ -676,7 +679,8 @@ internal fun Shutter(
                     pressed = true
                     try {
                         haptics.capture()
-                        dispatch(if (night) com.rawr.camera.night.NightControl.pressAction() else TriggerCapture)
+                        if (burstDrive && !night) com.rawr.camera.burst.BurstDrive.press()
+                    else dispatch(if (night) com.rawr.camera.night.NightControl.pressAction() else TriggerCapture)
                         tryAwaitRelease()
                     } finally {
                         pressed = false

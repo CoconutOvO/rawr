@@ -136,6 +136,11 @@ object DockLayout {
             photoPins.value = photoPins.value + "mem"
             prefs.edit().putBoolean("mem_pinned_once", true).putStringSet("pins_photo", photoPins.value).apply()
         }
+        // DRIVE (Dec 13) joined the row above the picture the same way: it starts there once.
+        if (!prefs.getBoolean("drive_pinned_once", false)) {
+            photoPins.value = photoPins.value + "drive"
+            prefs.edit().putBoolean("drive_pinned_once", true).putStringSet("pins_photo", photoPins.value).apply()
+        }
         prefs.getStringSet("pins_video", null)?.let { videoPins.value = it.toSet() }
         loadCustom(context)
     }
@@ -188,7 +193,7 @@ object DockLayout {
         set(value) { editState.value = value }
 
     // The fixed options (the row above the picture), per mode; kept across launches.
-    private val photoDefault = setOf("format", "timer", "flash", "film", "multif", "mem")
+    private val photoDefault = setOf("format", "drive", "timer", "flash", "film", "multif", "mem")
     private val videoDefault = setOf("aspect", "res", "fps", "log", "codec", "stab")
     private val photoPins = mutableStateOf(photoDefault)
     private val videoPins = mutableStateOf(videoDefault)

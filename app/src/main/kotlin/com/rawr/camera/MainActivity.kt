@@ -1004,6 +1004,9 @@ class MainActivity : ComponentActivity() {
             // NIGHT (from apos-fandango's rawr-xiaomi14u): a shutter key takes the planned shot, or stops a run going
             // (the frames in are merged).
             captureViewModel.controller.dispatch(com.rawr.camera.night.NightControl.pressAction())
+        } else if (com.rawr.camera.burst.BurstDrive.on.value) {
+            // Rawr 17U fork: DRIVE on BURST: a shutter key starts the burst, or stops the one running.
+            com.rawr.camera.burst.BurstDrive.press()
         } else {
             captureViewModel.controller.dispatch(TriggerCapture)
         }

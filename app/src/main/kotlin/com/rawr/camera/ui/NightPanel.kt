@@ -146,6 +146,42 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
     }
 }
 
+/**
+ * Rawr 17U fork: the BURST row (Photo with DRIVE on BURST; burst/BurstDrive), where NIGHT's row sits: FRAMES and FPS,
+ * the time it takes; during a burst the count. The last burst's result stays in the third chip until the next.
+ */
+@Composable
+internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier) {
+    val nightOn by NightSettings.modeOn.collectAsState()
+    val on by com.rawr.camera.burst.BurstDrive.on.collectAsState()
+    if (!on || nightOn || state.captureMode != CaptureMode.Photo) return
+    val frames by com.rawr.camera.burst.BurstDrive.frames.collectAsState()
+    val fps by com.rawr.camera.burst.BurstDrive.fps.collectAsState()
+    val run by com.rawr.camera.burst.BurstDrive.run.collectAsState()
+    val last by com.rawr.camera.burst.BurstDrive.last.collectAsState()
+    val o = state.orientation
+    Row(
+        modifier
+            .flatSheet(androidx.compose.foundation.shape.RoundedCornerShape(14.dp), Color.Black.copy(alpha = .66f))
+            .testTag("burst_panel")
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (DockLayout.on) 0.dp else 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val r = run
+        if (r == null) {
+            NightChip("$frames", "FRAMES", true, o, "burst_frames") { com.rawr.camera.burst.BurstDrive.cycleFrames() }
+            NightChip("$fps", "FPS", true, o, "burst_fps") { com.rawr.camera.burst.BurstDrive.cycleFps() }
+            NightChip(if (last.isNotEmpty()) last else NightPlanner.durationLabel(frames / fps.toDouble()),
+                if (last.isNotEmpty()) "LAST BURST" else "RAW", false, o, "burst_info", width = 110.dp)
+        } else {
+            NightChip(if (r.stopping) "STOP" else "${r.kept}/${r.total}", "FRAME", true, o, "burst_frame", width = 92.dp)
+            NightChip("$fps", "FPS", false, o, "burst_fps")
+            NightChip("TAP", "TO STOP", false, o, "burst_stop")
+        }
+    }
+}
+
 /** A NIGHT chip: value over name, as the VIEW sheet's chips; null [onClick] for a readout. */
 @Composable
 private fun NightChip(

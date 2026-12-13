@@ -1955,5 +1955,12 @@
   "TOO BRIGHT": "СЛИШКОМ ЯРКО",
   "NEEDS THE DARK": "НУЖНА ТЕМНОТА",
   "HANDHELD": "С РУК",
-  "HOLD STILL": "НЕ ДВИГАТЬ"
+  "HOLD STILL": "НЕ ДВИГАТЬ",
+  "DRIVE": "СЪЁМКА",
+  "SINGLE": "ОДИН",
+  "BURST": "СЕРИЯ",
+  "FRAMES": "КАДРЫ",
+  "LAST BURST": "ПОСЛЕДНЯЯ СЕРИЯ",
+  "TAP": "НАЖМИ",
+  "TO STOP": "ДЛЯ ОСТАНОВКИ"
 }

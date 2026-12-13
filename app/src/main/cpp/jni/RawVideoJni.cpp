@@ -1,6 +1,8 @@
 // Rawr 17U fork: RAW video (video/RawVideoWriter) from Kotlin (com.rawr.camera.video.RawVideoNative).
 #include <jni.h>
 
+#include <algorithm>
+
 #include <string>
 
 #include "video/RawVideoWriter.h"
@@ -33,6 +35,13 @@ extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_video_RawVideoNative_nati
     rawrcam::video::RawVideoWriter::instance().offerAudio(reinterpret_cast<const uint8_t*>(data), size_t(bytes),
                                                          int64_t(timestampNs));
     env->ReleaseByteArrayElements(pcm, data, JNI_ABORT);
+}
+
+// Rawr 17U fork, Photo's BURST drive: keep 1 camera frame in `every`, `maxFrames` at most.
+extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_video_RawVideoNative_nativeBurst(JNIEnv*, jclass, jint every,
+                                                                                      jint maxFrames) {
+    rawrcam::video::RawVideoWriter::instance().setBurst(uint32_t(std::max(1, int(every))),
+                                                        uint32_t(std::max(0, int(maxFrames))));
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_video_RawVideoNative_nativeViewfinderHidden(JNIEnv*, jclass) {

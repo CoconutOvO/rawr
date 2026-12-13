@@ -309,6 +309,14 @@ internal fun CaptureTopBar(
             }
             // NIGHT has no flash: no empty slot for it.
             val nightTab by com.rawr.camera.night.NightSettings.modeOn.collectAsState()
+            // Rawr 17U fork: DRIVE, SINGLE or BURST (burst/BurstDrive: a tap on the shutter takes FRAMES frames at FPS
+            // into one .rraw). Not in NIGHT / LONG.
+            if (dockSplit && !nightTab) cell("drive") {
+                val burstOn by com.rawr.camera.burst.BurstDrive.on.collectAsState()
+                DockToggleCell("DRIVE", if (burstOn) "BURST" else "SINGLE", burstOn, o) {
+                    com.rawr.camera.burst.BurstDrive.toggle()
+                }
+            }
             if (!nightTab) cell("flash") { FlashTopBarButton(state, o) }
             if (dockSplit) {
                 if (!DockLayout.fnShowsLook && !DockLayout.lookUnderFn) cell("look") { DockLookCell(o, dockContext) }

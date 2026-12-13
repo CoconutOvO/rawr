@@ -299,9 +299,14 @@ internal fun CaptureViewfinder(
                 Box(Modifier.fillMaxSize().turnedPanel()) {
                     NightPanel(state.copy(orientation = Orientation.Portrait), dispatch,
                         Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp + sideLift))
+                    BurstPanel(state.copy(orientation = Orientation.Portrait),
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp + sideLift))
                 }
             }
-        } else NightPanel(state, dispatch, Modifier.align(Alignment.BottomCenter).padding(bottom = scopeBottomInset + dockSheetLift))
+        } else {
+            NightPanel(state, dispatch, Modifier.align(Alignment.BottomCenter).padding(bottom = scopeBottomInset + dockSheetLift))
+            BurstPanel(state, Modifier.align(Alignment.BottomCenter).padding(bottom = scopeBottomInset + dockSheetLift))
+        }
         if (state.whiteBalancePickArmed) {
             androidx.compose.material3.Text(
                 text = "Tap something truly white or grey (not a cream wall)",
