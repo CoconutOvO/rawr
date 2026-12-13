@@ -302,7 +302,9 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
                 if (onClick != null) Modifier.captureCombinedClickable(
                     shape = CaptureTextRippleShape,
                     onLongClickLabel = if (help != null) "Explain" else null,
-                    onLongClick = help?.let { h -> { showHelp(h) } }
+                    onLongClick = help?.let { h -> { showHelp(h) } },
+                    // A double tap puts the chip back to its first value, as the other rows' keys do (Paulo, Dec 13).
+                    onDoubleClick = chipReset(tag)?.let { reset -> { haptics.selection(); reset() } }
                 ) {
                     haptics.selection()
                     onClick()
@@ -511,4 +513,13 @@ private fun RangeRulerContent(ruler: RangeRuler, o: com.rawr.camera.model.Orient
                 modifier = Modifier.align(Alignment.CenterEnd))
         }
     }
+}
+
+/** What a double tap on a chip resets (null: nothing to reset). */
+private fun chipReset(tag: String): (() -> Unit)? = when (tag) {
+    "night_plan" -> { { NightSettings.resetPlan() } }
+    "night_time" -> { { NightSettings.resetTime() } }
+    "bracket_frames", "bracket_step", "bracket_centre", "bracket_hdr", "burst_frames", "burst_fps", "burst_every" ->
+        { { com.rawr.camera.burst.BurstDrive.resetChip(tag) } }
+    else -> null
 }

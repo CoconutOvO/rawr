@@ -80,6 +80,21 @@ object NightSettings {
         prefs?.edit()?.putInt(timeKey(planFlow.value), next)?.apply()
     }
 
+    /** A double tap on PLAN / EFFECT: back to the family's first plan (AUTO, SMOOTH). */
+    fun resetPlan() {
+        val first = NightPlan.of(familyFlow.value).first()
+        planFlow.value = first
+        timeFlow.value = savedTime(first)
+        prefs?.edit()?.putString(planKey(familyFlow.value), first.name)?.apply()
+    }
+
+    /** A double tap on TIME / LENGTH: back to the plan's default. */
+    fun resetTime() {
+        val d = NightPlanner.defaultTime(planFlow.value)
+        timeFlow.value = d
+        prefs?.edit()?.putInt(timeKey(planFlow.value), d)?.apply()
+    }
+
     /** "AUTO", "30 S", "4 MIN" as on the TIME button. */
     fun timeLabel(s: Int): String = when {
         s <= 0 -> "AUTO"

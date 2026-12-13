@@ -81,6 +81,23 @@ object BurstDrive {
         else ev(evs.first()) + "…" + ev(evs.last()) + " EV"
     }
 
+    /** A double tap on a BURST / INTERVAL / BRACKET chip: back to its first value (as the other keys do). */
+    fun resetChip(tag: String) {
+        if (runFlow.value != null) return
+        val e = prefs?.edit()
+        when (tag) {
+            "bracket_frames" -> { bracketFramesFlow.value = 3; e?.putInt("bracket_frames", 3) }
+            "bracket_step" -> { bracketStepFlow.value = 3; e?.putInt("bracket_step", 3) }
+            "bracket_centre" -> { bracketShiftFlow.value = 0; e?.putInt("bracket_shift", 0) }
+            "bracket_hdr" -> { bracketHdrModeFlow.value = 1; e?.putInt("bracket_hdr_mode", 1) }
+            "burst_frames" -> { framesFlow.value = 30; e?.putInt("frames", 30) }
+            "burst_fps" -> { fpsFlow.value = 10; e?.putInt("fps", 10) }
+            "burst_every" -> { intervalFlow.value = 2; e?.putInt("interval", 2) }
+            else -> return
+        }
+        e?.apply()
+    }
+
     fun cycleBracketShift() {
         if (runFlow.value != null) return
         val next = BRACKET_SHIFTS[(BRACKET_SHIFTS.indexOf(bracketShiftFlow.value).coerceAtLeast(0) + 1) % BRACKET_SHIFTS.size]
