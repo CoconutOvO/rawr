@@ -64,9 +64,15 @@ class GalleryMediaStore(private val context: Context) {
         )?.use { if (it.moveToFirst()) Uri.withAppendedPath(collection, it.getLong(0).toString()) to it.getLong(1) else null }
     }
 
+    // Rawr 17U fork (Paulo, Dec 13: after deleting the day's photos in Google Photos the gallery button still showed
+    // the last one and opened a black screen): a photo deleted from a gallery goes to the trash, where its file still
+    // opens. MediaStore's queries leave trashed items out, so the remembered photo counts only while a query finds it.
     private fun rememberedJpeg(): Uri? =
         prefs.getString("latest_jpeg_uri", null)?.let(Uri::parse)?.takeIf { remembered ->
-            runCatching { context.contentResolver.openFileDescriptor(remembered, "r")?.use { true } ?: false }.getOrDefault(false)
+            runCatching {
+                context.contentResolver.query(remembered, arrayOf(MediaStore.MediaColumns._ID), null, null, null)
+                    ?.use { it.count > 0 } ?: false
+            }.getOrDefault(false)
         }
 
     /** True for DNG content (loadThumbnail cannot decode most RAWs). */
