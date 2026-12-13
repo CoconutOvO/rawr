@@ -308,7 +308,7 @@ internal fun CaptureViewfinder(
             BurstPanel(state, Modifier.align(Alignment.BottomCenter).padding(bottom = scopeBottomInset + dockSheetLift))
         }
         // Rawr 17U fork: PANO's aiming overlay over the picture, its strip and the merge's progress at the foot.
-        PanoLayer(state, dispatch, Modifier.matchParentSize().padding(bottom = scopeBottomInset + dockSheetLift))
+        PanoLayer(state, dispatch, Modifier.matchParentSize(), bottomInset = scopeBottomInset + dockSheetLift)
         if (state.whiteBalancePickArmed) {
             androidx.compose.material3.Text(
                 text = "Tap something truly white or grey (not a cream wall)",

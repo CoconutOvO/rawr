@@ -799,7 +799,8 @@ private fun PanoBadge(text: String, color: Color, orientation: Orientation) {
  * aiming overlay fills [overlayModifier]'s box; the strip and the merge's progress sit at the picture's foot.
  */
 @Composable
-internal fun PanoLayer(state: CaptureUiState, dispatch: CaptureDispatch, modifier: Modifier = Modifier) {
+internal fun PanoLayer(state: CaptureUiState, dispatch: CaptureDispatch, modifier: Modifier = Modifier,
+                       bottomInset: androidx.compose.ui.unit.Dp = 0.dp) {
     val on by com.rawr.camera.pano.PanoMode.on.collectAsState()
     val pano = on && state.captureMode == com.rawr.camera.model.CaptureMode.Photo
     val set = com.rawr.camera.pano.PanoMode.set
@@ -851,13 +852,15 @@ internal fun PanoLayer(state: CaptureUiState, dispatch: CaptureDispatch, modifie
     val status by com.rawr.camera.pano.PanoMode.status.collectAsState()
     if (!pano) {
         // A merge's result after leaving PANO still shows.
-        status?.let { PanoStatus(it, state.orientation, modifier) }
+        status?.let { PanoStatus(it, state.orientation, modifier.padding(bottom = bottomInset)) }
         return
     }
     Box(modifier) {
         X14uPanoOverlay(set, motion, state.orientation, onFrame = { if (set.frames > 0) shootNow() }, onFinish = done,
             modifier = Modifier.fillMaxSize())
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        // The aiming ring centred on the whole picture, as the level (Paulo, Dec 13: off centre); only the strip and
+        // the status sit above the controls.
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = bottomInset)) {
             status?.let { PanoStatus(it, state.orientation, Modifier.align(Alignment.CenterHorizontally)) }
             if (set.frames > 0) X14uPanoStrip(set, state.orientation, Modifier.fillMaxWidth().height(96.dp))
         }

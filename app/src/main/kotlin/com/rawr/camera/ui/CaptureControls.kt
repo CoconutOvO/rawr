@@ -527,9 +527,13 @@ internal fun ModeSelectorStrip(
     enabled: Boolean = true
 ) {
     val haptics = LocalCaptureHaptics.current
+    // Rawr 17U fork: five tabs did not fit the landscape column (Paulo, Dec 13: PANO cut off); narrower padding and
+    // letter spacing there, still no scrolling.
+    BoxWithConstraints(modifier) {
+    val compact = constraints.hasBoundedWidth && maxWidth < 300.dp
     // Rawr 17U fork: PHOTO / VIDEO as a capsule with the active mode filled in the accent colour (was two text labels).
     Row(
-        modifier
+        Modifier
             .testTag(CaptureTestTags.MODE_SELECTOR)
             // Dock layout: the modes are plain text, the one in use white with a dot under it.
             .then(if (DockLayout.on) Modifier.dockTrack() else Modifier.flatPanel(CaptureFlat.fill(Color(0xFF1A1A1A)), RoundedCornerShape(50)))
@@ -568,7 +572,7 @@ internal fun ModeSelectorStrip(
                             Modifier
                         }
                     )
-                    .padding(horizontal = 9.dp)
+                    .padding(horizontal = if (compact) 4.dp else 9.dp)
                     .testTag(CaptureTestTags.captureMode(if (panoTab) "Pano" else if (longTab) "Long" else if (nightTab) "Night" else mode.name))
                     .then(
                         if (enabled) {
@@ -609,10 +613,11 @@ internal fun ModeSelectorStrip(
                     fontFamily = CaptureMono,
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp,
-                    letterSpacing = .4.sp
+                    letterSpacing = if (compact) 0.sp else .4.sp
                 )
             }
         }
+    }
     }
 }
 
