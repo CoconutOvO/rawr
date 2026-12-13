@@ -1946,5 +1946,14 @@
   "FILM is not recorded with LOG or HDR on. This video keeps the LOG / HDR picture.": "FILM non viene registrato con LOG o HDR attivo. Questo video mantiene l'immagine LOG / HDR.",
   "FILM is not recorded above 30 fps. This video keeps the picture without the film.": "FILM non viene registrato oltre 30 fps. Questo video mantiene l'immagine senza la pellicola.",
   "FILM is not recorded with a lens DCP profile. This video keeps the DCP colour.": "FILM non viene registrato con un profilo DCP dell'obiettivo. Questo video mantiene il colore del DCP.",
-  "Strong also zooms in 1.1x at 30 fps and below, for more room to steady the frame.": "Strong ingrandisce anche di 1.1x a 30 fps o meno, per avere più margine per stabilizzare l'immagine."
+  "Strong also zooms in 1.1x at 30 fps and below, for more room to steady the frame.": "Strong ingrandisce anche di 1.1x a 30 fps o meno, per avere più margine per stabilizzare l'immagine.",
+  "LONG": "LUNGA",
+  "EFFECT": "EFFETTO",
+  "LENGTH": "DURATA",
+  "SMOOTH": "MORBIDO",
+  "TRAILS": "SCIE",
+  "TOO BRIGHT": "TROPPA LUCE",
+  "NEEDS THE DARK": "SERVE IL BUIO",
+  "HANDHELD": "A MANO",
+  "HOLD STILL": "TIENI FERMO"
 }

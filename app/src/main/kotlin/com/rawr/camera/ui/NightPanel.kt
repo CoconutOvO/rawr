@@ -71,8 +71,9 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
     val maxIso by NightSettings.maxIso.collectAsState()
 
     NightSteadyEffect(night)
+    val long = plan.family == com.rawr.camera.night.NightFamily.Motion
     NightAstroEffect(night && plan == NightPlan.Astro, state, dispatch)
-    NightDimEffect(night && run != null)
+    NightDimEffect(night && run != null && !long)  // LONG keeps the screen's brightness (as apos-fandango's)
     if (!night) return
 
     val meterS = NightPlanner.parseShutterLabel(state.exposureApplied.shutter?.displayLabel)
@@ -102,16 +103,25 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
     ) {
         val r = run
         if (r == null) {
-            NightChip(plan.label.replace("LOW LIGHT", "LOW LT"), "PLAN", plan != NightPlan.Auto, o, "night_plan") {
+            // LONG (from apos-fandango's rawr-xiaomi14u): EFFECT (Smooth / Light trails) and LENGTH; the shot chip says
+            // when Light trails can't run (too bright), and the last chip HANDHELD for daylight's short Smooth frames.
+            NightChip(plan.label.replace("LOW LIGHT", "LOW LT"), if (long) "EFFECT" else "PLAN",
+                long || plan != NightPlan.Auto, o, "night_plan") {
                 NightSettings.cyclePlan()
             }
-            NightChip(NightSettings.timeLabel(timeS), "TIME", timeS > 0, o, "night_time") { NightSettings.cycleTime() }
-            NightChip(
+            NightChip(NightSettings.timeLabel(timeS), if (long) "LENGTH" else "TIME", long || timeS > 0, o, "night_time") {
+                NightSettings.cycleTime()
+            }
+            if (shot?.tooBright == true) NightChip("TOO BRIGHT", "NEEDS THE DARK", false, o, "night_shot", width = 92.dp,
+                valueColor = Color(0xFFFFB347))
+            else NightChip(
                 shot?.let { NightPlanner.shotLabel(it) } ?: "—",
                 shot?.let { "ISO ${it.iso} · ${NightPlanner.durationLabel(it.totalS)}" } ?: "METERING",
                 false, o, "night_shot", width = 92.dp
             )
-            NightChip(
+            if (shot?.handheld == true) NightChip("HANDHELD", "HOLD STILL", false, o, "night_steady",
+                valueColor = Color(0xFF7BD88F))
+            else NightChip(
                 if (motion.steady) "STEADY" else "TRIPOD",
                 if (motion.steady) "OK" else "NEEDED",
                 false, o, "night_steady",
@@ -120,7 +130,7 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
         } else {
             val s = r.shot
             val elapsedS = ((nowMs - r.startedAtMs) / 1000.0).coerceAtLeast(0.0)
-            val frame = (elapsedS / s.frameShutterS).toInt().coerceIn(0, s.frames - 1) + 1
+            val frame = (elapsedS / maxOf(s.frameShutterS, NightPlanner.VIEWFINDER_FRAME_S)).toInt().coerceIn(0, s.frames - 1) + 1
             val leftS = (s.totalS - elapsedS).coerceAtLeast(0.0)
             NightChip(
                 when {

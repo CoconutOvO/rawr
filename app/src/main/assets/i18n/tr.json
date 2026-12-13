@@ -2316,5 +2316,14 @@
   "FILM is not recorded with LOG or HDR on. This video keeps the LOG / HDR picture.": "LOG veya HDR açıkken FILM kaydedilmez. Bu video LOG / HDR görüntüsünü korur.",
   "FILM is not recorded above 30 fps. This video keeps the picture without the film.": "30 fps üzerinde FILM kaydedilmez. Bu video film olmadan görüntüyü korur.",
   "FILM is not recorded with a lens DCP profile. This video keeps the DCP colour.": "Lens DCP profiliyle FILM kaydedilmez. Bu video DCP rengini korur.",
-  "Strong also zooms in 1.1x at 30 fps and below, for more room to steady the frame.": "Strong, 30 fps ve altında görüntüyü sabitlemek için daha fazla pay bırakmak üzere 1.1x yakınlaştırır."
+  "Strong also zooms in 1.1x at 30 fps and below, for more room to steady the frame.": "Strong, 30 fps ve altında görüntüyü sabitlemek için daha fazla pay bırakmak üzere 1.1x yakınlaştırır.",
+  "LONG": "UZUN",
+  "EFFECT": "EFEKT",
+  "LENGTH": "SÜRE",
+  "SMOOTH": "YUMUŞAK",
+  "TRAILS": "İZLER",
+  "TOO BRIGHT": "ÇOK PARLAK",
+  "NEEDS THE DARK": "KARANLIK GEREK",
+  "HANDHELD": "ELDE",
+  "HOLD STILL": "SABİT TUT"
 }

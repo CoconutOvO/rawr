@@ -615,7 +615,13 @@ class NativeCaptureScreenController(
         val shot = com.rawr.camera.night.NightPlanner.plan(action.plan, action.timeS, NIGHT_F_NUMBER, shutterNs / 1e9, iso,
             maxShutterS, atLimit)
         android.util.Log.i("RawrNight", "NIGHT_PLAN asked=${action.plan} time=${action.timeS} meter=${shutterNs / 1e9}s/iso$iso " +
-            "max=${maxShutterS}s atLimit=$atLimit lift=${"%.2f".format(java.util.Locale.ROOT, com.rawr.camera.night.NightPlanner.brightenEv(com.rawr.camera.night.NightPlanner.ev100(NIGHT_F_NUMBER, shutterNs / 1e9, iso), atLimit))} -> ${shot.plan} ${shot.frames} x ${shot.frameShutterS}s iso${shot.iso} steady=${motion.steady} shake=${motion.shakeRadS}")
+            "max=${maxShutterS}s atLimit=$atLimit lift=${"%.2f".format(java.util.Locale.ROOT, com.rawr.camera.night.NightPlanner.brightenEv(com.rawr.camera.night.NightPlanner.ev100(NIGHT_F_NUMBER, shutterNs / 1e9, iso), atLimit))} -> ${shot.plan} ${shot.frames} x ${shot.frameShutterS}s iso${shot.iso} handheld=${shot.handheld} tooBright=${shot.tooBright} steady=${motion.steady} shake=${motion.shakeRadS}")
+        // LONG (from apos-fandango's rawr-xiaomi14u): Light trails in a scene too bright for frames past 1/5 s (the plan
+        // line says so): no shot.
+        if (shot.tooBright) {
+            android.util.Log.i("RawrNight", "NIGHT_TOO_BRIGHT ${shot.plan}: no run")
+            return
+        }
         val priorMode = current.exposureControl.mode
         // What Photo had set (M / S / I), put back after the shot.
         val priorShutterNs = p.shutterValuesNs[current.exposureControl.requestedShutterId]
@@ -627,7 +633,10 @@ class NativeCaptureScreenController(
                 coordinator.setManualExposureTimeNs((shot.frameShutterS * 1e9).toLong())
                 coordinator.setManualSensitivity(shot.iso)
                 // Let the camera take the new exposure before the press (a frame at the old one is still in flight).
-                delay(NIGHT_SETTLE_MS)
+                // LONG's short Smooth frames (up to the viewfinder's 1/5 s) are the viewfinder's own: wait until the
+                // ring holds the planned count at the new exposure (from apos-fandango's rawr-xiaomi14u).
+                val viewfinderFrames = shot.frameShutterS <= com.rawr.camera.night.NightPlanner.VIEWFINDER_MAX_S + 1e-9
+                delay(NIGHT_SETTLE_MS + if (viewfinderFrames) (shot.totalS * 1000).toLong() + 150L else 0L)
                 enqueueStillCapture(token)
                 // The frames are in (or the shot failed): back to the viewfinder's exposure.
                 val limitMs = (shot.totalS * 1000).toLong() + shot.frames * 1000L + 30_000L

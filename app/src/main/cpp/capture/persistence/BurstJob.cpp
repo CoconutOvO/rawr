@@ -8,6 +8,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <memory>
 #include <cstring>
 #include <fstream>
 #include <stdexcept>
@@ -264,6 +265,18 @@ std::unique_ptr<multiframe::MultiframeWorkItem> loadBurst(const std::string& pat
             // The merge checks each frame's size before it loads it.
             for (auto& frame : burst->frames) frame.raw.ref.height = rows ? rows : height;
             source->buffer = {};  // whole-frame capacity no longer needed
+        };
+        // Rawr 17U fork (from apos-fandango's rawr-xiaomi14u): its own file handle; the GPU loads above keep theirs.
+        burst->readRows = [path, offset = source->offset, bytes = source->bytes, width, height,
+                           file = std::make_shared<std::ifstream>()](std::size_t i, uint32_t y0, uint32_t rows,
+                                                                      uint16_t* dst) {
+            if (y0 + rows > height) throw std::runtime_error("capture_job_rows_out_of_range");
+            if (!file->is_open()) file->open(path, std::ios::binary);
+            const size_t rowBytes = size_t(width) * sizeof(uint16_t);
+            file->clear();
+            file->seekg(std::streamoff(offset + i * bytes + size_t(y0) * rowBytes));
+            file->read(reinterpret_cast<char*>(dst), std::streamsize(rowBytes * rows));
+            if (!*file) throw std::runtime_error("capture_job_rows_read_failed");
         };
         burst->readFrameHost = [source](std::size_t i, std::vector<uint8_t>& out) {
             if (i >= source->loaded.size()) throw std::runtime_error("capture_job_frame_index_invalid");

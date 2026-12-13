@@ -2316,5 +2316,14 @@
   "FILM is not recorded with LOG or HDR on. This video keeps the LOG / HDR picture.": "LOG বা HDR চালু থাকলে FILM রেকর্ড হয় না। এই ভিডিওতে LOG / HDR ছবি থাকে।",
   "FILM is not recorded above 30 fps. This video keeps the picture without the film.": "৩০ fps-এর উপরে FILM রেকর্ড হয় না। এই ভিডিওতে ফিল্ম ছাড়া ছবি থাকে।",
   "FILM is not recorded with a lens DCP profile. This video keeps the DCP colour.": "লেন্সের DCP প্রোফাইল থাকলে FILM রেকর্ড হয় না। এই ভিডিওতে DCP-র রং থাকে।",
-  "Strong also zooms in 1.1x at 30 fps and below, for more room to steady the frame.": "Strong ৩০ fps বা তার কমে ১.১x জুমও করে, যাতে ছবি স্থির রাখতে বেশি জায়গা থাকে।"
+  "Strong also zooms in 1.1x at 30 fps and below, for more room to steady the frame.": "Strong ৩০ fps বা তার কমে ১.১x জুমও করে, যাতে ছবি স্থির রাখতে বেশি জায়গা থাকে।",
+  "LONG": "লং",
+  "EFFECT": "ইফেক্ট",
+  "LENGTH": "সময়",
+  "SMOOTH": "স্মুথ",
+  "TRAILS": "ট্রেইল",
+  "TOO BRIGHT": "খুব উজ্জ্বল",
+  "NEEDS THE DARK": "অন্ধকার দরকার",
+  "HANDHELD": "হাতে",
+  "HOLD STILL": "স্থির রাখুন"
 }

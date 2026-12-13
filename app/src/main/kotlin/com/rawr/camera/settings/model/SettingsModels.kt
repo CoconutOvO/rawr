@@ -716,7 +716,13 @@ data class MultiframeTuning(
     val longFrameEv: Float = 0f,
     val maxFrames: Int = 17,
     val underFrames: Int = 1,
-    val underEv: Float = -3f
+    val underEv: Float = -3f,
+    /**
+     * Rawr 17U fork: LONG mode's merge for this one capture (never saved, never a merge setting): apos-fandango's CPU
+     * stacker (rawr-xiaomi14u native/astro_stack) - 9 Smooth (average), 10 Light trails (lighten), 11 Smooth handheld
+     * (aligned average). 0 = [mergeAlgorithm].
+     */
+    val stackerMerge: Int = 0
 ) {
     fun value(parameter: MultiframeNumericParameter): Float = when (parameter) {
         MultiframeNumericParameter.MaxFrames -> maxFrames.toFloat()
@@ -782,7 +788,7 @@ data class MultiframeTuning(
     fun nativeMergeValues(): FloatArray {
         val bracketed = mergeAlgorithm == MultiframeMergeAlgorithm.HdrPlusBracketed
         return floatArrayOf(
-            mergeAlgorithm.nativeId.toFloat(),
+            (if (stackerMerge != 0) stackerMerge else mergeAlgorithm.nativeId).toFloat(),
             HDR_PLUS_STRENGTH,
             HDR_PLUS_TILE_SIZE,
             if (bracketed) bracketEv else -3f,

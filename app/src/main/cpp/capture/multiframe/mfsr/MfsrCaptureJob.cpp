@@ -22,6 +22,7 @@
 #include <thread>
 #include <utility>
 
+#include <rawr/astro_stack/AstroStack.h>
 #include "capture/multiframe/BracketExposure.h"
 #include "capture/multiframe/MergeArenaEstimate.h"
 #include "capture/multiframe/MergedEdgeCrop.h"
@@ -219,16 +220,24 @@ void MfsrCaptureJob::runStages(Published& published) {
             }
         }
     }
-    const auto strips = job && job->setRowWindow
+    // Rawr 17U fork: LONG mode (Smooth / Light trails), from apos-fandango's rawr-xiaomi14u. His CPU stacker
+    // (native/astro_stack) reads the journal itself: no GPU merge, no strips. 1 average (tripod), 2 lighten (light
+    // trails), 3 average with each frame aligned to the middle one (handheld).
+    const bool stacker = isStackerMerge(work->tuning.mergeAlgorithm) && job && job->readRows;
+    const int motionCombine = work->tuning.mergeAlgorithm == kMergeAlgorithmMotionAverage   ? 1
+                              : work->tuning.mergeAlgorithm == kMergeAlgorithmMotionLighten ? 2
+                              : work->tuning.mergeAlgorithm == kMergeAlgorithmMotionAligned ? 3
+                                                                                            : 0;
+    const auto strips = job && job->setRowWindow && !stacker
                             ? stripWindows(ctx.rawWidth, ctx.rawHeight, stripPixels, 256, 128,
                                            /*balanced=*/std::strcmp(stripReason, "memory") == 0)
                             : std::vector<StripWindow>{};
     const bool stripMode = strips.size() > 1;
-    const bool jpegRequested = work->jpegRequested && !stripMode;
+    const bool jpegRequested = work->jpegRequested && !stripMode && !stacker;
     // A frame split only to fit memory (<= 56 MP) still gets its JPEG: the stitched CFA is on the CPU at full size and
     // develops like a single still once the arena is released. Larger frames (vivo 200 MP) stay DNG-only.
     const bool stripJpeg =
-        stripMode && work->jpegRequested && std::uint64_t(ctx.rawWidth) * ctx.rawHeight <= kStripMergePixels;
+        (stripMode || stacker) && work->jpegRequested && std::uint64_t(ctx.rawWidth) * ctx.rawHeight <= kStripMergePixels;
     bool stripJpegPublished = !stripJpeg;
     // Rexture JPEG from its own RGB (setting "JPEG demosaic: Rexture native"); the DNG is the mosaic either way.
     const bool nativeRgb = work->tuning.mergeAlgorithm == kMergeAlgorithmRexture && jpegRequested &&
@@ -417,6 +426,12 @@ void MfsrCaptureJob::runStages(Published& published) {
         captured->sourceRowStrideBytes = static_cast<int32_t>(packed.rowStrideBytes);
         captured->sourcePixelStrideBytes = static_cast<int32_t>(sizeof(std::uint16_t));
         captured->metadata = job->referenceMetadata;
+        // LONG (from apos-fandango's rawr-xiaomi14u): the EXIF exposure time is the time the frames cover (editors and
+        // galleries show e.g. "5 s"), not one frame's shutter; short daylight frames come one per 1/30 s at least.
+        if (stacker && !job->frames.empty()) {
+            const std::int64_t frameNs = std::max<std::int64_t>(job->referenceMetadata.exposureTimeNs, 33'333'333);
+            captured->metadata.exposureTimeNs = frameNs * static_cast<std::int64_t>(job->frames.size());
+        }
         captured->colorState = job->referenceColor;
         captured->raw16 = std::move(packed.pixels);
         // Padded raw edges (lens profile image.cropEdges) leave the base,
@@ -619,8 +634,12 @@ void MfsrCaptureJob::runStages(Published& published) {
         jpegContext.output.appliedFccSteps = jpegContext.develop.fccSteps;
         // The develop's stage timings: without them the TIMINGS Image Processing block reads all zeros.
         rawrcam::capture::applySingleFrameDevelopTimings(jpegContext.output, *result);
-        outputInfo.demosaicLabel = "single-frame demosaic on the stitched merge";
-        outputInfo.jpegInput = "stitched strip merge CFA";
+        outputInfo.demosaicLabel = stacker ? "single-frame demosaic on the long-exposure stack"
+                                           : "single-frame demosaic on the stitched merge";
+        outputInfo.jpegInput = !stacker             ? "stitched strip merge CFA"
+                               : motionCombine == 1 ? "long-exposure stack CFA (Smooth: frames averaged)"
+                               : motionCombine == 2 ? "long-exposure stack CFA (Light trails: brightest moments)"
+                                                    : "long-exposure stack CFA (Smooth handheld: frames aligned, then averaged)";
         {
             const bool filmActual = completed.filmRendered && !jpegContext.output.filmDescription.empty();
             jpegContext.output.imageDescription =
@@ -748,6 +767,45 @@ void MfsrCaptureJob::runStages(Published& published) {
             mergeResult->outputExtent = {ctx.rawWidth, ctx.rawHeight};
             stitched = std::move(packed);
             LOGI("MULTIFRAME_STRIPS count=%zu totalMs=%.1f", strips.size(), wallMs(stripsBegin));
+        } else if (stacker) {
+            // Rawr 17U fork: LONG mode, from apos-fandango's rawr-xiaomi14u (MfsrCaptureJob's stacker branch, Motion
+            // only: no stars, no look, no flat).
+            diagnostics::CaptureStageTimer stackTiming("long_stack", requestId);
+            rawr::astro_stack::Config cfg;
+            cfg.width = ctx.rawWidth;
+            cfg.height = ctx.rawHeight;
+            const auto blackByPhase =
+                rawrcam::geometry::reorderRggbByCode(job->referenceMetadata.blackLevelPhysicalRggb, ctx.cfa);
+            for (int i = 0; i < 4; ++i) cfg.black[i] = float(blackByPhase[std::size_t(i)]);
+            cfg.white = float(job->referenceMetadata.effectiveWhiteLevel);
+            // The merged DNG's widened 16-bit codes, as the strip merge writes them.
+            cfg.outputScale = rawr::raw_multiframe_output::sixteenBitCodeScale(job->referenceMetadata.effectiveWhiteLevel);
+            const auto frameCount = static_cast<std::uint32_t>(job->frames.size());
+            cfg.reference = frameCount / 2;  // handheld: the frames are aligned to the middle one
+            cfg.combine = motionCombine;
+            cfg.look = false;
+            auto stacked = rawr::astro_stack::stack(
+                cfg, frameCount,
+                [&](std::uint32_t i, std::uint32_t y0, std::uint32_t rows, std::uint16_t* dst) {
+                    job->readRows(i, y0, rows, dst);
+                },
+                [](const std::string& line) { LOGI("%s", line.c_str()); });
+            rawr::raw_multiframe_output::PackedRaw16 packed;
+            packed.width = ctx.rawWidth;
+            packed.height = ctx.rawHeight;
+            packed.rowStrideBytes = ctx.rawWidth * sizeof(std::uint16_t);
+            packed.pixels.resize(std::size_t(packed.rowStrideBytes) * ctx.rawHeight);
+            std::memcpy(packed.pixels.data(), stacked.cfa.data(), packed.pixels.size());
+            stitched = std::move(packed);
+            rawr::raw_gpu_pipeline::BurstRunResult r{};
+            r.referenceIndex = cfg.reference;
+            r.frameCount = frameCount;
+            r.outputExtent = {ctx.rawWidth, ctx.rawHeight};
+            r.timings.totalMs = stacked.totalMs;
+            mergeResult = std::move(r);
+            LOGI("LONG_STACK requestId=%llu combine=%d frames=%u aligned=%u hot=%u clippedOut=%u readMB=%.0f totalMs=%.0f",
+                 static_cast<unsigned long long>(requestId), motionCombine, frameCount, stacked.alignedFrames,
+                 stacked.hotPixels, stacked.clippedOut, double(stacked.bytesRead) / 1048576.0, stacked.totalMs);
         } else {
             if (jpegRequested && !nativeRgb && multiframePrewarmDemosaic() && job->referenceMetadata.cameraContext)
                 try {

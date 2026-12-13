@@ -190,7 +190,8 @@ class StillCaptureCoordinator(
             "clickElapsedMs=${(workerStartedNs - input.requestedAtNs) / 1e6} monoMs=${System.nanoTime() / 1e6}")
         // Night (from apos-fandango's rawr-xiaomi14u): an armed Night run takes its planned frame count, merged whatever
         // the merge setting (HDR+ Bracketed's darker after-shutter frames and Rexture's long frames sit it out).
-        val nightFrames = com.rawr.camera.night.NightRun.takeFrames()
+        val nightShot = com.rawr.camera.night.NightRun.takeShot()
+        val nightFrames = nightShot?.frames
         val current = try { CaptureRecipe.freezeAssets(application, input.settings) }
             finally { input.releaseAssets() }
             .let { v ->
@@ -204,7 +205,14 @@ class StillCaptureCoordinator(
                         multiframeTuning = t.copy(
                             maxFrames = nightFrames.coerceIn(2, 30),
                             mergeAlgorithm = if (t.mergeAlgorithm == MultiframeMergeAlgorithm.HdrPlusBracketed)
-                                MultiframeMergeAlgorithm.HdrPlusQuality else t.mergeAlgorithm
+                                MultiframeMergeAlgorithm.HdrPlusQuality else t.mergeAlgorithm,
+                            // LONG (from apos-fandango's rawr-xiaomi14u): Smooth / Light trails go to his CPU stacker;
+                            // daylight's short Smooth frames are handheld, lined up before averaging.
+                            stackerMerge = when (nightShot?.plan) {
+                                com.rawr.camera.night.NightPlan.Smooth -> if (nightShot?.handheld == true) 11 else 9
+                                com.rawr.camera.night.NightPlan.Trails -> 10
+                                else -> 0
+                            }
                         )
                     )
                 }

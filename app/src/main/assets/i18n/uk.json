@@ -1946,5 +1946,14 @@
   "FILM is not recorded with LOG or HDR on. This video keeps the LOG / HDR picture.": "FILM не записується з увімкненим LOG або HDR. Це відео зберігає зображення LOG / HDR.",
   "FILM is not recorded above 30 fps. This video keeps the picture without the film.": "FILM не записується вище 30 кадр/с. Це відео зберігає зображення без плівки.",
   "FILM is not recorded with a lens DCP profile. This video keeps the DCP colour.": "FILM не записується з DCP-профілем об'єктива. Це відео зберігає колір DCP.",
-  "Strong also zooms in 1.1x at 30 fps and below, for more room to steady the frame.": "Strong також збільшує в 1.1x при 30 кадр/с і нижче, щоб мати більше запасу для стабілізації."
+  "Strong also zooms in 1.1x at 30 fps and below, for more room to steady the frame.": "Strong також збільшує в 1.1x при 30 кадр/с і нижче, щоб мати більше запасу для стабілізації.",
+  "LONG": "ВИТРИМКА",
+  "EFFECT": "ЕФЕКТ",
+  "LENGTH": "ТРИВАЛІСТЬ",
+  "SMOOTH": "ПЛАВНО",
+  "TRAILS": "ТРЕКИ",
+  "TOO BRIGHT": "НАДТО ЯСКРАВО",
+  "NEEDS THE DARK": "ПОТРІБНА ТЕМРЯВА",
+  "HANDHELD": "З РУК",
+  "HOLD STILL": "НЕ РУХАТИ"
 }

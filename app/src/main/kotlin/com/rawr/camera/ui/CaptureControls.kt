@@ -538,10 +538,18 @@ internal fun ModeSelectorStrip(
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Rawr 17U fork: PHOTO, VIDEO, NIGHT (NIGHT is Photo with the Night plan; from apos-fandango's rawr-xiaomi14u).
+        // LONG (Paulo, Dec 13: long exposure is not a night thing, so its own tab; Smooth / Light trails from
+        // apos-fandango's rawr-xiaomi14u): Photo with the Night machinery on its Motion plans. Fixed tabs, no scrolling.
         val nightOn by com.rawr.camera.night.NightSettings.modeOn.collectAsState()
-        listOf(CaptureMode.Photo to false, CaptureMode.Video to false, CaptureMode.Photo to true).forEach { (mode, nightTab) ->
-            val isSelected = state.captureMode == mode && (mode == CaptureMode.Video || nightTab == nightOn)
-            val label = tr(if (nightTab) "NIGHT" else if (mode == CaptureMode.Photo) "PHOTO" else "VIDEO")
+        val nightFamily by com.rawr.camera.night.NightSettings.family.collectAsState()
+        val sky = com.rawr.camera.night.NightFamily.Sky
+        val motion = com.rawr.camera.night.NightFamily.Motion
+        listOf(Triple(CaptureMode.Photo, false, sky), Triple(CaptureMode.Video, false, sky),
+            Triple(CaptureMode.Photo, true, sky), Triple(CaptureMode.Photo, true, motion)).forEach { (mode, nightTab, family) ->
+            val isSelected = state.captureMode == mode &&
+                (mode == CaptureMode.Video || (nightTab == nightOn && (!nightTab || family == nightFamily)))
+            val longTab = nightTab && family == motion
+            val label = tr(if (longTab) "LONG" else if (nightTab) "NIGHT" else if (mode == CaptureMode.Photo) "PHOTO" else "VIDEO")
             Box(
                 Modifier
                     .height(28.dp)
@@ -557,13 +565,14 @@ internal fun ModeSelectorStrip(
                             Modifier
                         }
                     )
-                    .padding(horizontal = 16.dp)
-                    .testTag(CaptureTestTags.captureMode(if (nightTab) "Night" else mode.name))
+                    .padding(horizontal = 12.dp)
+                    .testTag(CaptureTestTags.captureMode(if (longTab) "Long" else if (nightTab) "Night" else mode.name))
                     .then(
                         if (enabled) {
                             Modifier.captureClickable(shape = CaptureTextRippleShape) {
                                 if (!isSelected && com.rawr.camera.night.NightRun.run.value == null) {
                                     haptics.selection()
+                                    if (nightTab) com.rawr.camera.night.NightSettings.setFamily(family)
                                     com.rawr.camera.night.NightSettings.setMode(nightTab)
                                     if (state.captureMode != mode) dispatch(SetCaptureMode(mode))
                                 }
