@@ -2012,5 +2012,6 @@
   "Every: the seconds between frames in INTERVAL. Tap to change.": "Toutes les : les secondes entre les images en INTERVAL. Touchez pour changer.",
   "RAW: how long the burst lasts; its frames go into one .rraw file.": "RAW : la durée de la rafale ; ses images vont dans un seul fichier .rraw.",
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "Rafales : ouvre la visionneuse de rafales, pour enregistrer des images en DNG ou les empiler.",
-  "Tap the shutter to stop early.": "Touchez le déclencheur pour arrêter plus tôt."
+  "Tap the shutter to stop early.": "Touchez le déclencheur pour arrêter plus tôt.",
+  "HOLD · SLIDE": "MAINTENIR · GLISSER"
 }

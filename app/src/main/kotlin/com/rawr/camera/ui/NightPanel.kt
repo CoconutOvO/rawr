@@ -214,10 +214,24 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier, fi
                     return (if (v > 0) "+" else if (v < 0) "−" else "") + t + " EV"
                 }
                 val shownEv = previewEv
+                // A set's result shows a few seconds in the ruler's title, then the ruler is back as it was.
+                var showLast by remember { androidx.compose.runtime.mutableStateOf(false) }
+                androidx.compose.runtime.LaunchedEffect(last) {
+                    showLast = last.isNotEmpty()
+                    if (showLast) { delay(4000); showLast = false }
+                }
+                // Paulo (Dec 13): the chip had no sign it could be held; now a small ruler, a tick per photo of the
+                // set (the 0 EV one taller), its ends' EVs under it; held: PREVIEW, a dot on the frame and its EV.
+                val selected = shownEv?.let { e -> evs.indexOfFirst { it == e } }?.takeIf { it >= 0 }
                 NightChip(
-                    if (shownEv != null) evLabel(shownEv) else if (last.isNotEmpty()) last else com.rawr.camera.burst.BurstDrive.rangeLabel(),
-                    if (shownEv != null) "PREVIEW" else if (last.isNotEmpty()) "LAST SET" else "RANGE · HOLD",
-                    shownEv != null, o, "bracket_range", width = 96.dp,
+                    "", "", shownEv != null, o, "bracket_range", width = 96.dp,
+                    ruler = RangeRuler(
+                        evs = evs,
+                        selected = selected,
+                        title = if (shownEv != null) "PREVIEW" else if (showLast) last else "HOLD · SLIDE",
+                        caption = if (shownEv != null) evLabel(shownEv) else null,
+                        ends = evs.firstOrNull()?.let { evLabel(it).removeSuffix(" EV") } to evs.lastOrNull()?.let { evLabel(it).removeSuffix(" EV") }
+                    ),
                     onPress = if (dispatch == null) null else { fraction ->
                         val ev = fraction?.let { evs[(it * evs.size).toInt().coerceIn(0, evs.lastIndex)] }
                         if (ev != previewEv) {
@@ -267,6 +281,8 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
     valueColor: Color? = null,
     /** Press and hold: where the finger is along the chip (0 left … 1 right), null at the release. */
     onPress: ((Float?) -> Unit)? = null,
+    /** Drawn as a ruler instead of value over name (BRACKET's RANGE). */
+    ruler: RangeRuler? = null,
     onClick: (() -> Unit)? = null
 ) {
     val haptics = LocalCaptureHaptics.current
@@ -318,7 +334,8 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
             ),
         contentAlignment = Alignment.Center
     ) {
-        if (DockLayout.on) Column(Modifier.uprightInLandscape(o).dockDot(active), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (ruler != null) RangeRulerContent(ruler, o)
+        else if (DockLayout.on) Column(Modifier.uprightInLandscape(o).dockDot(active), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(tr(label), color = DockLayout.Label, fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold,
                 fontSize = 7.5.sp, maxLines = 1, softWrap = false)
             Text(tr(value), color = valueColor ?: if (active) DockLayout.AccentText else DockLayout.Idle, fontFamily = CaptureMono,
@@ -441,4 +458,50 @@ private fun chipHelp(tag: String, label: String): String? = when (tag) {
     "burst_viewer" -> "Bursts: opens the burst viewer, to save frames as DNG or stack them."
     "burst_stop", "bracket_stop" -> "Tap the shutter to stop early."
     else -> null
+}
+
+/** BRACKET's RANGE as a ruler: the set's EVs (darkest first), the held one, the title and what goes under it. */
+internal data class RangeRuler(
+    val evs: List<Double>,
+    val selected: Int?,
+    val title: String,
+    val caption: String?,
+    val ends: Pair<String?, String?>
+)
+
+@Composable
+private fun RangeRulerContent(ruler: RangeRuler, o: com.rawr.camera.model.Orientation) {
+    val accent = DockLayout.AccentText
+    val held = ruler.selected != null
+    Column(Modifier.uprightInLandscape(o).fillMaxWidth().padding(horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(tr(ruler.title), color = if (held) accent else DockLayout.Label, fontFamily = CaptureMono,
+            fontWeight = FontWeight.SemiBold, fontSize = 7.5.sp, maxLines = 1, softWrap = false,
+            modifier = Modifier.marqueeIfLong())
+        val n = ruler.evs.size.coerceAtLeast(1)
+        val zero = ruler.evs.indexOfFirst { kotlin.math.abs(it) < 1e-6 }
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(16.dp)) {
+            // A tick at the middle of each photo's share of the chip (where a finger picks it).
+            val y = size.height / 2f
+            val xs = List(n) { (it + 0.5f) / n * size.width }
+            drawLine(Color.White.copy(alpha = .28f), androidx.compose.ui.geometry.Offset(xs.first(), y),
+                androidx.compose.ui.geometry.Offset(xs.last(), y), 1.5.dp.toPx())
+            xs.forEachIndexed { i, x ->
+                if (i == ruler.selected) drawCircle(accent, 4.5.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
+                else {
+                    val h = (if (i == zero) 6.dp else 4.dp).toPx()
+                    drawLine(Color.White.copy(alpha = .85f), androidx.compose.ui.geometry.Offset(x, y - h),
+                        androidx.compose.ui.geometry.Offset(x, y + h), 1.5.dp.toPx())
+                }
+            }
+        }
+        if (ruler.caption != null) {
+            Text(ruler.caption, color = Color.White, fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold,
+                fontSize = 9.sp, maxLines = 1, softWrap = false)
+        } else androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) {
+            Text(ruler.ends.first ?: "", color = DockLayout.Label, fontFamily = CaptureMono, fontSize = 8.sp, maxLines = 1)
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            Text(ruler.ends.second ?: "", color = DockLayout.Label, fontFamily = CaptureMono, fontSize = 8.sp, maxLines = 1)
+        }
+    }
 }

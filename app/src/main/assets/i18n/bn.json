@@ -2382,5 +2382,6 @@
   "Every: the seconds between frames in INTERVAL. Tap to change.": "প্রতি: INTERVAL-এ ফ্রেমের মধ্যে সেকেন্ড। বদলাতে ট্যাপ করুন।",
   "RAW: how long the burst lasts; its frames go into one .rraw file.": "RAW: বার্স্ট কতক্ষণ চলে; এর ফ্রেমগুলো একটি .rraw ফাইলে যায়।",
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "বার্স্ট: বার্স্ট ভিউয়ার খোলে, ফ্রেম DNG হিসেবে সংরক্ষণ বা স্ট্যাক করতে।",
-  "Tap the shutter to stop early.": "আগে থামাতে শাটারে ট্যাপ করুন।"
+  "Tap the shutter to stop early.": "আগে থামাতে শাটারে ট্যাপ করুন।",
+  "HOLD · SLIDE": "ধরে রাখুন · সরান"
 }

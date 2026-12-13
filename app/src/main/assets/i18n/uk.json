@@ -2012,5 +2012,6 @@
   "Every: the seconds between frames in INTERVAL. Tap to change.": "Кожні: секунди між кадрами в INTERVAL. Торкніться, щоб змінити.",
   "RAW: how long the burst lasts; its frames go into one .rraw file.": "RAW: скільки триває серія; її кадри йдуть в один файл .rraw.",
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "Серії: відкриває перегляд серій, щоб зберегти кадри в DNG або скласти їх.",
-  "Tap the shutter to stop early.": "Торкніться спуску, щоб зупинити раніше."
+  "Tap the shutter to stop early.": "Торкніться спуску, щоб зупинити раніше.",
+  "HOLD · SLIDE": "УТРИМ. · ВЕДІТЬ"
 }

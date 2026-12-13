@@ -2012,5 +2012,6 @@
   "Every: the seconds between frames in INTERVAL. Tap to change.": "Co: sekundy między klatkami w INTERVAL. Dotknij, aby zmienić.",
   "RAW: how long the burst lasts; its frames go into one .rraw file.": "RAW: jak długo trwa seria; jej klatki trafiają do jednego pliku .rraw.",
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "Serie: otwiera przeglądarkę serii, aby zapisać klatki jako DNG lub je złożyć.",
-  "Tap the shutter to stop early.": "Dotknij spustu, aby zatrzymać wcześniej."
+  "Tap the shutter to stop early.": "Dotknij spustu, aby zatrzymać wcześniej.",
+  "HOLD · SLIDE": "PRZYTRZYMAJ · PRZESUŃ"
 }
