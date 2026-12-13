@@ -214,5 +214,11 @@ data class StartNight(val plan: com.rawr.camera.night.NightPlan, val timeS: Int)
  */
 data class StartBracket(val evs: List<Double>) : ApplicationCaptureAction
 
+/**
+ * BRACKET preview (Oleg Seknin's idea, after apos-fandango's rawr-xiaomi14u): the viewfinder at [ev] from the meter
+ * (the meter frozen at the first call) while a frame of the set is held; null = back to normal.
+ */
+data class PreviewBracketFrame(val ev: Double?) : ApplicationCaptureAction
+
 /** From apos-fandango's rawr-xiaomi14u (Night): stop the run now and merge the frames already taken. */
 data object StopNight : ApplicationCaptureAction

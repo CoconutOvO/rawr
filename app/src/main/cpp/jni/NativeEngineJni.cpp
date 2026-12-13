@@ -1,3 +1,4 @@
+#include "pipeline/BracketPreview.h"
 #include <android/asset_manager_jni.h>
 #include <android/log.h>
 #include <android/native_window_jni.h>
@@ -1243,4 +1244,10 @@ Java_com_rawr_camera_integration_NativePreviewEngine_installVendorCameraGate(JNI
 extern "C" JNIEXPORT void JNICALL
 Java_com_rawr_camera_integration_NativePreviewEngine_installJavaCameraBackend(JNIEnv* env, jobject, jobject backend) {
     rawrcam::camera::installJavaCameraBackend(env, backend);
+}
+
+// Bracket preview (from apos-fandango's rawr-xiaomi14u): the held frame's EV from the meter (NaN = off).
+extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_integration_NativePreviewEngine_setBracketPreviewEv(
+    JNIEnv*, jobject, jfloat ev) {
+    x14u::bracketPreviewEv().store(float(ev), std::memory_order_relaxed);
 }

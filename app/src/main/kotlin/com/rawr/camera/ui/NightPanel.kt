@@ -6,6 +6,9 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -157,7 +160,8 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
  * the time it takes; during a burst the count. The last burst's result stays in the third chip until the next.
  */
 @Composable
-internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier, fill: Boolean = false) {
+internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier, fill: Boolean = false,
+                        dispatch: CaptureDispatch? = null) {
     val nightOn by NightSettings.modeOn.collectAsState()
     val on by com.rawr.camera.burst.BurstDrive.on.collectAsState()
     val panoOn by com.rawr.camera.pano.PanoMode.on.collectAsState()
@@ -201,8 +205,27 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier, fi
                 NightChip(com.rawr.camera.burst.BurstDrive.HDR_MODES[hdrMode], "HDR", hdrMode != 0, o, "bracket_hdr") {
                     com.rawr.camera.burst.BurstDrive.cycleBracketHdr()
                 }
-                NightChip(if (last.isNotEmpty()) last else com.rawr.camera.burst.BurstDrive.rangeLabel(),
-                    if (last.isNotEmpty()) "LAST SET" else "RANGE", false, o, "bracket_range", width = 96.dp)
+                // Press and hold RANGE to see a frame of the set in the viewfinder, darkest at its left end, brightest
+                // at its right; slide along it for the others (Oleg Seknin's idea, after apos-fandango's ruler).
+                var previewEv by remember { androidx.compose.runtime.mutableStateOf<Double?>(null) }
+                val evs = com.rawr.camera.burst.BurstDrive.bracketEvs()
+                fun evLabel(v: Double): String {
+                    val t = "%.1f".format(java.util.Locale.ROOT, kotlin.math.abs(v)).removeSuffix(".0")
+                    return (if (v > 0) "+" else if (v < 0) "−" else "") + t + " EV"
+                }
+                val shownEv = previewEv
+                NightChip(
+                    if (shownEv != null) evLabel(shownEv) else if (last.isNotEmpty()) last else com.rawr.camera.burst.BurstDrive.rangeLabel(),
+                    if (shownEv != null) "PREVIEW" else if (last.isNotEmpty()) "LAST SET" else "RANGE · HOLD",
+                    shownEv != null, o, "bracket_range", width = 96.dp,
+                    onPress = if (dispatch == null) null else { fraction ->
+                        val ev = fraction?.let { evs[(it * evs.size).toInt().coerceIn(0, evs.lastIndex)] }
+                        if (ev != previewEv) {
+                            previewEv = ev
+                            dispatch(com.rawr.camera.architecture.PreviewBracketFrame(ev))
+                        }
+                    }
+                )
             } else {
                 NightChip(if (r.stopping) "STOP" else "${r.kept}/${r.total}", "FRAME", true, o, "bracket_frame", width = 92.dp)
                 NightChip("TAP", "TO STOP", false, o, "bracket_stop")
@@ -242,6 +265,8 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
     tag: String,
     width: androidx.compose.ui.unit.Dp = 64.dp,
     valueColor: Color? = null,
+    /** Press and hold: where the finger is along the chip (0 left … 1 right), null at the release. */
+    onPress: ((Float?) -> Unit)? = null,
     onClick: (() -> Unit)? = null
 ) {
     val haptics = LocalCaptureHaptics.current
@@ -257,6 +282,26 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
                 if (onClick != null) Modifier.captureClickable(shape = CaptureTextRippleShape) {
                     haptics.selection()
                     onClick()
+                } else Modifier
+            )
+            .then(
+                if (onPress != null) Modifier.pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        haptics.selection()
+                        onPress((down.position.x / size.width).coerceIn(0f, 1f))
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) break
+                                onPress((change.position.x / size.width).coerceIn(0f, 0.999f))
+                                change.consume()
+                            }
+                        } finally {
+                            onPress(null)
+                        }
+                    }
                 } else Modifier
             ),
         contentAlignment = Alignment.Center

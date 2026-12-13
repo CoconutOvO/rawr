@@ -780,6 +780,7 @@ class RawPreviewCoordinator(application: Application) : AutoCloseable {
     fun faceDetectionsSnapshot(): String = native.faceDetectionsSnapshot(nativeHandle)
 
     fun setExposureMode(mode: Int) = postNative { native.setExposureMode(nativeHandle, mode) }
+    fun setBracketPreviewEv(ev: Float) = native.setBracketPreviewEv(ev)
 
     /** Flash (from apos-fandango's rawr-xiaomi14u) (Dec 5): 0 off, 1 auto, 2 on, 3 torch. */
     fun setFlashMode(mode: Int) = postNative { native.setFlashMode(nativeHandle, mode) }

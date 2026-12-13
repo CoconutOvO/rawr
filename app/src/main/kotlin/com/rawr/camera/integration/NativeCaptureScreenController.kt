@@ -320,6 +320,7 @@ class NativeCaptureScreenController(
             is StartNight -> startNight(action)
             StopNight -> stopNight()
             is StartBracket -> startBracket(action)
+            is com.rawr.camera.architecture.PreviewBracketFrame -> previewBracket(action.ev)
         }
     }
 
@@ -667,6 +668,56 @@ class NativeCaptureScreenController(
     // off for these (one frame each). A press during a set stops it after the photo in flight.
     private var bracketJob: Job? = null
 
+    // BRACKET preview (Oleg Seknin's idea; apos-fandango's rawr-xiaomi14u does it with a held frame on his ruler): the
+    // meter and the exposure mode at the press, given back at the release.
+    private data class BracketPreviewHold(val meterNs: Long, val meterIso: Int, val priorMode: ExposureMode,
+                                          val priorNs: Long?, val priorIso: Int?)
+    private var bracketPreview: BracketPreviewHold? = null
+
+    private fun previewBracket(ev: Double?) {
+        if (ev == null || bracketJob?.isActive == true) {
+            val hold = bracketPreview ?: return
+            bracketPreview = null
+            coordinator.setBracketPreviewEv(Float.NaN)
+            coordinator.setExposureMode(hold.priorMode.ordinal)
+            if (hold.priorMode != ExposureMode.Auto) {
+                hold.priorNs?.let(coordinator::setManualExposureTimeNs)
+                hold.priorIso?.let(coordinator::setManualSensitivity)
+            }
+            android.util.Log.i("RawrBracket", "BRACKET_PREVIEW_END")
+            return
+        }
+        val current = state.value
+        val p = snapshotPresentation.exposureProjectionFor(current) ?: return
+        val hold = bracketPreview ?: run {
+            if (current.fullSizeCapture) return
+            val ns = current.exposureApplied.shutter?.sourceCandidateId?.let { p.shutterValuesNs[it] } ?: return
+            val iso = current.exposureApplied.iso?.sourceCandidateId?.let { p.isoValues[it] } ?: return
+            if (ns <= 0L || iso <= 0) return
+            BracketPreviewHold(ns, iso, current.exposureControl.mode,
+                p.shutterValuesNs[current.exposureControl.requestedShutterId],
+                p.isoValues[current.exposureControl.requestedIsoId]).also {
+                bracketPreview = it
+                coordinator.setExposureMode(ExposureMode.Manual.ordinal)
+            }
+        }
+        // The camera at that frame's exposure as the set takes it (shutter first, ISO for the rest); the render gain
+        // frozen at the press shows it darker or brighter.
+        val minNs = p.shutterValuesNs.values.minOrNull() ?: hold.meterNs
+        val maxNs = p.shutterValuesNs.values.maxOrNull() ?: hold.meterNs
+        val minIso = p.isoValues.values.minOrNull() ?: hold.meterIso
+        val maxIso = p.isoValues.values.maxOrNull() ?: hold.meterIso
+        val want = hold.meterNs * Math.pow(2.0, ev)
+        // The viewfinder runs at most 1/30 s a frame: a longer shutter is made up with ISO (shown, not taken).
+        val ns = want.toLong().coerceIn(minNs, minOf(maxNs, 33_000_000L))
+        val iso = Math.round(hold.meterIso * want / ns).toInt().coerceIn(minIso, maxIso)
+        coordinator.setManualExposureTimeNs(ns)
+        coordinator.setManualSensitivity(iso)
+        coordinator.setBracketPreviewEv(ev.toFloat())
+        android.util.Log.i("RawrBracket", "BRACKET_PREVIEW ev=${"%.2f".format(java.util.Locale.ROOT, ev)} " +
+            "meter=${hold.meterNs}ns iso${hold.meterIso} -> ${ns}ns iso$iso")
+    }
+
     private fun startBracket(action: StartBracket) {
         val drive = com.rawr.camera.burst.BurstDrive
         if (bracketJob?.isActive == true) {
@@ -674,6 +725,7 @@ class NativeCaptureScreenController(
             return
         }
         if (nightJob?.isActive == true || action.evs.isEmpty()) return
+        previewBracket(null)
         val token = foregroundToken() ?: return
         val current = state.value
         // Not on the full-size (50 MP) routes: the exposure can't change during those sessions (as apos-fandango's).

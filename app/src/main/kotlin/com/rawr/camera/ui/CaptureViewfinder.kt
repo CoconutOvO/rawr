@@ -300,7 +300,7 @@ internal fun CaptureViewfinder(
                     NightPanel(state.copy(orientation = Orientation.Portrait), dispatch,
                         Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp + sideLift))
                     BurstPanel(state.copy(orientation = Orientation.Portrait),
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp + sideLift))
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp + sideLift), dispatch = dispatch)
                 }
             }
         } else {
@@ -311,7 +311,7 @@ internal fun CaptureViewfinder(
             NightPanel(state, dispatch, Modifier.align(Alignment.BottomCenter)
                 .padding(bottom = (scopeBottomInset + dockSheetLift - rowLift).coerceAtLeast(0.dp)), fill = rowFill)
             BurstPanel(state, Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = (scopeBottomInset + dockSheetLift - rowLift).coerceAtLeast(0.dp)), fill = rowFill)
+                .padding(bottom = (scopeBottomInset + dockSheetLift - rowLift).coerceAtLeast(0.dp)), fill = rowFill, dispatch = dispatch)
         }
         // Rawr 17U fork: PANO's aiming overlay over the picture, its strip and the merge's progress at the foot.
         PanoLayer(state, dispatch, Modifier.matchParentSize(), bottomInset = scopeBottomInset + dockSheetLift)
