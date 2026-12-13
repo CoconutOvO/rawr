@@ -26,10 +26,12 @@ class GalleryMediaStore(private val context: Context) {
                 "${MediaStore.Images.Media.IS_PENDING} = 0"
         val selectionArgs = arrayOf("RAWR_%.jpg", "RAWR_%.dng")
         val sortOrder = "${MediaStore.Images.Media.DATE_ADDED} DESC, ${MediaStore.Images.Media._ID} DESC"
+        // Rawr 17U fork (Paulo, Dec 13: the gallery button showed a photo whose viewer opened black): a row whose file
+        // is gone (deleted outside MediaStore, e.g. over adb) stays listed; the newest row whose file still opens wins.
         val newest = context.contentResolver.query(collection, projection, selection, selectionArgs, sortOrder)?.use { cursor ->
             val rows = buildList {
-                while (size < 4 && cursor.moveToNext()) add(cursor.getLong(0) to cursor.getString(1).orEmpty())
-            }
+                while (size < 40 && cursor.moveToNext()) add(cursor.getLong(0) to cursor.getString(1).orEmpty())
+            }.filter { opens(Uri.withAppendedPath(collection, it.first.toString())) }.take(4)
             val first = rows.firstOrNull() ?: return@use null
             val base = first.second.substringBeforeLast('.')
             (rows.firstOrNull { it.second.endsWith(".jpg", true) && it.second.substringBeforeLast('.') == base } ?: first)
@@ -61,8 +63,20 @@ class GalleryMediaStore(private val context: Context) {
             "${MediaStore.Video.Media.DISPLAY_NAME} LIKE ? AND ${MediaStore.Video.Media.IS_PENDING} = 0",
             arrayOf("RAWR_%"),
             "${MediaStore.Video.Media.DATE_ADDED} DESC, ${MediaStore.Video.Media._ID} DESC"
-        )?.use { if (it.moveToFirst()) Uri.withAppendedPath(collection, it.getLong(0).toString()) to it.getLong(1) else null }
+        )?.use { c ->
+            var found: Pair<Uri, Long>? = null
+            var looked = 0
+            while (found == null && looked++ < 20 && c.moveToNext()) {
+                val uri = Uri.withAppendedPath(collection, c.getLong(0).toString())
+                if (opens(uri)) found = uri to c.getLong(1)
+            }
+            found
+        }
     }
+
+    /** The row's file is there (a stale row's open throws). */
+    private fun opens(uri: Uri): Boolean =
+        runCatching { context.contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false }.getOrDefault(false)
 
     // Rawr 17U fork (Paulo, Dec 13: after deleting the day's photos in Google Photos the gallery button still showed
     // the last one and opened a black screen): a photo deleted from a gallery goes to the trash, where its file still
