@@ -407,6 +407,16 @@ void SessionEngine::setVideoHighFps(bool high) {
     applyVideoCropLocked();
 }
 
+void SessionEngine::setVideoStabCrop(uint32_t sixtyFourths) {
+    std::lock_guard<std::mutex> lock(mu_);
+    if (sixtyFourths >= 64u) sixtyFourths = 0;
+    if (videoStabCrop_ == sixtyFourths) return;
+    videoStabCrop_ = sixtyFourths;
+    LOGI("VIDEO_STAB_CROP %u/64", sixtyFourths);
+    videoSession_.setStabCrop(sixtyFourths);
+    applyVideoCropLocked();
+}
+
 void SessionEngine::setVideoRawFrame(bool raw) {
     std::lock_guard<std::mutex> lock(mu_);
     if (videoRawFrame_ == raw) return;
@@ -434,6 +444,8 @@ void SessionEngine::videoFrameLocked(uint32_t& width, uint32_t& height) const {
             const uint32_t nw = normal.valid() ? normal.width : rawW, nh = normal.valid() ? normal.height : rawH;
             rawrcam::video::videoAspectFit(width, height, nw, nh);
         }
+        // Rawr 17U fork: with the gyro stabilisation, a centred crop that leaves it room (Kotlin's VideoStabCrop).
+        if (!videoRawFrame_) rawrcam::video::videoStabCrop(width, height, videoStabCrop_);
     }
     if (videoRawFrame_) return;
     rawrcam::video::videoAspectFit(width, height, videoAspectNum_, videoAspectDen_);

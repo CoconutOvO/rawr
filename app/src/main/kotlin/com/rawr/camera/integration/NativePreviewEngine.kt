@@ -43,6 +43,8 @@ class NativePreviewEngine {
     external fun setVideoLiveZoom(on: Boolean)
     external fun setVideoPreviewCrop(handle: Long, width: Int, height: Int, aspectNum: Int, aspectDen: Int, halve: Boolean)
     external fun prewarmVideo(handle: Long, width: Int, height: Int, bitDepth: Int)
+    /** Rawr 17U fork: Open Gate's stabilisation crop, sixty-fourths a side kept (0 = none; video/VideoStabCrop). */
+    external fun setVideoStabCrop(handle: Long, sixtyFourths: Int)
     external fun releaseVideoProcessing(handle: Long)
     /** Process-wide: prepares the HEVC encoder the next recording takes. */
     external fun prewarmVideoEncoder(width: Int, height: Int, fps: Int, bitrate: Int, intraFrames: Int,

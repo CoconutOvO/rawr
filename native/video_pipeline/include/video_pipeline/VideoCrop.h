@@ -174,6 +174,17 @@ inline void videoAspectFit(uint32_t& width, uint32_t& height, uint32_t num, uint
     }
 }
 
+// Rawr 17U fork: Open Gate's stabilisation crop - each side kept [sixtyFourths]/64 and floored to a multiple of 16
+// (0 or 64 and above leave the frame). Kotlin's VideoStabCrop.apply is the same rule.
+inline void videoStabCrop(uint32_t& width, uint32_t& height, uint32_t sixtyFourths) noexcept {
+    if (sixtyFourths == 0 || sixtyFourths >= 64 || width == 0 || height == 0) return;
+    const auto w = uint32_t(uint64_t(width) * sixtyFourths / 64u) & ~15u;
+    const auto h = uint32_t(uint64_t(height) * sixtyFourths / 64u) & ~15u;
+    if (w < 16 || h < 16) return;
+    width = w;
+    height = h;
+}
+
 // The same window in the frame mirrored horizontally and/or vertically. A sampler that mirrors the
 // whole frame after mapping a window into it (the live preview's lens mirror) needs this window to
 // show the original one's pixels; a window centred on the frame is its own mirror. A window that

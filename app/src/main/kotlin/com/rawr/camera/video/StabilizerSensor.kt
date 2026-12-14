@@ -31,6 +31,8 @@ import kotlin.math.round
 internal class StabilizerSensor(context: Context) : SensorEventListener {
     private val manager = context.getSystemService(SensorManager::class.java)
     private val gyro = manager?.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+    /** The phone has a gyro (the stabilisation can run). */
+    val available: Boolean get() = gyro != null
     private val gravity = manager?.getDefaultSensor(Sensor.TYPE_GRAVITY)
 
     @Volatile private var enabled = false

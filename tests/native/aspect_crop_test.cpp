@@ -51,5 +51,21 @@ int main() {
     assert(out.size() == std::size_t(4) * 2 * 4 * 2);
     assert(out.front() == 1 && out.back() == 2);
 
+    // Rawr 17U fork: Open Gate's stabilisation crop (Kotlin's VideoStabCropTest has the same table).
+    {
+        std::uint32_t cw = 4096, ch = 3072;
+        rawrcam::video::videoStabCrop(cw, ch, 58);
+        assert(cw == 3712 && ch == 2784);
+        cw = 4096; ch = 3072;
+        rawrcam::video::videoStabCrop(cw, ch, 51);
+        assert(cw == 3264 && ch == 2448);
+        cw = 3408; ch = 2560;
+        rawrcam::video::videoStabCrop(cw, ch, 58);
+        assert(cw == 3088 && ch == 2320);
+        cw = 4096; ch = 3072;
+        rawrcam::video::videoStabCrop(cw, ch, 0);
+        assert(cw == 4096 && ch == 3072);
+    }
+
     std::cout << "aspect_crop_test ok\n";
 }

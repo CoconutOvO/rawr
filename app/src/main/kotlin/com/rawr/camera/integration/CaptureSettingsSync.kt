@@ -112,6 +112,14 @@ internal class CaptureSettingsSync(
         ) { previewCoordinator.setAntibandingMode(it) }
         // rawr AE keeps its shutter in step with it under Auto, PWM LEDs included (native FlickerPeriod.h).
         syncStream(sensedFlickerPeriodNs) { previewCoordinator.setSensedFlickerPeriodNs(it) }
+        // Rawr 17U fork: Open Gate's stabilisation crop (video/VideoStabCrop): the viewfinder frames it at once, and
+        // the next take's pipeline and encoder are prepared at the cropped size.
+        var stabCropFirst = true
+        syncStream(com.rawr.camera.video.VideoStabCrop.sixtyFourths) { n ->
+            previewCoordinator.setVideoStabCrop(n)
+            if (stabCropFirst) stabCropFirst = false
+            else if (controller.state.value.videoResolution == VideoResolutionMode.OPEN_GATE) prewarmVideo()
+        }
         syncSetting({ it.highlightProtection }) {
             previewCoordinator.setPostGainKneeWidthEv(com.rawr.camera.settings.model.postGainKneeWidthEvFor(it))
         }
@@ -311,7 +319,8 @@ internal class CaptureSettingsSync(
         val frameSize = runCatching {
             // Same size as the recording (CaptureRecordingBackend): above 30 fps Open Gate keeps the 30 fps aspect.
             resolution.resolve(org.json.JSONObject(previewCoordinator.cameraControlSnapshot()), state.videoAspect,
-                highFps = state.effectiveVideoFps() > 30)
+                highFps = state.effectiveVideoFps() > 30,
+                stabCrop = com.rawr.camera.video.VideoStabCrop.sixtyFourths.value)
         }.getOrNull() ?: when (resolution) {
             VideoResolutionMode.HD1080 -> VideoFrameSize(1920, 1080)
             VideoResolutionMode.UHD4K -> VideoFrameSize(3840, 2160)

@@ -313,6 +313,11 @@ extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_integration_NativePreview
                                              static_cast<uint32_t>(std::max(aspectNum, 0)),
                                              static_cast<uint32_t>(std::max(aspectDen, 0)), halve == JNI_TRUE);
 }
+// Rawr 17U fork: Open Gate's stabilisation crop (Kotlin's VideoStabCrop).
+extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_integration_NativePreviewEngine_setVideoStabCrop(
+    JNIEnv*, jobject, jlong h, jint sixtyFourths) {
+    rawrcam::session::setVideoStabCrop(handle(h), static_cast<uint32_t>(std::clamp(sixtyFourths, 0, 63)));
+}
 extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_integration_NativePreviewEngine_videoStats(JNIEnv* env,
                                                                                                      jobject, jlong h) {
     return env->NewStringUTF(rawrcam::session::videoStats(handle(h)).c_str());
