@@ -194,9 +194,11 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
             stabilizerTrack().at(frameNs - kGyroLeadNs - readoutNs / 2, early) &&
             stabilizerTrack().at(frameNs - kGyroLeadNs + readoutNs / 2, late)) {
             const float rows = float(demosaic.rawHeight());
+            // The sign as measured on the 17U (vrs1, Dec 14: the first guess left the verticals of a pan slanted more
+            // than its opposite, by about twice the 7.6 ms readout's effect): the RAW's rows come the other way.
             const float sign = rsMode < 0 ? -1.0f : 1.0f;
-            warp.rsPerRowX = sign * -(late.rawYaw - early.rawYaw) * focal / rows;
-            warp.rsPerRowY = sign * (late.rawPitch - early.rawPitch) * focal / rows;
+            warp.rsPerRowX = sign * (late.rawYaw - early.rawYaw) * focal / rows;
+            warp.rsPerRowY = sign * -(late.rawPitch - early.rawPitch) * focal / rows;
             warp.rsCentreRow = 0.5f * rows;
             const float edgeRows = halfH + marginY;
             leftX = std::max(0.0f, leftX - std::fabs(warp.rsPerRowX) * edgeRows);
