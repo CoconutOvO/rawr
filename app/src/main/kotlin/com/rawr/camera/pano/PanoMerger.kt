@@ -75,18 +75,18 @@ internal class PanoMerger(private val context: Context) {
                     status("Pano merge isn't available")
                     return@withContext false
                 }
-                status("Pano: waiting for $frames frames…")
+                status(com.rawr.camera.i18n.tr("Pano: waiting for %d frames…").format(frames))
                 val found = waitForFrames(tag, frames, startedAtMillis)
                 if (found.size < 2) {
-                    status(if (found.isEmpty()) "Pano merge needs JPEG frames" else "Pano merge: only ${found.size} frame saved")
+                    status(if (found.isEmpty()) "Pano merge needs JPEG frames" else com.rawr.camera.i18n.tr("Pano merge: only %d frame saved").format(found.size))
                     return@withContext false
                 }
-                status("Merging pano (${found.size} frames)…")
+                status(com.rawr.camera.i18n.tr("Merging pano (%d frames)…").format(found.size))
                 val started = System.currentTimeMillis()
                 val error = runCatching { stitch(found, projection.ordinal, spanDegrees, vertical, orientations, fovShortDeg, fillEdges) }
                     .getOrElse { it.message ?: "stitch failed" }
                 if (error.isEmpty()) {
-                    status("Pano saved (${(System.currentTimeMillis() - started) / 1000} s)")
+                    status(com.rawr.camera.i18n.tr("Pano saved (%d s)").format((System.currentTimeMillis() - started) / 1000))
                     true
                 } else {
                     status("Pano merge failed: $error")

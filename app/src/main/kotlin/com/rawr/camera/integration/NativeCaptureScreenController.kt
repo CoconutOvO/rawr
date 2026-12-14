@@ -801,7 +801,7 @@ class NativeCaptureScreenController(
                     if (priorWb == WhiteBalanceMode.Auto) setWhiteBalanceMode(WhiteBalanceMode.Auto)
                     android.util.Log.i("RawrBracket", "BRACKET_DONE asked=${action.evs.size} taken=$taken")
                     com.rawr.camera.storage.CaptureFileNames.setNextStillSuffix("")
-                    drive.bracketFinished("$taken photos")
+                    drive.bracketFinished(com.rawr.camera.i18n.tr("%d photos").format(taken))
                     // HDR merge on the phone (apos-fandango's exposure fusion), from the JPEGs, after the set.
                     // HDR (the BRACKET row's key) off: the photos only, for merging elsewhere (Oleg Seknin, Dec 13).
                     // HDR JPG: the JPEGs fused; DNG: the DNGs into one linear DNG (apos-fandango's RAW merge); BOTH.

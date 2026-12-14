@@ -67,7 +67,7 @@ internal object BracketHdr {
     fun merge(context: Context, tag: String, count: Int, startedAtMillis: Long, evs: List<Double> = emptyList()): String {
         if (!FrameStackNative.available) return "HDR merge not available"
         val frames = waitFor(context, tag, count, startedAtMillis)
-        if (frames.size < 2) return if (frames.isEmpty()) "HDR needs JPEG photos" else "HDR: only ${frames.size} JPEG"
+        if (frames.size < 2) return if (frames.isEmpty()) "HDR needs JPEG photos" else com.rawr.camera.i18n.tr("HDR: only %d JPEG").format(frames.size)
         val resolver = context.contentResolver
         val dir = File(context.cacheDir, "bracket_$tag").apply { mkdirs() }
         try {
@@ -107,7 +107,7 @@ internal object BracketHdr {
     fun mergeDng(context: Context, tag: String, count: Int, startedAtMillis: Long, evs: List<Double>): String {
         if (!FrameStackNative.available) return "DNG merge not available"
         val frames = waitFor(context, tag, count, startedAtMillis, dng = true)
-        if (frames.size < 2) return if (frames.isEmpty()) "HDR DNG needs DNG photos" else "HDR DNG: only ${frames.size} DNG"
+        if (frames.size < 2) return if (frames.isEmpty()) "HDR DNG needs DNG photos" else com.rawr.camera.i18n.tr("HDR DNG: only %d DNG").format(frames.size)
         val resolver = context.contentResolver
         val dir = File(context.cacheDir, "bracket_dng_$tag").apply { mkdirs() }
         try {
