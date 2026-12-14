@@ -115,10 +115,11 @@ internal class CaptureSettingsSync(
         // Rawr 17U fork: Open Gate's stabilisation crop (video/VideoStabCrop): the viewfinder frames it at once, and
         // the next take's pipeline and encoder are prepared at the cropped size.
         var stabCropFirst = true
-        syncStream(com.rawr.camera.video.VideoStabCrop.sixtyFourths) { n ->
-            previewCoordinator.setVideoStabCrop(n)
+        syncStream(com.rawr.camera.video.VideoStabCrop.sixtyFourths) { _ ->
+            val state = controller.state.value
+            applyStabCrop(state.captureMode, state.videoResolution)
             if (stabCropFirst) stabCropFirst = false
-            else if (controller.state.value.videoResolution == VideoResolutionMode.OPEN_GATE) prewarmVideo()
+            else if (state.videoResolution == VideoResolutionMode.OPEN_GATE) prewarmVideo()
         }
         syncSetting({ it.highlightProtection }) {
             previewCoordinator.setPostGainKneeWidthEv(com.rawr.camera.settings.model.postGainKneeWidthEvFor(it))
@@ -232,7 +233,19 @@ internal class CaptureSettingsSync(
      * Open Gate and Photo show the full frame (clear). Output sizes are
      * sensor-landscape, matching the recorder's frame sizes.
      */
+    /**
+     * Rawr 17U fork: Open Gate's stabilisation crop goes native only in Video at Open Gate. Native frames the idle
+     * viewfinder's "no crop" case (Photo, and Open Gate) the same way, so a crop left set showed in Photo too
+     * (itzdfplayer, Dec 14: the 23mm's Strong crop on the 59mm's viewfinder, presentation crop 1664x1248 of 2048x1536).
+     */
+    private fun applyStabCrop(mode: CaptureMode, resolution: VideoResolutionMode) {
+        val n = if (mode == CaptureMode.Video && resolution == VideoResolutionMode.OPEN_GATE)
+            com.rawr.camera.video.VideoStabCrop.sixtyFourths.value else 0
+        previewCoordinator.setVideoStabCrop(n)
+    }
+
     fun updatePreviewCrop(mode: CaptureMode, resolution: VideoResolutionMode) {
+        applyStabCrop(mode, resolution)
         // The recorder's frame (VideoCropRequest); native resolves Open Gate and applies the
         // aspect and halving with the same rule, for the viewfinder and the prewarm.
         val state = controller.state.value
