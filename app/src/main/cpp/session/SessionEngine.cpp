@@ -114,8 +114,11 @@ SessionEngine::SessionEngine(std::string filesDir) : filesDir_(std::move(filesDi
             // The new lens's first frames follow in ~0.3-0.4 s; until then losses are still the switch's.
             if (lensSwitchDropBase_) lensSwitchUntilMs_ = steadyMillis() + 800;
         }
-        // An Open Gate aspect crop follows the new lens's image area.
-        if (configured && videoCropBaseWidth_ == 0 && videoAspectNum_ != 0) applyVideoCropLocked();
+        // An Open Gate aspect crop follows the new lens's image area. Rawr 17U fork: so does the no-crop frame (Photo,
+        // and Open Gate without an aspect), which frames the image area too: it kept the previous lens's, so a lens
+        // with padded raw edges (cropEdges) left its crop on the next lens's viewfinder after Video (itzdfplayer,
+        // Dec 14: open a cropped-RAW lens, go to Video, back to Photo, select the tele - the tele was cropped too).
+        if (configured && videoCropBaseWidth_ == 0) applyVideoCropLocked();
         profileReaderUsage_ = metadata.rawReaderUsage;
         profileMaxImages_ = metadata.rawBufferCount;
         profileReaderProbe_ = metadata.rawBufferTestFirst;
