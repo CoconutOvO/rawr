@@ -57,8 +57,14 @@ int main() {
         rawrcam::video::videoStabCrop(cw, ch, 58);
         assert(cw == 3712 && ch == 2784);
         cw = 4096; ch = 3072;
-        rawrcam::video::videoStabCrop(cw, ch, 51);
-        assert(cw == 3264 && ch == 2448);
+        rawrcam::video::videoStabCrop(cw, ch, 52);
+        assert(cw == 3328 && ch == 2496);
+        // Both crops stay under the fractional reduction (Xiaomi 15): no resample rect, a 1:1 crop.
+        for (const std::uint32_t n : {58u, 52u}) {
+            std::uint32_t sw = 4096, sh = 3072;
+            rawrcam::video::videoStabCrop(sw, sh, n);
+            assert(rawrcam::video::videoResampleRect(4096, 3072, sw, sh).width == 0);
+        }
         cw = 3408; ch = 2560;
         rawrcam::video::videoStabCrop(cw, ch, 58);
         assert(cw == 3088 && ch == 2320);

@@ -11,10 +11,21 @@ class VideoStabCropTest {
     @Test
     fun cropKeepsSixtyFourthsInSteps() {
         assertEquals(3712 to 2784, crop(4096, 3072, VideoStabCrop.STANDARD))
-        assertEquals(3264 to 2448, crop(4096, 3072, VideoStabCrop.STRONG))
+        assertEquals(3328 to 2496, crop(4096, 3072, VideoStabCrop.STRONG))
         assertEquals(3088 to 2320, crop(3408, 2560, VideoStabCrop.STANDARD))  // above 30 fps
         assertEquals(4096 to 3072, crop(4096, 3072, 0))
         assertEquals(4096 to 3072, crop(4096, 3072, 64))
+    }
+
+    /** Under 1.25x (native kVideoMinResampleScale): never the Xiaomi 15's fractional reduction instead of the crop. */
+    @Test
+    fun cropsStayUnderTheFractionalReduction() {
+        for (n in listOf(VideoStabCrop.STANDARD, VideoStabCrop.STRONG)) {
+            for ((w, h) in listOf(4096 to 3072, 3408 to 2560, 8192 to 6144, 4080 to 3060)) {
+                val c = VideoStabCrop.apply(VideoFrameSize(w, h), n)
+                kotlin.test.assertTrue(minOf(w.toDouble() / c.width, h.toDouble() / c.height) < 1.25, "$n $w x $h")
+            }
+        }
     }
 
     @Test
