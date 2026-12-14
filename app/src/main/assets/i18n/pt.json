@@ -2014,5 +2014,7 @@
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "Rajadas: abre o visualizador de rajadas, para guardar imagens em DNG ou empilhá-las.",
   "Tap the shutter to stop early.": "Toca no obturador para parar antes.",
   "HOLD · SLIDE": "MANTÉM · DESLIZA",
-  "SETTINGS": "DEFINIÇÕES"
+  "SETTINGS": "DEFINIÇÕES",
+  "Quad Merge": "Fusão quad",
+  "Experimental. On full-resolution quad lenses, merges the frames as the sensor gives them instead of remosaicing each to Bayer first: more colour detail and faster processing, but moving parts can show colour speckle. Applies the per-position correction itself. Best with 12 or more frames. Other lenses are unaffected.": "Experimental. Nas lentes quad em resolução total, junta os frames como o sensor os dá, em vez de converter cada um para Bayer primeiro: mais detalhe de cor e processamento mais rápido, mas as partes em movimento podem mostrar pontos de cor. Aplica ela própria a correção por posição. Melhor com 12 ou mais frames. As outras lentes não mudam."
 }

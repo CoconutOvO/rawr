@@ -2014,5 +2014,7 @@
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "Серії: відкриває перегляд серій, щоб зберегти кадри в DNG або скласти їх.",
   "Tap the shutter to stop early.": "Торкніться спуску, щоб зупинити раніше.",
   "HOLD · SLIDE": "УТРИМ. · ВЕДІТЬ",
-  "SETTINGS": "НАЛАШТУВАННЯ"
+  "SETTINGS": "НАЛАШТУВАННЯ",
+  "Quad Merge": "Квад-злиття",
+  "Experimental. On full-resolution quad lenses, merges the frames as the sensor gives them instead of remosaicing each to Bayer first: more colour detail and faster processing, but moving parts can show colour speckle. Applies the per-position correction itself. Best with 12 or more frames. Other lenses are unaffected.": "Експериментально. На квад-об'єктивах у повній роздільності поєднує кадри такими, якими їх віддає сенсор, а не переводить кожен спершу в Bayer: більше колірної деталізації та швидша обробка, але рухомі частини можуть мати кольорові цятки. Сама застосовує попозиційну корекцію. Найкраще з 12 і більше кадрами. Інші об'єктиви не змінюються."
 }

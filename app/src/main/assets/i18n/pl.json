@@ -2014,5 +2014,7 @@
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "Serie: otwiera przeglądarkę serii, aby zapisać klatki jako DNG lub je złożyć.",
   "Tap the shutter to stop early.": "Dotknij spustu, aby zatrzymać wcześniej.",
   "HOLD · SLIDE": "PRZYTRZYMAJ · PRZESUŃ",
-  "SETTINGS": "USTAWIENIA"
+  "SETTINGS": "USTAWIENIA",
+  "Quad Merge": "Łączenie quad",
+  "Experimental. On full-resolution quad lenses, merges the frames as the sensor gives them instead of remosaicing each to Bayer first: more colour detail and faster processing, but moving parts can show colour speckle. Applies the per-position correction itself. Best with 12 or more frames. Other lenses are unaffected.": "Eksperymentalne. W obiektywach quad w pełnej rozdzielczości łączy klatki tak, jak podaje je matryca, zamiast najpierw zamieniać każdą na Bayer: więcej szczegółów koloru i szybsze przetwarzanie, ale ruchome fragmenty mogą mieć kolorowe plamki. Sama stosuje korekcję pozycji. Najlepiej z 12 lub więcej klatkami. Inne obiektywy bez zmian."
 }

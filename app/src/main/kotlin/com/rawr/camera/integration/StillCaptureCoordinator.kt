@@ -235,7 +235,8 @@ class StillCaptureCoordinator(
                 val tuning = current.activeMultiframeTuning
                 preview.prepareExperimentalMultiframe(
                     tuning.zslFrames(), tuning.allPostShutterFrames(),
-                    current.multiframeRextureLongFrame && tuning.mergeAlgorithm == MultiframeMergeAlgorithm.Rexture
+                    current.multiframeRextureLongFrame && tuning.mergeAlgorithm == MultiframeMergeAlgorithm.Rexture,
+                    current.multiframeQuadMerge && tuning.mergeAlgorithm == MultiframeMergeAlgorithm.Rexture
                 ).also { frames ->
                     check(frames >= 0) { "Full-resolution acquisition failed; no replacement capture was submitted" }
                 }.coerceAtMost(30)

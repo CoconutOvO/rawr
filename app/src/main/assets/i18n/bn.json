@@ -2384,5 +2384,7 @@
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "বার্স্ট: বার্স্ট ভিউয়ার খোলে, ফ্রেম DNG হিসেবে সংরক্ষণ বা স্ট্যাক করতে।",
   "Tap the shutter to stop early.": "আগে থামাতে শাটারে ট্যাপ করুন।",
   "HOLD · SLIDE": "ধরে রাখুন · সরান",
-  "SETTINGS": "সেটিংস"
+  "SETTINGS": "সেটিংস",
+  "Quad Merge": "কোয়াড মার্জ",
+  "Experimental. On full-resolution quad lenses, merges the frames as the sensor gives them instead of remosaicing each to Bayer first: more colour detail and faster processing, but moving parts can show colour speckle. Applies the per-position correction itself. Best with 12 or more frames. Other lenses are unaffected.": "পরীক্ষামূলক। পূর্ণ রেজোলিউশনের কোয়াড লেন্সে প্রতিটি ফ্রেম আগে Bayer-এ রূপান্তর না করে সেন্সর যেভাবে দেয় সেভাবেই ফ্রেমগুলো মেলায়: রঙের বেশি খুঁটিনাটি ও দ্রুত প্রসেসিং, তবে চলমান অংশে রঙের ছিটে দেখা যেতে পারে। অবস্থানভিত্তিক সংশোধন নিজেই প্রয়োগ করে। ১২ বা তার বেশি ফ্রেমে সবচেয়ে ভালো। অন্য লেন্সে কোনো প্রভাব নেই।"
 }

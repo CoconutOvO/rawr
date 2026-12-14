@@ -50,7 +50,7 @@ void setPipelineDiagnostic(EngineHandle handle, uint32_t mode) noexcept;
 void setPersistentDiagnosticsEnabled(EngineHandle handle, bool enabled) noexcept;
 void setPersistZslRingEnabled(EngineHandle handle, bool enabled) noexcept;
 uint32_t prepareExperimentalMultiframe(EngineHandle handle, uint32_t maxFrames, uint32_t longFrames,
-                                       bool rextureLongFrame) noexcept;
+                                       bool rextureLongFrame, bool quadMerge = false) noexcept;
 void setFlashMode(EngineHandle handle, int mode) noexcept;
 bool stopLongExposureBurst(EngineHandle handle) noexcept;
 uint64_t startPreparedMultiframeCapture(EngineHandle handle, rawrcam::encoding::dng::DngCaptureContext baseDng,

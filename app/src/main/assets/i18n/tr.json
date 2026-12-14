@@ -2384,5 +2384,7 @@
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "Seriler: kareleri DNG olarak kaydetmek veya istiflemek için seri görüntüleyiciyi açar.",
   "Tap the shutter to stop early.": "Erken durdurmak için deklanşöre dokunun.",
   "HOLD · SLIDE": "BASILI TUT · KAYDIR",
-  "SETTINGS": "AYARLAR"
+  "SETTINGS": "AYARLAR",
+  "Quad Merge": "Quad birleştirme",
+  "Experimental. On full-resolution quad lenses, merges the frames as the sensor gives them instead of remosaicing each to Bayer first: more colour detail and faster processing, but moving parts can show colour speckle. Applies the per-position correction itself. Best with 12 or more frames. Other lenses are unaffected.": "Deneysel. Tam çözünürlüklü quad lenslerde kareleri önce her birini Bayer'e çevirmek yerine sensörün verdiği haliyle birleştirir: daha fazla renk ayrıntısı ve daha hızlı işleme, ancak hareketli kısımlarda renk benekleri görülebilir. Konum başına düzeltmeyi kendisi uygular. 12 veya daha fazla kareyle en iyisi. Diğer lensler etkilenmez."
 }
