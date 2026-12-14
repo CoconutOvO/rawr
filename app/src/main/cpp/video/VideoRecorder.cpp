@@ -30,18 +30,20 @@
 #include "color/FilmExposure.h"
 namespace rawrcam::video {
 namespace {
-// Rawr 17U fork, rolling shutter correction: debug.rawr.stab.rs 1 on (default), 0 off, -1 the opposite sign (to test
+// Rawr 17U fork, rolling shutter correction: off by default - debug.rawr.stab.rs 1 on, -1 the opposite sign (to test
 // which way the sensor reads); debug.rawr.stab.readout_ms the readout when the camera reports none (default 10).
+// Measured on the 17U (vrs2, Dec 14): the camera reports a 7.6 ms readout, so natural pans (up to 20 deg/s) slant a
+// frame by at most ~7 px; frame-to-frame wobble was 1.2-2.1 px with or without it. Kept for slower sensors.
 int rollingShutterMode() {
     static int64_t checkedNs = -1;
-    static int mode = 1;
+    static int mode = 0;
     timespec now{};
     clock_gettime(CLOCK_MONOTONIC, &now);
     const int64_t ns = int64_t(now.tv_sec) * 1'000'000'000 + now.tv_nsec;
     if (checkedNs < 0 || ns - checkedNs > 1'000'000'000) {
         char value[PROP_VALUE_MAX] = {};
         __system_property_get("debug.rawr.stab.rs", value);
-        mode = value[0] == '0' ? 0 : (value[0] == '-' ? -1 : 1);
+        mode = value[0] == '1' ? 1 : (value[0] == '-' ? -1 : 0);
         checkedNs = ns;
     }
     return mode;
