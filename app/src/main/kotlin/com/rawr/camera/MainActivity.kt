@@ -344,7 +344,9 @@ class MainActivity : ComponentActivity() {
                         )
                     },
                     latestImageUri = latestGalleryImage,
-                    onOpenLatestImage = { latestGalleryImage?.let(::openGalleryImage) },
+                    // Rawr 17U fork (Paulo, Dec 14): with no Rawr photo to show (none yet, or all in the trash) the
+                    // button opened nothing; it opens the phone's gallery app then.
+                    onOpenLatestImage = { latestGalleryImage?.let(::openGalleryImage) ?: openGalleryApp() },
                     onOpenRenderer = { startActivity(Intent(this@MainActivity, com.rawr.camera.renderer.RendererActivity::class.java)) },
                     filmQuick = filmSimQuick,
                     onFilmEvent = captureViewModel::onFilmEvent,
@@ -483,6 +485,13 @@ class MainActivity : ComponentActivity() {
                 }
                 android.util.Log.e("RawrCamReplay", "HIGHLIGHT_REPLAY_FAIL camera_not_ready")
             }
+        }
+    }
+
+    private fun openGalleryApp() {
+        runCatching {
+            startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT))
         }
     }
 
