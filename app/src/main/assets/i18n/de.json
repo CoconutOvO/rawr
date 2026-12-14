@@ -2013,5 +2013,6 @@
   "RAW: how long the burst lasts; its frames go into one .rraw file.": "RAW: wie lange die Serie dauert; ihre Bilder kommen in eine einzige .rraw-Datei.",
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "Serien: öffnet den Serien-Betrachter, um Bilder als DNG zu speichern oder zu stapeln.",
   "Tap the shutter to stop early.": "Auslöser tippen, um früher zu stoppen.",
-  "HOLD · SLIDE": "HALTEN · SCHIEBEN"
+  "HOLD · SLIDE": "HALTEN · SCHIEBEN",
+  "SETTINGS": "EINSTELLUNGEN"
 }

@@ -2383,5 +2383,6 @@
   "RAW: how long the burst lasts; its frames go into one .rraw file.": "RAW: seri çekimin ne kadar sürdüğü; kareleri tek bir .rraw dosyasına gider.",
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "Seriler: kareleri DNG olarak kaydetmek veya istiflemek için seri görüntüleyiciyi açar.",
   "Tap the shutter to stop early.": "Erken durdurmak için deklanşöre dokunun.",
-  "HOLD · SLIDE": "BASILI TUT · KAYDIR"
+  "HOLD · SLIDE": "BASILI TUT · KAYDIR",
+  "SETTINGS": "AYARLAR"
 }

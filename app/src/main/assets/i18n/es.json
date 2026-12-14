@@ -2013,5 +2013,6 @@
   "RAW: how long the burst lasts; its frames go into one .rraw file.": "RAW: cuánto dura la ráfaga; sus fotogramas van a un único archivo .rraw.",
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "Ráfagas: abre el visor de ráfagas, para guardar fotogramas en DNG o apilarlos.",
   "Tap the shutter to stop early.": "Toca el obturador para parar antes.",
-  "HOLD · SLIDE": "MANTÉN · DESLIZA"
+  "HOLD · SLIDE": "MANTÉN · DESLIZA",
+  "SETTINGS": "AJUSTES"
 }

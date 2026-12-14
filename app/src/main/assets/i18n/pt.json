@@ -2013,5 +2013,6 @@
   "RAW: how long the burst lasts; its frames go into one .rraw file.": "RAW: quanto dura a rajada; as imagens vão para um único ficheiro .rraw.",
   "Bursts: opens the burst viewer, to save frames as DNG or stack them.": "Rajadas: abre o visualizador de rajadas, para guardar imagens em DNG ou empilhá-las.",
   "Tap the shutter to stop early.": "Toca no obturador para parar antes.",
-  "HOLD · SLIDE": "MANTÉM · DESLIZA"
+  "HOLD · SLIDE": "MANTÉM · DESLIZA",
+  "SETTINGS": "DEFINIÇÕES"
 }

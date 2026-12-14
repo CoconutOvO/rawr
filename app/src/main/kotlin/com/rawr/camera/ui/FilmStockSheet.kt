@@ -475,7 +475,9 @@ internal fun FilmStockSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        tr(groupLabel) + if (showGroup) " ▴" else " ▾",
+                        // Paulo (Dec 14): it read like a second tab of the same name ("HALATION", "HALATION ▾"); it
+                        // opens the tab's settings, so it says so (the long press still names the tab).
+                        tr("SETTINGS") + if (showGroup) " ▴" else " ▾",
                         color = if (showGroup) CaptureColors.Accent else Color.White.copy(alpha = .8f),
                         fontFamily = CaptureMono,
                         fontWeight = FontWeight.SemiBold,
