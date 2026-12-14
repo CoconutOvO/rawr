@@ -11,7 +11,9 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <cstdlib>
 #include <ctime>
+#include <sys/system_properties.h>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -28,6 +30,39 @@
 #include "color/FilmExposure.h"
 namespace rawrcam::video {
 namespace {
+// Rawr 17U fork, rolling shutter correction: debug.rawr.stab.rs 1 on (default), 0 off, -1 the opposite sign (to test
+// which way the sensor reads); debug.rawr.stab.readout_ms the readout when the camera reports none (default 10).
+int rollingShutterMode() {
+    static int64_t checkedNs = -1;
+    static int mode = 1;
+    timespec now{};
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    const int64_t ns = int64_t(now.tv_sec) * 1'000'000'000 + now.tv_nsec;
+    if (checkedNs < 0 || ns - checkedNs > 1'000'000'000) {
+        char value[PROP_VALUE_MAX] = {};
+        __system_property_get("debug.rawr.stab.rs", value);
+        mode = value[0] == '0' ? 0 : (value[0] == '-' ? -1 : 1);
+        checkedNs = ns;
+    }
+    return mode;
+}
+int64_t rollingShutterFallbackNs() {
+    static int64_t checkedNs = -1;
+    static int64_t readout = 10'000'000;
+    timespec now{};
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    const int64_t ns = int64_t(now.tv_sec) * 1'000'000'000 + now.tv_nsec;
+    if (checkedNs < 0 || ns - checkedNs > 1'000'000'000) {
+        char value[PROP_VALUE_MAX] = {};
+        if (__system_property_get("debug.rawr.stab.readout_ms", value) > 0) {
+            const int ms = std::atoi(value);
+            readout = ms >= 0 && ms <= 60 ? int64_t(ms) * 1'000'000 : readout;
+        }
+        checkedNs = ns;
+    }
+    return readout;
+}
+
 // Gyro stabilisation (geometry/Stabilizer.h): the warp that takes this frame's shake (and, with horizon levelling,
 // its tilt) out: a shift in RAW pixels and a rotation about the record crop's centre, kept inside the margin the crop
 // leaves in the image area minus an 8-pixel apron for the demosaic. Publishes that margin as angles so the gyro
@@ -126,6 +161,8 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
     const int64_t frameNs = stabilizerFrameTimeNs().load(std::memory_order_relaxed);
     StabilizerSample shake;
     VideoFastPath::Warp warp{};
+    bool rsReported = false;
+    int64_t rsReadoutNs = 0;
     warp.cosAngle = scale;
     warp.turn = turning;
     // The gyro sample for this frame is taken 8 ms before its timestamp: on the 17U (vfilm48, 4K 30 fps walking)
@@ -142,8 +179,30 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
         const float turn = turnRoom;
         angle = std::clamp(angle, -turn, turn);
         const float c = std::cos(angle), sn = std::fabs(std::sin(angle));
-        const float leftX = std::max(0.0f, halfW + marginX - scale * (halfW * c + halfH * sn));
-        const float leftY = std::max(0.0f, halfH + marginY - scale * (halfW * sn + halfH * c));
+        float leftX = std::max(0.0f, halfW + marginX - scale * (halfW * c + halfH * sn));
+        float leftY = std::max(0.0f, halfH + marginY - scale * (halfW * sn + halfH * c));
+        // Rawr 17U fork, rolling shutter: the sensor reads its rows one after another over [readout]; a row read later
+        // saw the camera turned further. Each row gets the extra shift of the camera's turn between the frame's
+        // stabilisation time (the centre row) and its own, from the gyro's integrated turn, linear over the frame.
+        // Its largest extra at the window's top and bottom rows comes out of the room the shift has.
+        const int rsMode = rollingShutterMode();
+        int64_t readoutNs = stabilizerReadoutNs().load(std::memory_order_relaxed);
+        rsReported = readoutNs > 0;
+        if (!rsReported) readoutNs = rollingShutterFallbackNs();
+        StabilizerSample early, late;
+        if (rsMode != 0 && readoutNs > 0 &&
+            stabilizerTrack().at(frameNs - kGyroLeadNs - readoutNs / 2, early) &&
+            stabilizerTrack().at(frameNs - kGyroLeadNs + readoutNs / 2, late)) {
+            const float rows = float(demosaic.rawHeight());
+            const float sign = rsMode < 0 ? -1.0f : 1.0f;
+            warp.rsPerRowX = sign * -(late.rawYaw - early.rawYaw) * focal / rows;
+            warp.rsPerRowY = sign * (late.rawPitch - early.rawPitch) * focal / rows;
+            warp.rsCentreRow = 0.5f * rows;
+            const float edgeRows = halfH + marginY;
+            leftX = std::max(0.0f, leftX - std::fabs(warp.rsPerRowX) * edgeRows);
+            leftY = std::max(0.0f, leftY - std::fabs(warp.rsPerRowY) * edgeRows);
+            rsReadoutNs = readoutNs;
+        }
         warp.shiftX = std::clamp(want[0], -leftX, leftX);
         warp.shiftY = std::clamp(want[1], -leftY, leftY);
     } else {
@@ -169,11 +228,13 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
     // raw = the camera's integrated turn as pixels (x, y) and roll in degrees, before smoothing.
     __android_log_print(ANDROID_LOG_INFO, "RawrStab",
                         "STAB t=%lld want=%.2f,%.2f applied=%.2f,%.2f room=%.0f,%.0f raw=%.2f,%.2f,%.3f focal=%.1f "
-                        "roll=%.3f,%.3f zoom=%.3f maxRoll=%.2f",
+                        "roll=%.3f,%.3f zoom=%.3f maxRoll=%.2f rs=%.2f,%.2f readout=%.1f%s",
                         static_cast<long long>(frameNs), want[0], want[1], warp.shiftX, warp.shiftY, marginX, marginY,
                         -shake.rawYaw * focal, shake.rawPitch * focal, shake.rawRoll * 57.29578f, focal,
                         -shake.roll * 57.29578f, angle * 57.29578f, 1.0f / scale,
-                        turnRoom * 57.29578f);
+                        turnRoom * 57.29578f, warp.rsPerRowX * float(demosaic.rawHeight()),
+                        warp.rsPerRowY * float(demosaic.rawHeight()), double(rsReadoutNs) / 1e6,
+                        rsReported ? "" : "(est)");
     return warp;
 }
 }  // namespace

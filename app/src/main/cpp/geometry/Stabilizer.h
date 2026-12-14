@@ -160,6 +160,12 @@ inline float stabilizerPreviewZoom(float halfW, float halfH, float marginX, floa
     if (!highFps && stabilizerStrongZoom().load(std::memory_order_relaxed)) return kStabMinLevelZoom;
     return 1.0f;
 }
+// Rawr 17U fork: the frame's rolling shutter readout, first row to last (SENSOR_ROLLING_SHUTTER_SKEW; 0 = not
+// reported), and the correction's switch: debug.rawr.stab.rs 1 on (default), 0 off, -1 the opposite sign (tests).
+inline std::atomic<int64_t>& stabilizerReadoutNs() noexcept {
+    static std::atomic<int64_t> value{0};
+    return value;
+}
 // Turn (roll) room of the current recording in radians, with no shift: the corners' margin over half the frame.
 inline std::atomic<float>& stabilizerRoomRoll() noexcept {
     static std::atomic<float> value{0.0f};
