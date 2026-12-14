@@ -60,8 +60,7 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
     // needs depends on the sensor mode's rows: 4K from 2560 rows turns ~10 degrees at 1.1x, but from 2304 rows
     // 1.1x only allowed ~5.5 (measured on the 17U: a 21 degree tilt was levelled by ~5.5). So the zoom is the
     // smallest of 1.1x and what kLevelTurn needs with this recording's margins, up to kMaxLevelZoom.
-    constexpr float kLevelTurn = 0.157f;  // 9 degrees, inside the fast pass's ~10 degree RGB tile ring
-    constexpr float kMinLevelZoom = 1.1f, kMaxLevelZoom = 1.25f;
+    constexpr float kMinLevelZoom = kStabMinLevelZoom;
     // Turning needs the turned shader variant (sub-pixel resampling, about twice the GPU work of the regular pass on
     // the 17U), so only horizon levelling turns; plain stabilisation moves the crop in even steps for free.
     // Rawr 17U fork: the frame also turns against the hand's roll whenever the turned variant can run - with
@@ -88,12 +87,9 @@ std::optional<VideoFastPath::Warp> stabilizerWarp(const VideoDemosaic& demosaic,
     if (strongZoom) scale = 1.0f / kMinLevelZoom;
     if (levelling) {
         const int64_t nowNs = stabilizerFrameTimeNs().load(std::memory_order_relaxed);
-        if (nowNs - levelScaleNs > 500'000'000 || nowNs < levelScaleNs) {
-            const float c = std::cos(kLevelTurn), sn = std::sin(kLevelTurn);
-            const float fit =
-                std::min((halfW + marginX) / (halfW * c + halfH * sn), (halfH + marginY) / (halfW * sn + halfH * c));
-            levelScale = std::clamp(fit, 1.0f / kMaxLevelZoom, 1.0f / kMinLevelZoom);
-        }
+        // Same rule as the idle viewfinder's (geometry/Stabilizer.h stabilizerPreviewZoom).
+        if (nowNs - levelScaleNs > 500'000'000 || nowNs < levelScaleNs)
+            levelScale = stabilizerLevelScale(halfW, halfH, marginX, marginY);
         levelScaleNs = nowNs;
         scale = levelScale;
     }

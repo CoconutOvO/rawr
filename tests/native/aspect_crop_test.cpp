@@ -73,5 +73,17 @@ int main() {
         assert(cw == 4096 && ch == 3072);
     }
 
+    // Rawr 17U fork: the idle viewfinder's stabilisation zoom - the 4K window's margins and the window zoomed 1.1x.
+    {
+        const rawrcam::video::VideoSourceRect window{128, 456, 3840, 2160, false};
+        float mx = 0.0f, my = 0.0f;
+        rawrcam::video::videoWindowMargins(window, {0, 0, 4096, 3072}, 4096, 3072, mx, my);
+        assert(mx == 120.0f && my == 448.0f);
+        const auto z = rawrcam::video::zoomVideoSourceRect(window, 1.1f);
+        assert(z.width == 3490 && z.height == 1962 && z.x == 302 && z.y == 554);
+        const auto same = rawrcam::video::zoomVideoSourceRect(window, 1.0f);
+        assert(same.width == 3840 && same.x == 128);
+    }
+
     std::cout << "aspect_crop_test ok\n";
 }

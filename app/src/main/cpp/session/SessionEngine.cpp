@@ -1,5 +1,6 @@
 #include "video/VideoFilmScale.h"
 #include "capture/ReducedRaw.h"
+#include "geometry/Stabilizer.h"
 #include "capture/single/StillCfaRemosaic.h"
 #include "capture/ReducedRawMetadata.h"
 #include "diagnostics/timing/GpuTimingTracker.h"
@@ -485,9 +486,17 @@ rawrcam::geometry::SourceCropRect SessionEngine::previewVideoCropRectLocked() co
     const uint32_t previewH = realtime_.previewHeight();
     if (rawW < 2 || rawH < 2 || previewW == 0 || previewH == 0) return crop;
     const auto kept = lastCameraContext_ ? videoKeptAreaLocked(*lastCameraContext_) : rawrcam::video::VideoKeptArea{};
-    const auto full = rawrcam::video::videoSourceRect(rawW, rawH, videoCropOutWidth_, videoCropOutHeight_, kept,
-                                                      rawrcam::video::videoResampleEnabled());
+    auto full = rawrcam::video::videoSourceRect(rawW, rawH, videoCropOutWidth_, videoCropOutHeight_, kept,
+                                                rawrcam::video::videoResampleEnabled());
     if (full.width == 0) return crop;
+    // Rawr 17U fork: the stabilisation's zoom, as the viewfinder shows it (RawDevelopRecorder), for tap mapping.
+    if (!full.resample) {
+        float marginX = 0.0f, marginY = 0.0f;
+        rawrcam::video::videoWindowMargins(full, kept, rawW, rawH, marginX, marginY);
+        full = rawrcam::video::zoomVideoSourceRect(
+            full, rawrcam::geometry::stabilizerPreviewZoom(0.5f * float(full.width), 0.5f * float(full.height), marginX,
+                                                           marginY, videoHighFps_));
+    }
     auto scaled = rawrcam::video::scaleVideoSourceRect(full, rawW, rawH, previewW, previewH);
     if (scaled.width == 0) return crop;
     // The window the preview presents: mirrored with the lens, as RawDevelopRecorder passes it.
