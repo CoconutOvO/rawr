@@ -311,6 +311,16 @@ internal class CaptureSettingsSync(
         val setup = encoderSetup(resolution)
         if (setup != null) {
             previewCoordinator.prewarmVideoEncoder(setup)
+            // Rawr 17U fork: asked again once the camera has settled on the new size (Dec 15: after 1080p -> 4K the
+            // first take found no encoder prepared). Native builds nothing when the same one is already held.
+            encoderPrewarmRetry = scope.launch {
+                for (wait in ENCODER_PREWARM_SETTLE_MS) {
+                    delay(wait)
+                    val state = controller.state.value
+                    if (state.captureMode != CaptureMode.Video) return@launch
+                    encoderSetup(state.videoResolution)?.let(previewCoordinator::prewarmVideoEncoder)
+                }
+            }
             return
         }
         encoderPrewarmRetry = scope.launch {
@@ -359,5 +369,7 @@ internal class CaptureSettingsSync(
         const val ENCODER_PREWARM_RETRY_DELAY_MS = 250L
         /** About 6 s: a cold session publishes the snapshot well within it. */
         const val ENCODER_PREWARM_RETRY_ATTEMPTS = 24
+        /** Rawr 17U fork: the asks after a prepared one, as the camera settles (ms between them). */
+        val ENCODER_PREWARM_SETTLE_MS = longArrayOf(1_000L, 2_000L)
     }
 }
