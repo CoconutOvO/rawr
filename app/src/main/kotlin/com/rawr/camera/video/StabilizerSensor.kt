@@ -54,6 +54,10 @@ internal class StabilizerSensor(context: Context) : SensorEventListener {
     private var hold = -1
     // Set when the hold changes, so the gyro gap starts again from the new hold instead of easing across 90 degrees.
     @Volatile private var holdChanged = false
+    // Until this time (sensor clock) the gap follows the gravity fast (0.15 s): the gravity reading lags a quick
+    // turn of the phone, so the gap taken at the change is a few degrees off (vlevel1, Dec 15: 2-3.7 degrees left
+    // after turning back to portrait, fading over ~2 s with the 1 s follow).
+    private var fastGapUntil = 0L
 
     private var lastNanos = 0L
     private val angle = FloatArray(3)
@@ -187,8 +191,10 @@ internal class StabilizerSensor(context: Context) : SensorEventListener {
             if (holdChanged) {
                 holdChanged = false
                 levelGap = Float.NaN
+                fastGapUntil = t + FAST_GAP_NANOS
             }
-            levelGap = if (levelGap.isNaN()) gap else levelGap + (1f - exp(-dt / 1f)) * (gap - levelGap)
+            val follow = if (t < fastGapUntil) .15f else 1f
+            levelGap = if (levelGap.isNaN()) gap else levelGap + (1f - exp(-dt / follow)) * (gap - levelGap)
             shake[2] = angle[2] + levelGap
         }
         runCatching { NativeStabilizer.push(t, shake[0], shake[1], shake[2], angle[0], angle[1], angle[2]) }
@@ -228,6 +234,7 @@ internal class StabilizerSensor(context: Context) : SensorEventListener {
         // floor or the sky) leaves the level as it was.
         private const val LEVEL_MIN_ACROSS = 3.3f
         private const val HOLD_HYSTERESIS = .175f  // 10 degrees
+        private const val FAST_GAP_NANOS = 1_500_000_000L
 
         /** 0 Off, 1 Standard, 2 Strong. */
         fun mode(context: Context): Int =
