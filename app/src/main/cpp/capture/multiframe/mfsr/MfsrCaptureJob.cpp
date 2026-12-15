@@ -33,6 +33,7 @@
 #include "capture/multiframe/StripMerge.h"
 #include "capture/multiframe/mfsr/MergeProcessor.h"
 #include "capture/persistence/CaptureJob.h"
+#include "tonemap/ColorRenderProfile.h"
 #include "capture/persistence/FrameRecipe.h"
 #include "capture/persistence/ProcessingRecipe.h"
 #include "capture/single/SingleFrameCaptureContextBuilder.h"
@@ -302,6 +303,11 @@ void MfsrCaptureJob::runStages(Published& published) {
         LOGI("MULTIFRAME_BRACKET lift=%.2fEV render=%.2fEV reference=%u capture=%u", dngLiftEv, liftEv,
              job->referenceIndex, tuning.bracketCapture);
     }
+    mergedJpeg.output.outputGamut = rawrcam::tonemap_integration::applyDisplayP3Output(
+                                        mergedJpeg.output.outputGamut == rawrcam::encoding::jpeg::OutputGamut::DisplayP3,
+                                        work->filmEnabled, frozenTonemap)
+                                        ? rawrcam::encoding::jpeg::OutputGamut::DisplayP3
+                                        : rawrcam::encoding::jpeg::OutputGamut::SRgb;
     const auto baseFrameMode = work->baseFrameMode;
     const auto sharpnessScores = work->sharpnessScores;
     const double sharpnessMs = work->sharpnessMs;

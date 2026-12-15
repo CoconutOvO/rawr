@@ -41,6 +41,8 @@ class NativePreviewEngine {
     external fun setBracketPreviewEv(ev: Float)
     /** Rawr 17U fork: HEVC / APV recordings follow the digital zoom live (the grip's zoom while recording). */
     external fun setVideoLiveZoom(on: Boolean)
+    /** JPEG output primaries for the next shutters: false = sRGB, true = Display P3. Thread-safe. */
+    external fun setPhotoDisplayP3(enabled: Boolean)
     external fun setVideoPreviewCrop(handle: Long, width: Int, height: Int, aspectNum: Int, aspectDen: Int, halve: Boolean)
     external fun prewarmVideo(handle: Long, width: Int, height: Int, bitDepth: Int)
     /** Rawr 17U fork: Open Gate's stabilisation crop, sixty-fourths a side kept (0 = none; video/VideoStabCrop). */

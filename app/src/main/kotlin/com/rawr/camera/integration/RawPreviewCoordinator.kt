@@ -67,6 +67,9 @@ class RawPreviewCoordinator(application: Application) : AutoCloseable {
     /** Rawr 17U fork: Open Gate's stabilisation crop (video/VideoStabCrop): the viewfinder and the prewarm follow it. */
     fun setVideoStabCrop(sixtyFourths: Int) = postNative { native.setVideoStabCrop(nativeHandle, sixtyFourths) }
 
+    /** Frozen into each capture at the shutter, like the aspect. */
+    fun setPhotoDisplayP3(enabled: Boolean) = native.setPhotoDisplayP3(enabled)
+
     fun clearVideoPreviewCrop() = postNative { native.setVideoPreviewCrop(nativeHandle, 0, 0, 0, 0, false) }
 
     /**
