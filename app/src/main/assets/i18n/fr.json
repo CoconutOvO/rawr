@@ -2048,5 +2048,6 @@
  "Frames: how many RAW frames INTERVAL takes, up to 600, or ∞ until you tap the shutter again. It also stops by itself with less than 1 GB free (about 6 MB a frame at 1x). Tap to change.": "Images : combien d'images RAW INTERVAL prend, jusqu'à 600, ou ∞ jusqu'à ce que vous touchiez à nouveau le déclencheur. S'arrête aussi tout seul avec moins de 1 Go libre (environ 6 Mo par image en 1x). Touchez pour changer.",
  "RAW VIDEO": "VIDÉO RAW",
  "DELETE VIDEO": "SUPPRIMER LA VIDÉO",
- "Delete this RAW video?": "Supprimer cette vidéo RAW ?"
+ "Delete this RAW video?": "Supprimer cette vidéo RAW ?",
+ "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Supprime uniquement le bruit de couleur ; le grain de luminance et les détails sont conservés. Le niveau de bruit est mesuré sur chaque image, il n'y a donc rien à régler. Photo couvre les images uniques et les fusions multi-images."
 }

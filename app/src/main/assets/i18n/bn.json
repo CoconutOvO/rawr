@@ -2418,5 +2418,6 @@
  "Frames: how many RAW frames INTERVAL takes, up to 600, or ∞ until you tap the shutter again. It also stops by itself with less than 1 GB free (about 6 MB a frame at 1x). Tap to change.": "ফ্রেম: INTERVAL কতগুলি RAW ফ্রেম নেয়, 600 পর্যন্ত, অথবা আবার শাটারে ট্যাপ না করা পর্যন্ত ∞। 1 GB-এর কম জায়গা খালি থাকলে নিজেই থেমে যায় (1x-এ প্রতি ফ্রেমে প্রায় 6 MB)। বদলাতে ট্যাপ করুন।",
  "RAW VIDEO": "RAW ভিডিও",
  "DELETE VIDEO": "ভিডিও মুছুন",
- "Delete this RAW video?": "এই RAW ভিডিওটি মুছবেন?"
+ "Delete this RAW video?": "এই RAW ভিডিওটি মুছবেন?",
+ "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "শুধু রঙের নয়েজ সরায়; উজ্জ্বলতার গ্রেইন ও ডিটেইল অপরিবর্তিত থাকে। প্রতিটি ছবি থেকে নয়েজের মাত্রা মাপা হয়, তাই কিছু সেট করার দরকার নেই। ফটো একক ফ্রেম ও মাল্টিফ্রেম মার্জ দুটোই অন্তর্ভুক্ত করে।"
 }

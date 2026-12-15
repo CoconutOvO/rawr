@@ -2418,5 +2418,6 @@
  "Frames: how many RAW frames INTERVAL takes, up to 600, or ∞ until you tap the shutter again. It also stops by itself with less than 1 GB free (about 6 MB a frame at 1x). Tap to change.": "Kareler: INTERVAL'in çektiği RAW kare sayısı, 600'e kadar veya deklanşöre tekrar dokunana kadar ∞. 1 GB'tan az boş alan kalınca kendiliğinden de durur (1x'te kare başına yaklaşık 6 MB). Değiştirmek için dokunun.",
  "RAW VIDEO": "RAW VİDEO",
  "DELETE VIDEO": "VİDEOYU SİL",
- "Delete this RAW video?": "Bu RAW video silinsin mi?"
+ "Delete this RAW video?": "Bu RAW video silinsin mi?",
+ "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Yalnızca renk gürültüsünü giderir; parlaklık greni ve ayrıntılar korunur. Gürültü düzeyi her görüntüden ölçülür, bu yüzden ayarlanacak bir şey yoktur. Fotoğraf, tek kareleri ve çok kareli birleştirmeleri kapsar."
 }

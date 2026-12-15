@@ -2048,5 +2048,6 @@
  "Frames: how many RAW frames INTERVAL takes, up to 600, or ∞ until you tap the shutter again. It also stops by itself with less than 1 GB free (about 6 MB a frame at 1x). Tap to change.": "Кадри: скільки RAW-кадрів знімає INTERVAL, до 600, або ∞ — доки знову не натиснете спуск. Також зупиняється сам, якщо вільно менше 1 ГБ (близько 6 МБ на кадр при 1x). Торкніться, щоб змінити.",
  "RAW VIDEO": "RAW-ВІДЕО",
  "DELETE VIDEO": "ВИДАЛИТИ ВІДЕО",
- "Delete this RAW video?": "Видалити це RAW-відео?"
+ "Delete this RAW video?": "Видалити це RAW-відео?",
+ "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Прибирає лише кольоровий шум; зерно яскравості та деталі зберігаються. Рівень шуму вимірюється з кожного знімка, тож налаштовувати нічого. Фото охоплює окремі кадри та багатокадрове об'єднання."
 }

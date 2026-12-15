@@ -2048,5 +2048,6 @@
  "Frames: how many RAW frames INTERVAL takes, up to 600, or ∞ until you tap the shutter again. It also stops by itself with less than 1 GB free (about 6 MB a frame at 1x). Tap to change.": "Klatki: ile klatek RAW wykonuje INTERVAL, do 600, lub ∞ aż ponownie dotkniesz migawki. Zatrzymuje się też sam, gdy wolne jest mniej niż 1 GB (około 6 MB na klatkę przy 1x). Dotknij, aby zmienić.",
  "RAW VIDEO": "WIDEO RAW",
  "DELETE VIDEO": "USUŃ WIDEO",
- "Delete this RAW video?": "Usunąć to wideo RAW?"
+ "Delete this RAW video?": "Usunąć to wideo RAW?",
+ "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Usuwa tylko szum kolorowy; ziarno luminancji i szczegóły zostają. Poziom szumu jest mierzony w każdym zdjęciu, więc nie ma czego ustawiać. Zdjęcie obejmuje pojedyncze klatki i scalanie wieloklatkowe."
 }
