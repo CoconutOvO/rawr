@@ -2049,5 +2049,8 @@
  "RAW VIDEO": "VIDEO RAW",
  "DELETE VIDEO": "ELIMINA VIDEO",
  "Delete this RAW video?": "Eliminare questo video RAW?",
- "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Rimuove solo il rumore di colore; la grana di luminanza e i dettagli restano. Il livello di rumore viene misurato su ogni immagine, quindi non c'è nulla da regolare. Foto include scatti singoli e unioni multiframe."
+ "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Rimuove solo il rumore di colore; la grana di luminanza e i dettagli restano. Il livello di rumore viene misurato su ogni immagine, quindi non c'è nulla da regolare. Foto include scatti singoli e unioni multiframe.",
+ "Color Space": "Spazio colore",
+ "Wider colors; viewers that ignore profiles show it dull": "Colori più ampi; i visualizzatori che ignorano i profili li mostrano spenti",
+ "Works everywhere": "Funziona ovunque"
 }

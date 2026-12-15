@@ -2049,5 +2049,8 @@
  "RAW VIDEO": "RAW-ВИДЕО",
  "DELETE VIDEO": "УДАЛИТЬ ВИДЕО",
  "Delete this RAW video?": "Удалить это RAW-видео?",
- "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Убирает только цветовой шум; зерно яркости и детали сохраняются. Уровень шума измеряется по каждому снимку, поэтому настраивать нечего. Фото включает одиночные кадры и многокадровое объединение."
+ "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Убирает только цветовой шум; зерно яркости и детали сохраняются. Уровень шума измеряется по каждому снимку, поэтому настраивать нечего. Фото включает одиночные кадры и многокадровое объединение.",
+ "Color Space": "Цветовое пространство",
+ "Wider colors; viewers that ignore profiles show it dull": "Более широкие цвета; программы, игнорирующие профили, показывают их тусклыми",
+ "Works everywhere": "Работает везде"
 }

@@ -2419,5 +2419,8 @@
  "RAW VIDEO": "RAW ভিডিও",
  "DELETE VIDEO": "ভিডিও মুছুন",
  "Delete this RAW video?": "এই RAW ভিডিওটি মুছবেন?",
- "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "শুধু রঙের নয়েজ সরায়; উজ্জ্বলতার গ্রেইন ও ডিটেইল অপরিবর্তিত থাকে। প্রতিটি ছবি থেকে নয়েজের মাত্রা মাপা হয়, তাই কিছু সেট করার দরকার নেই। ফটো একক ফ্রেম ও মাল্টিফ্রেম মার্জ দুটোই অন্তর্ভুক্ত করে।"
+ "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "শুধু রঙের নয়েজ সরায়; উজ্জ্বলতার গ্রেইন ও ডিটেইল অপরিবর্তিত থাকে। প্রতিটি ছবি থেকে নয়েজের মাত্রা মাপা হয়, তাই কিছু সেট করার দরকার নেই। ফটো একক ফ্রেম ও মাল্টিফ্রেম মার্জ দুটোই অন্তর্ভুক্ত করে।",
+ "Color Space": "কালার স্পেস",
+ "Wider colors; viewers that ignore profiles show it dull": "আরও বিস্তৃত রং; যে ভিউয়ার প্রোফাইল উপেক্ষা করে তাতে ম্লান দেখায়",
+ "Works everywhere": "সব জায়গায় কাজ করে"
 }

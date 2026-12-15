@@ -2049,5 +2049,8 @@
  "RAW VIDEO": "RAW-VIDEO",
  "DELETE VIDEO": "VIDEO LÖSCHEN",
  "Delete this RAW video?": "Dieses RAW-Video löschen?",
- "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Entfernt nur Farbrauschen; Helligkeitskorn und Details bleiben erhalten. Der Rauschpegel wird in jedem Bild gemessen, es gibt also nichts einzustellen. Foto gilt für Einzelbilder und Multiframe-Zusammenführungen."
+ "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Entfernt nur Farbrauschen; Helligkeitskorn und Details bleiben erhalten. Der Rauschpegel wird in jedem Bild gemessen, es gibt also nichts einzustellen. Foto gilt für Einzelbilder und Multiframe-Zusammenführungen.",
+ "Color Space": "Farbraum",
+ "Wider colors; viewers that ignore profiles show it dull": "Breitere Farben; Betrachter, die Profile ignorieren, zeigen sie matt",
+ "Works everywhere": "Funktioniert überall"
 }

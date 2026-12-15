@@ -2419,5 +2419,8 @@
  "RAW VIDEO": "RAW VİDEO",
  "DELETE VIDEO": "VİDEOYU SİL",
  "Delete this RAW video?": "Bu RAW video silinsin mi?",
- "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Yalnızca renk gürültüsünü giderir; parlaklık greni ve ayrıntılar korunur. Gürültü düzeyi her görüntüden ölçülür, bu yüzden ayarlanacak bir şey yoktur. Fotoğraf, tek kareleri ve çok kareli birleştirmeleri kapsar."
+ "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Yalnızca renk gürültüsünü giderir; parlaklık greni ve ayrıntılar korunur. Gürültü düzeyi her görüntüden ölçülür, bu yüzden ayarlanacak bir şey yoktur. Fotoğraf, tek kareleri ve çok kareli birleştirmeleri kapsar.",
+ "Color Space": "Renk alanı",
+ "Wider colors; viewers that ignore profiles show it dull": "Daha geniş renkler; profilleri yok sayan görüntüleyiciler soluk gösterir",
+ "Works everywhere": "Her yerde çalışır"
 }
