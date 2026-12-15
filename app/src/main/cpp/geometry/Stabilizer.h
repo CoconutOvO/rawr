@@ -107,15 +107,17 @@ inline std::atomic<float>& stabilizerFocalPx() noexcept {
     static std::atomic<float> value{0.0f};
     return value;
 }
-// Shift room the current recording leaves on each axis, as an angle (radians): the gyro integrator keeps the
-// shake inside it, pulling its smoothed path along at the edge. 0 = no room (no stabilisation).
-// Rawr 17U fork: CLOCK_MONOTONIC time of the last recorded frame the stabilisation was applied to (a warp in the fast
-// path); 0 = never. The lens OIS is turned off only while this is recent (video/NativeStabilizer.kt).
-inline std::atomic<int64_t>& stabilizerAppliedNs() noexcept {
-    static std::atomic<int64_t> value{0};
+// Rawr 17U fork (Paulo and Vladislav Fedorov, Dec 15: the picture jumped about 1.6% of its width a quarter
+// second into each stabilised take, most likely the lens re-centring as OIS went off): whether the last recorded
+// frame got the stabilisation, -1 = not known yet (since the stabilisation was switched on). It stays between
+// takes, so OIS can be off already in the viewfinder when the next take will be stabilised, and on when it won't.
+inline std::atomic<int>& stabilizerLastFrameApplied() noexcept {
+    static std::atomic<int> value{-1};
     return value;
 }
 
+// Shift room the current recording leaves on each axis, as an angle (radians): the gyro integrator keeps the
+// shake inside it, pulling its smoothed path along at the edge. 0 = no room (no stabilisation).
 inline std::atomic<float>& stabilizerRoomX() noexcept {
     static std::atomic<float> value{0.0f};
     return value;

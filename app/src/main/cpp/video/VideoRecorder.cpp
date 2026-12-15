@@ -457,6 +457,8 @@ void VideoRecorder::record(VkCommandBuffer command, uint32_t frameSlot, uint32_t
     const bool filmFused = filmWanted && !fastReason && resources_.fast_->filmAvailable();
     if (filmWanted && !fastReason && !filmFused) fastReason = "film";
     videoPathState().store(fastReason ? fastReason : "fast", std::memory_order_relaxed);
+    // Rawr 17U fork: the full path never gets the stabilisation (the fast path marks its frames below).
+    if (fastReason) rawrcam::geometry::stabilizerLastFrameApplied().store(0, std::memory_order_relaxed);
     if (!resources_.fastLogged_) {
         resources_.fastLogged_ = true;
         __android_log_print(ANDROID_LOG_INFO, "RawrNativeVideo", "VIDEO_FAST_PATH active=%d reason=%s live=%d",
@@ -494,12 +496,7 @@ void VideoRecorder::record(VkCommandBuffer command, uint32_t frameSlot, uint32_t
                 return ok;
             };
         }
-        if (warp) {
-            timespec now{};
-            clock_gettime(CLOCK_MONOTONIC, &now);
-            rawrcam::geometry::stabilizerAppliedNs().store(int64_t(now.tv_sec) * 1'000'000'000 + now.tv_nsec,
-                                                           std::memory_order_relaxed);
-        }
+        rawrcam::geometry::stabilizerLastFrameApplied().store(warp ? 1 : 0, std::memory_order_relaxed);
         const VideoFastPath::EncoderTarget target{buffer.buffer,       buffer.yOffsetWords, buffer.yStrideWords,
                                                   buffer.cOffsetWords, buffer.cStrideWords, buffer.swapUV};
         resources_.fast_->record(command, frameSlot, developedFrame, *resources_.demosaic_, *resources_.fastBake_,
