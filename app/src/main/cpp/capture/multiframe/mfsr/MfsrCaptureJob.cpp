@@ -658,6 +658,9 @@ void MfsrCaptureJob::runStages(Published& published) {
                                : motionCombine == 1 ? "long-exposure stack CFA (Smooth: frames averaged)"
                                : motionCombine == 2 ? "long-exposure stack CFA (Light trails: brightest moments)"
                                                     : "long-exposure stack CFA (Smooth handheld: frames aligned, then averaged)";
+        outputInfo.chromaDenoiseLabel = result->context && result->context->chromaDenoise
+                                            ? "chroma (measured per image, merged)"
+                                            : "off";
         {
             const bool filmActual = completed.filmRendered && !jpegContext.output.filmDescription.empty();
             jpegContext.output.imageDescription =
