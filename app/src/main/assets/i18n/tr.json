@@ -2422,5 +2422,8 @@
  "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Yalnızca renk gürültüsünü giderir; parlaklık greni ve ayrıntılar korunur. Gürültü düzeyi her görüntüden ölçülür, bu yüzden ayarlanacak bir şey yoktur. Fotoğraf, tek kareleri ve çok kareli birleştirmeleri kapsar.",
  "Color Space": "Renk alanı",
  "Wider colors; viewers that ignore profiles show it dull": "Daha geniş renkler; profilleri yok sayan görüntüleyiciler soluk gösterir",
- "Works everywhere": "Her yerde çalışır"
+ "Works everywhere": "Her yerde çalışır",
+ "Fine Detail Sharpening": "İnce detay keskinleştirme",
+ "Capture sharpening boosts fine texture by its own noise level instead of deconvolving. JPEG only; uses the Capture Sharpening level.": "Çekim keskinleştirmesi, ters evrişim yerine ince dokuyu kendi gürültü düzeyine göre güçlendirir. Yalnızca JPEG; Capture Sharpening düzeyini kullanır.",
+ "Fine detail (experimental)": "İnce detay (deneysel)"
 }

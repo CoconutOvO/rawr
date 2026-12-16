@@ -2052,5 +2052,8 @@
  "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "Supprime uniquement le bruit de couleur ; le grain de luminance et les détails sont conservés. Le niveau de bruit est mesuré sur chaque image, il n'y a donc rien à régler. Photo couvre les images uniques et les fusions multi-images.",
  "Color Space": "Espace colorimétrique",
  "Wider colors; viewers that ignore profiles show it dull": "Couleurs plus étendues ; les visionneuses qui ignorent les profils les affichent ternes",
- "Works everywhere": "Fonctionne partout"
+ "Works everywhere": "Fonctionne partout",
+ "Fine Detail Sharpening": "Netteté des détails fins",
+ "Capture sharpening boosts fine texture by its own noise level instead of deconvolving. JPEG only; uses the Capture Sharpening level.": "La netteté de capture renforce la texture fine selon son propre niveau de bruit, au lieu d'une déconvolution. JPEG uniquement ; utilise le niveau de Capture Sharpening.",
+ "Fine detail (experimental)": "Détails fins (expérimental)"
 }

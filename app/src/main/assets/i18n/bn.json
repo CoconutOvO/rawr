@@ -2422,5 +2422,8 @@
  "Removes colour noise only; luma grain and detail are kept. The noise level is measured from each image, so there is nothing to tune. Photo covers single frames and multiframe merges.": "শুধু রঙের নয়েজ সরায়; উজ্জ্বলতার গ্রেইন ও ডিটেইল অপরিবর্তিত থাকে। প্রতিটি ছবি থেকে নয়েজের মাত্রা মাপা হয়, তাই কিছু সেট করার দরকার নেই। ফটো একক ফ্রেম ও মাল্টিফ্রেম মার্জ দুটোই অন্তর্ভুক্ত করে।",
  "Color Space": "কালার স্পেস",
  "Wider colors; viewers that ignore profiles show it dull": "আরও বিস্তৃত রং; যে ভিউয়ার প্রোফাইল উপেক্ষা করে তাতে ম্লান দেখায়",
- "Works everywhere": "সব জায়গায় কাজ করে"
+ "Works everywhere": "সব জায়গায় কাজ করে",
+ "Fine Detail Sharpening": "সূক্ষ্ম বিবরণ শার্পনিং",
+ "Capture sharpening boosts fine texture by its own noise level instead of deconvolving. JPEG only; uses the Capture Sharpening level.": "ক্যাপচার শার্পনিং ডিকনভলিউশনের বদলে সূক্ষ্ম টেক্সচারকে তার নিজের নয়েজ স্তর অনুযায়ী বাড়ায়। শুধু JPEG; Capture Sharpening-এর স্তর ব্যবহার করে।",
+ "Fine detail (experimental)": "সূক্ষ্ম বিবরণ (পরীক্ষামূলক)"
 }
