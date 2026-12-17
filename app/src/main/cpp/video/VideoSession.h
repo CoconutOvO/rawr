@@ -11,6 +11,8 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+
+#include <android/log.h>
 #include <optional>
 #include <string>
 #include <thread>
@@ -152,7 +154,21 @@ class VideoSession final {
     bool cancel(VkQueue queue, uint32_t imageIndex) { return output_.cancel(queue, imageIndex); }
     bool yuvOutput() const noexcept { return output_.yuv(); }
     bool stabilizerWarpPossible() const noexcept { return recorder_.stabilizerWarpPossible(); }
-    int stabilizerReach(bool dcp) const noexcept { return recorder_.stabilizerReach(activeConfig_, dcp); }
+    // Rawr 17U fork: for the take being prepared - the settings as asked for (the active ones follow only when a
+    // recording starts) and the resources the prewarm installed. The prewarm thread installs under the transition
+    // lock: when it is busy the last answer stands.
+    int stabilizerReach(bool dcp) noexcept {
+        std::unique_lock<std::mutex> lock(transitionMutex_, std::try_to_lock);
+        if (lock.owns_lock()) {
+            const int reach = recorder_.stabilizerReach(ready() ? activeConfig_ : desiredConfig_, dcp);
+            if (reach != lastReach_) {
+                lastReach_ = reach;
+                __android_log_print(ANDROID_LOG_INFO, "RawrStab", "STAB_REACH %d (2 warp, 1 steps, 0 none, -1 not known)",
+                                    reach);
+            }
+        }
+        return lastReach_;
+    }
     bool stampsPresentTime() const noexcept { return output_.stampsPresentTime(); }
     int64_t startedAtNs() const noexcept { return output_.startedAtNs(); }
     // Average GPU ms per recording stage since start(), as a JSON object.
@@ -188,6 +204,7 @@ class VideoSession final {
     VideoRecorder recorder_{resources_, output_};
     std::optional<tonemap::TonemapParams> recordingTone_;
     VideoProcessingConfig desiredConfig_{}, activeConfig_{};
+    int lastReach_ = -1;  // stabilizerReach's last answer
     std::string startTimingJson_ = "{}";
     std::mutex prewarmMutex_;
     std::condition_variable prewarmCv_;

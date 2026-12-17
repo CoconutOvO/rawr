@@ -42,7 +42,11 @@ bool VideoRecorder::stabilizerWarpPossible() const noexcept {
 int VideoRecorder::stabilizerReach(const VideoProcessingConfig& config, bool dcp) const noexcept {
     const auto* demosaic = resources_.demosaic_.get();
     if (!demosaic) return -1;
-    if (!stabilizerWarpPossible()) return 0;
+    // A recording that follows the zoom is built resampled and records its base area 1:1 while at 1x: before the
+    // press that is where it will start (the viewfinder is not stabilised with a digital zoom on).
+    const bool live = demosaic->liveZoom();
+    if (demosaic->resampled() && !live) return 0;
+    if (!live && demosaic->sensorScale() != 1u && demosaic->sensorScale() != 2u) return 0;
     const auto* fast = resources_.fast_.get();
     // The full processing path moves the crop in even steps only (record(): fastReason).
     if (!fast || !resources_.fastBake_) return 1;
@@ -51,7 +55,7 @@ int VideoRecorder::stabilizerReach(const VideoProcessingConfig& config, bool dcp
     if (resources_.processingKey_.fccSteps != 0u || resources_.processingKey_.defringeStrength > 0.0f) return 1;
     if (dcp) return 1;
     if (film_ && !fast->filmAvailable()) return 1;
-    if (demosaic->sensorScale() != 1u) return 1;
+    if (!live && demosaic->sensorScale() != 1u) return 1;
     const bool level = rawrcam::geometry::stabilizerEngine().levelHorizon();
     if (!level && (rawrcam::geometry::stabilizerTuning().warpOff ||
                    rawrcam::geometry::stabilizerLightSteps().load(std::memory_order_relaxed)))
