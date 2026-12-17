@@ -55,7 +55,7 @@
 
 Everything the fork adds, kept here also once Ed has taken it into Rawr: those items say *(Already in
 Rawr: Ed's #N)*, with the pull request it came in. Entry by entry, with how each was checked:
-[CHANGELOG.md](CHANGELOG.md). Synced with Ed's main up to #216 (14 Dec 2026; his capture elements UI, #188 and #193, is the Original layout; his #209-#213 took in this fork's own changes). Where each feature lives in the code,
+[CHANGELOG.md](CHANGELOG.md). Synced with Ed's main up to #227 (18 Dec 2026; his capture elements UI, #188 and #193, is the Original layout; his #209-#213 took in this fork's own changes, and his #225 is MEM in his screen, built on this fork's). Where each feature lives in the code,
 its commits and whether it is generic or 17U-only: [Porting notes](#porting-notes-for-ed-and-other-forks).
 
 **Photo: 50 and 200 MP**
@@ -152,10 +152,13 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   the picture. Here BURST and INTERVAL are recorded through the RAW video's writer instead.
   **BURST** (in testing): a tap takes 10 to 300 RAW frames at 10, 15 or 30 fps into one .rraw file, so a burst is not
   bound by memory (on the 17U, 300 frames at 30 fps, every frame kept).
-  **INTERVAL** (in testing): one RAW frame every 1 to 60 s into one .rraw, for time-lapses. A long press on DRIVE
+  **INTERVAL** (in testing): one RAW frame every 1 to 60 s into one .rraw, for time-lapses, with its own FRAMES
+  count up to 600 or ∞, until the shutter is tapped again (600 and ∞ as in apos-fandango's TIMED BURST); a burst or
+  an interval stops by itself when less than 1 GB is free. A long press on DRIVE
   opens the **burst viewer** (this fork's, reading the .rraw): the frames as small pictures, SAVE
   DNG for one frame, and STACK (aligned and averaged) or TRAILS (lighten) over a range of up to 100 frames into one
-  16-bit DNG, with apos-fandango's stacker.
+  16-bit DNG, with apos-fandango's stacker. It also lists the RAW videos, to look at a frame, save it as a DNG or
+  stack a range.
 - **BRACKET** (in testing; the idea from Oleg Seknin (Telegram); designed after apos-fandango's Rawr X14U bracketing: the
   frame and step choices, ISO held, the white balance held for the set and a ruler that slides the set; each photo
   an ordinary one here): a set of ordinary photos around the meter, 3 to
@@ -170,14 +173,30 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   OpenCV): the fifth tab, Wide or 3x3; each frame takes itself when the phone holds still on the next place, and
   the phone stitches them into one JPEG beside the frames. On the 17U: a Wide set of about 180 degrees stitched
   into 10640 x 3170 with no visible seams; 3x3 not yet tested. OpenCV makes the APK about 76 MB.
-- **Hot pixels** (in testing; Tom's report on Telegram): bursts of frames of 1/8 s or longer (Rexture, HDR+, HDR+
+- **Hot pixels** (in testing; Tom's report on Telegram): bursts of frames of 1/30 s or longer (Rexture, HDR+, HDR+
   Bracketed) compare their first, middle and last frame for pixels far brighter than all their same-colour
   neighbours (a star moves between them, a hot pixel doesn't; one lit in two of the three counts, so flickering ones
   too), check the reference frame alone as well, and replace them in every frame before the merge; the 17U's camera
-  reports none. Single photos of 1/8 s or longer get the hot pixels the bursts found on that camera plus their own
+  reports none. Single photos of 1/30 s or longer get the hot pixels the bursts found on that camera plus their own
   (one pixel far above every neighbour, or two touching ones), in the JPEG only. On the 17U: 5293 found in a 4 x 8 s
   shot at ISO 640, about 80% fewer coloured dots in the JPEG; in a dark room at 1/4 s, ISO 800, no visible dots left
   in a single photo, Rexture and HDR+, two faint ones in HDR+ Bracketed, a charger's LEDs untouched.
+  Multi-frame photos also look for warm pixels, a few steps over black, which one frame's noise hides and the merge
+  showed as coloured dots: the burst's frames are averaged as the sensor gave them, checked on that mean, and
+  repaired in every frame before the merge (on the 17U, 3.2x, ISO 800, a dark room: Rexture at 1/4 s from about 38
+  coloured dots to 5).
+- **Photo frames** (in testing; BER Nard's request on Telegram): a frame drawn on the finished photo, with the model,
+  the shot's settings, one's own text and a logo. Nine designs in three kinds - text over the photo (OVERLAY,
+  STAMP), a strip added to it (BAR, BAR DARK, CINEMA, FILM EDGE), a margin all round (BORDER, PLAIN, INSTANT) -
+  shown already drawn on the last photo taken (the **P.FRAME** key in Photo's Fn row, or Settings > Photo > JPEG >
+  Photo frame); a tap uses one, a second tap opens its editor: position, alignment, size, colour; switches for the
+  model line, lens parameters, date and time, look and coordinates; the model line starts as the name the phone gives
+  and can be rewritten; one's own text with {date}, {lens} and {look}; a logo to the left of the text - Rawr's mark
+  (Ed's launcher glyph, the default), one's own image, or none; "Save as my frame" keeps a design (My frames). The
+  frame is drawn after the JPEG is saved - by default a second file named -FRAME beside the original - keeping the
+  photo's EXIF and its Ultra HDR gain map. On photos, merged HDR brackets, merged panoramas and what the Renderer
+  develops; DNGs are never changed; JPEGs over 52 MP get no frame. No brand marks ship with the app. On the 17U: 0.5-0.7 s
+  for a 12.6 MP photo.
 - **Flash and torch** (in testing; from apos-fandango's Rawr X14U): a button beside the timer. Photo: OFF / AUTO /
   ON / TORCH (AUTO and ON meter with a pre-flash and fire on a single-frame photo; with multiframe on, Ed's #202
   merges a burst of flash-lit frames, asked at 30 fps on the 17U so the sensor keeps the viewfinder's mode); Video:
@@ -296,7 +315,11 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   pointed at Rawr over adb (user guide, How-to). *(Already in Rawr: Ed's #210.)*
 - **Gallery button:** the newest Rawr photo or video that is really there (not in the trash, not a file deleted
   outside the gallery, only Rawr's own folders); a merged photo shows its JPEG; with none, a tap opens the phone's
-  gallery.
+  gallery. A tap opens the photo as camera apps do, with the rest of the camera roll (Ami's report on Ed's
+  Telegram); galleries without that keep the old way.
+- **Fn key drawn as a key:** people took Fn's flat disc for a part of the LOOK key it shares a capsule with, and did
+  not find the options behind it. It is now a disc standing in a dark well, lit from above, pressed in while Fn is
+  open, with a hairline groove between it and LOOK.
 - **Minimal capture screen** (Settings > Display & Control > Layout > Minimal; the idea and drawing of iG0Lka_ru
   (Telegram)): Studio with less around the picture. The exposure values in one slim line, the name beside the value;
   the row above the picture in a drawer, opened from a handle above the picture (a tap or a pull down; a swipe down on
@@ -322,9 +345,9 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   key in the row above the picture (off by default: Fn > EDIT, the + on MEM, then EDIT again). The list shows all each place holds; a tap
   applies it to the lens in use, a long press saves, renames (up to 8 letters, shown on the key) or deletes. BACK (also a
   long press on the key) returns to the settings before the first place; RESET sets auto exposure, EV 0, auto white
-  balance and AF. Not in
-  Classic or Original: Original stays Ed's screen as he ships it, so it keeps up with his updates; Studio and Minimal
-  are where this fork tries new things.
+  balance and AF. In Original it is Ed's own MEM (his #225, built on this one): a MEM page for the drawers and a MEM key
+  for the tray, on the same five places, which are saved with the other settings and go into a backup. Not in Classic.
+  *(Already in Rawr: Ed's #225.)*
 - **Tap again for the next variant** (Settings > Viewfinder & controls, off by default; iG0Lka_ru's request, as
   Oppo's camera does): a tap on the lens in use steps through its variants instead of opening the list (the double
   tap option does it with two taps; one or the other).
@@ -374,6 +397,12 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   restore under System, the Renderer under RAW development; About, with Credits, on the home. The lens editor keeps
   the basics on the lens page and the sensor tuning under Advanced. *(Already in Rawr: Ed's #199 and #203, the
   search.)*
+- **The fork's settings in the backup:** Ed's backup (his #226: the zip picked directly, restore by section, libraries
+  added to instead of replaced) holds the app's settings; what this fork adds keeps its choices apart - the dock's
+  layout, the photo frames and My frames, the stabilisation options, the codec key, the grip, the Leitzphone ring,
+  flash, burst and night options. They now go into the zip with the Interface section and come back on restore (the
+  ones tied to a model's lenses only from the same model), after which Rawr starts again to read them. A Rawr without
+  this skips the extra entries.
 
 **White balance**
 - **WB strip** (portrait): PICK, AUTO, MANUAL, the camera's presets, SENSOR and the TEMP / TINT rails in a
@@ -423,7 +452,10 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   the 17U.
 - **Recording start at 30 fps and below:** the viewfinder runs at the recording's frame rate, so the 17U no longer
   stops the camera for about a quarter of a second at the press, which cost the first frames; the Dolby Vision
-  encoder is prepared while framing, as HEVC's and APV's are.
+  encoder is prepared while framing, as HEVC's and APV's are. The HEVC encoder is kept ready by the-marox's encoder
+  pool (his PR #8), now on by default on the 17U too (at 4K60 the first second's longest wait for the encoder went from
+  41-253 ms to 3 ms). Video opens at its frame rate, so the 1x viewfinder no longer jumps sideways 0.3 s after opening
+  at 60 fps.
 - **60 fps sensor modes:** the blank rows they pad are left out of the viewfinder, metering and recording
   (`image.cropEdgesHighFps`), on the rear lenses and the front camera. *(Already in Rawr: Ed's #150.)*
 - **Open Gate** at 60 fps records 3408x2560 (4:3), the same box as the viewfinder; 4096x3072 at 30 fps.
@@ -436,12 +468,22 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   (it took five passes), so it has the gyro stabilisation and Level horizon too.
 - **Auto exposure while recording** in the fast path: Rawr AE measures a small image of every frame (the exposure
   stayed where a 4K recording began).
-- **Gyro stabilisation** (Standard, Strong) and **Level horizon**, built on apos-fandango's gyro integrator
-  from the Rawr X14U fork, in 4K and 1080p, with the film on too. The frame also turns against the hand's quick
-  roll, taken from the gyro (up to 30 fps without Level horizon), with the gyro sample 8 ms ahead of the frame;
-  Strong zooms 1.1x whenever the frame turns, to leave room for the sideways shake (on the 17U, walking in 4K:
-  sideways shake left 62% instead of 97%, roll 42% instead of 77%). The lens OIS is turned off only while the gyro
-  stabilisation is applied; STAB on the recording line shows which one is steadying the picture (GYRO, OIS or OFF).
+- **Stabilisation** (in testing; Standard, Strong; mikebilly's PR #18 and this fork): mikebilly's gyro stabiliser - the
+  phone's rotation followed in 3D, each frame resampled with sub-pixel steps and corrected band by band for the rolling
+  shutter, the roll steadied too; Standard zooms 1.20x and Strong 1.25x for room; the viewfinder shows the stabilised
+  picture before and while recording. It replaces the stabiliser the fork had, whose gyro tracking was apos-fandango's
+  (Rawr X14U). Also his: **Optical + image stabilisation** (lens OIS on and the picture's own motion measured; off by
+  default: on the 17U it drew 8.6 W against 5.3-5.5 W). From this fork, on top: **Level horizon** in any of the four ways
+  the phone is held (Vladislav Fedorov's report, Telegram), also with Optical + image stabilisation; film in video on
+  the sub-pixel steps; a lighter resampling pass (a 190 s 4K60 10-bit take at 5.5 W, 2 of 11,400 frames dropped); the
+  viewfinder before REC matching the take at 1080p and with highlight reconstruction, denoise, defringe or a DCP on;
+  OIS off already in the viewfinder, so a take does not jump as it starts; and **Lighter stabilisation** for long takes
+  (2-pixel steps, no zoom, the roll not steadied). On the 17U, 4K60 Standard, a seated simulated walk: 17-26% of the
+  sideways motion and 16-27% of the up-down left. STAB on the recording line shows which one is steadying the picture
+  (GYRO, OIS or OFF).
+- **Open Gate with stabilisation** (itzdfplayer's request, Telegram): with Stabilisation on, Open Gate records a
+  centred crop with the pixels kept 1:1 - Standard 3712x2784, Strong 3328x2496 on the main lens - so the stabiliser has
+  room; with it off, the whole sensor as before. RAW video is never cropped.
 - **Recording figures as bars** (GPU, CPU, power, heat, the clip's size, free storage), none shown twice; held
   sideways, every figure in one column in the margin away from the shutter, nothing over the picture; in Open
   Gate, in the panel in place of the PHOTO / VIDEO strip.
@@ -458,7 +500,9 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   metadata) and the same two rendered by OpenDRT (HLG ODRT, PQ ODRT; OpenDRT v1.1.0 by Jed Smith, GPL-3.0, ported
   from Klipp's Kotlin port), 10-bit Rec.2020 with the BT.2020 matrix, ready to watch. OpenDRT keeps the highlights
   the plain curves clip. **Dolby Vision 8.4** (codec DV, on phones with a hardware Dolby Vision encoder) with the
-  HLG profiles: the phone's encoder adds the Dolby Vision data to every frame; other players show the HLG.
+  HLG profiles: the phone's encoder adds the Dolby Vision data to every frame; other players show the HLG. In the
+  Studio screen's LOG row the four HDR profiles are greyed and marked HDR unless the codec key is on their format (DV
+  for the HLG pair, HDR10 for the PQ pair), and leaving DV or HDR10 puts LOG back as it was.
 - **Change lens while recording** (in testing): HEVC and APV, 1080p, 4K and Open Gate, rear lenses and front, in
   the same file; the picture holds still for 0.6-0.8 s per switch. In Open Gate the tele is resampled up 0.4% to fill
   the frame.
@@ -544,7 +588,9 @@ Credits are in the commits and in the code comments.
 | Photo aspect ratios | `model/PhotoAspect.kt`, `encoding/jpeg/JpegAspectCrop.h`, `JpegCaptureWriter.cpp`, `CaptureTopBar.kt` | 485a3603 | Generic |
 | Video aspect ratios (cinema) | `video/VideoAspect.kt`, `video_pipeline/VideoCrop.h`, `SessionEngine.cpp` | 57372f10, 6026a5b5 | Generic |
 | 4K60 10-bit fast path | `cpp/video/VideoFastPath`, `shaders/video_fast_yuv.comp`, `VideoRecorder.cpp` | 70181e75 | Generic shaders; tuned on the 17U |
-| Gyro stabilisation, Level horizon | `geometry/Stabilizer.h`, `jni/StabilizerJni.cpp`, `video/StabilizerSensor.kt` | 507f4e87, d6251961 | Generic (apos-fandango's gyro integrator) |
+| Stabilisation (mikebilly's PR #18), Level horizon, Lighter | `geometry/Stabilizer.h`, `StabilizerTuning.h`, `cpp/video/VideoFastPath` (warp, turn and tight passes), `shaders/video_fast_yuv.comp`, `VideoRecorder.cpp` (stabilizerReach), `video/StabilizerSensor.kt` | 93581241, b4dacfc9, 225e781b, fe7d3542 | Generic (mikebilly's stabiliser; figures from the 17U) |
+| Photo frames | `frame/PhotoFrame.kt` (designs, drawing, EXIF and gain map), `frame/FrameActivity.kt`, hooks in `CaptureViewModel.kt`, `BracketHdr.kt`, `PanoMerger.kt`, `RendererOutputPublisher.kt` | d510f9bc | Generic |
+| The fork's settings in Ed's backup | `settings/preferences/ForkBackup.kt`, three hooks in `SettingsBackupStore.kt`, one in `SettingsActivity.kt` | f9bfc55a, a6cf79ac | Generic (lists the fork's preference files) |
 | Linear DNG export (Renderer) | `convert/DngConverter.cpp` (writeLinearDng), `jni/RendererJni.cpp` (linearDng), `renderer/RendererExportCoordinator.kt` (exportLinearDng) | caa82332 | Generic |
 | Clean recording view, DND while recording | `ClassicCaptureLayout.kt` (and the recording rate of the scopes) | 36752802 | Generic |
 | Top sheet | `ui/ViewfinderQuickRail.kt`, `CaptureViewfinder.kt` | 1f66f6e1 | Generic |
@@ -564,7 +610,7 @@ Credits are in the commits and in the code comments.
 | BRACKET, HDR merge, preview | `burst/BurstDrive.kt`, `burst/BracketHdr.kt`, `NativeCaptureScreenController` (startBracket, previewBracket), `pano/StackJni.cpp` and `convert/DngConverter` (mergeBracketDng; apos-fandango's), `pipeline/BracketPreview.h` | f6dee68e, 64c1dc03, d1a1f630 | Generic |
 | PANO | `pano/PanoMode.kt`, `pano/PanoMerger.kt`, `ui/PanoOverlay.kt`, `cpp/pano/PanoStitch*` (apos-fandango's, OpenCV built at configure time) | 63685046 (apos-fandango main 98b070c) | Generic; adds OpenCV to the APK |
 | Five mode tabs, chip help and reset | `ui/CaptureControls.kt` (ModeSelectorStrip), `ui/NightPanel.kt` (chipHelp, chipReset, RangeRuler) | 31a85366, 1cb8b3c3, e1875718 | Generic |
-| Hot pixels (from 1/8 s) | `merge_rexture/shaders/rx_hot_detect.comp`, `rx_hot_conceal.comp`, `AndroidBurstCoordinator.cpp` (concealHotPixels; Rexture, HDR+, HDR+ Bracketed), `MergeProcessor.cpp`, `develop/HotPixelMemory.cpp`, `develop/HotPixelConceal.cpp` (findIsolatedHotPixels), `capture/single/SingleFrameCaptureDevelop.cpp` | 734923a5, 1612bf1c, fd226784, 14f81de2, cdbb1376, e94a5c5a, 858a54f4 | Generic (bursts and single photos) |
+| Hot pixels (from 1/30 s; warm pixels in merges) | `merge_rexture/shaders/rx_hot_detect.comp`, `rx_hot_conceal.comp`, `AndroidBurstCoordinator.cpp` (concealHotPixels; Rexture, HDR+, HDR+ Bracketed), `MergeProcessor.cpp`, `develop/HotPixelMemory.cpp`, `develop/HotPixelConceal.cpp` (findIsolatedHotPixels), `capture/single/SingleFrameCaptureDevelop.cpp` | 734923a5, 1612bf1c, fd226784, 14f81de2, cdbb1376, e94a5c5a, 858a54f4 | Generic (bursts and single photos) |
 | Flash and torch | `CameraRequestControls.cpp`, `NativeCameraController.cpp`, `FlashSettings.kt`, `FlashTopBarButton` in `CaptureTopBar.kt` | 9a15b6cd (apos-fandango 88a36648 and later) | Generic where the camera has a flash unit |
 | Focus peaking ALWAYS, PEAK LVL | `integration/OverlayTriggerManager.kt`, `RawDevelopRecorder.cpp` (focusDetailScale), `ui/ViewfinderQuickRail.kt` | a224913b (apos-fandango 13ca6b92), aabfb47e | Generic |
 | Codec list, diagnostics journals | `video/VideoCodecSettings.kt`, `CaptureTopBar.kt`; `storage/ArtifactDiagnosticExporter.kt`, `video/NativeVideoRecorder.kt` | 2068a36e, 7d50647d | Generic |
