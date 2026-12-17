@@ -94,14 +94,19 @@ enum class BackupSection(val id: String, val label: String, val description: Str
             "auto_min_fps_id", "camera2_noise_model_enabled", "prototype_lens_variants"
         )
         private val capturePrefixes = listOf("capture_", "multiframe_", "experimental_")
+        // Rawr 17U fork: the settings the fork keeps in this store, named so each has its section.
+        private val forkInterfaceKeys = setOf("lens_bar_grouping", "lens_bar_size")
+        private val forkImageKeys = setOf("look_by_lens", "shared_look")
+        private val forkCaptureKeys = setOf("tele_zoom_mm")
 
         /** The section a key belongs to, or null when no rule names it (see [sectionOf]). */
         internal fun classify(key: String): BackupSection? = when {
             key in lensKeys -> LensProfiles
             key in lutKeys -> Luts
             key in lookKeys -> Looks
-            key in interfaceKeys -> Interface
-            key in captureKeys -> Capture
+            key in interfaceKeys || key in forkInterfaceKeys -> Interface
+            key in captureKeys || key in forkCaptureKeys -> Capture
+            key in forkImageKeys -> Image
             key in imageKeys || imagePrefixes.any(key::startsWith) || perMapperTone.matches(key) -> Image
             key.startsWith("video_") -> Video
             capturePrefixes.any(key::startsWith) -> Capture
