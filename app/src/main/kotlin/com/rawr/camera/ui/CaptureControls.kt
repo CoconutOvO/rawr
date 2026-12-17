@@ -1054,6 +1054,7 @@ internal fun DockFnButton(modifier: Modifier = Modifier) {
             // Rawr 17U fork: the disc opens Fn; the look beside it is a key of its own (the LOOK / FILM sheet; held:
             // its settings) - the capsule's only LOOK button (Paulo, Dec 8).
             FnKey(39.dp, open, 11.5.sp, tap)
+            if (wide) FnGroove(upright = true, Modifier.padding(start = 4.dp))
             if (wide) Column(
                 Modifier
                     .captureCombinedClickable(
@@ -1068,7 +1069,7 @@ internal fun DockFnButton(modifier: Modifier = Modifier) {
                         LookSheetState.open = !LookSheetState.open
                     }
                     .semantics { contentDescription = "Look" }
-                    .padding(start = 7.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
+                    .padding(start = 5.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
                     .widthIn(max = 62.dp)
             ) {
                 Text("LOOK", color = if (LookSheetState.open) DockLayout.AccentText else DockLayout.Label, fontFamily = CaptureMono,
@@ -1152,6 +1153,29 @@ private fun FnKey(diameter: androidx.compose.ui.unit.Dp, open: Boolean, fontSize
     }
 }
 
+/**
+ * Rawr 17U fork (Paulo, Dec 17): a hairline groove between the Fn key and the LOOK key beside it, a dark line with a
+ * faint light one after it, so the two read as two keys. [upright]: the groove stands (keys side by side); else it lies.
+ */
+@Composable
+private fun FnGroove(upright: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .then(if (upright) Modifier.size(width = 2.dp, height = 26.dp) else Modifier.size(width = 26.dp, height = 2.dp))
+            .drawBehind {
+                val dark = Color.Black.copy(alpha = .55f)
+                val lit = Color.White.copy(alpha = .07f)
+                if (upright) {
+                    drawRect(dark, Offset.Zero, androidx.compose.ui.geometry.Size(size.width / 2f, size.height))
+                    drawRect(lit, Offset(size.width / 2f, 0f), androidx.compose.ui.geometry.Size(size.width / 2f, size.height))
+                } else {
+                    drawRect(dark, Offset.Zero, androidx.compose.ui.geometry.Size(size.width, size.height / 2f))
+                    drawRect(lit, Offset(0f, size.height / 2f), androidx.compose.ui.geometry.Size(size.width, size.height / 2f))
+                }
+            }
+    )
+}
+
 /** The look's name as the turned key shows it: the "RAWR " prefix dropped (NTRL, AGX PUNCHY...). */
 private fun shortLookName(): String = LookSheetState.label.uppercase().removePrefix("RAWR ").trim()
 
@@ -1220,9 +1244,9 @@ private fun TurnedFnWithLook(modifier: Modifier, open: Boolean, tap: () -> Unit)
         val nameFirst = DeviceLandscapeSide.turnDegrees > 0f
         Row(modifier.reliefCapsule(open).padding(5.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (nameFirst) label()
+            if (nameFirst) { label(); FnGroove(upright = true) }
             disc()
-            if (!nameFirst) label()
+            if (!nameFirst) { FnGroove(upright = true); label() }
         }
     } else {
         // Beside the picture there is room: a longer capsule, so the name is a fair target; only as wide as the disc and
@@ -1230,6 +1254,7 @@ private fun TurnedFnWithLook(modifier: Modifier, open: Boolean, tap: () -> Unit)
         Column(modifier.reliefCapsule(open).width(52.dp).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
             disc()
+            FnGroove(upright = false)
             Box(keyModifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) { name() }
         }
     }
