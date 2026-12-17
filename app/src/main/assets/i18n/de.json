@@ -2055,5 +2055,21 @@
  "Works everywhere": "Funktioniert überall",
  "Fine Detail Sharpening": "Feindetail-Schärfung",
  "Capture sharpening boosts fine texture by its own noise level instead of deconvolving. JPEG only; uses the Capture Sharpening level.": "Die Aufnahmeschärfung hebt feine Textur anhand ihres eigenen Rauschpegels an, statt zu entfalten. Nur JPEG; nutzt die Stufe der Aufnahmeschärfung.",
- "Fine detail (experimental)": "Feindetail (experimentell)"
+ "Fine detail (experimental)": "Feindetail (experimentell)",
+ "MEM is for photos.": "MEM gibt es nur für Fotos.",
+ "Name MEM": "Name für MEM",
+ "Undo": "Rückgängig",
+ "Replace": "Ersetzen",
+ "Deleted": "Gelöscht",
+ "Renamed": "Umbenannt",
+ "Delete this slot?": "Diesen Slot löschen?",
+ "Replace this slot with the settings in use?": "Diesen Slot durch die aktuellen Einstellungen ersetzen?",
+ "not on this lens": "nicht bei diesem Objektiv",
+ "Look not found": "Look nicht gefunden",
+ "Back to": "Zurück zu",
+ "Camera as you set it": "Kamera wie eingestellt",
+ "AE engine": "AE-Modus",
+ "File": "Datei",
+ "AF lock": "AF gesperrt",
+ "Tint": "Tönung"
 }

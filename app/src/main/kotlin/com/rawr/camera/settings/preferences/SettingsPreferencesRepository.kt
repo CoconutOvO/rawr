@@ -593,6 +593,7 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
             captureControlLayout = enumOrDefault(p[Keys.captureControlLayout], d.captureControlLayout),
             lensVariants = decodeLensVariants(p[Keys.lensVariants]),
             controlArrangement = com.rawr.camera.model.ControlArrangement.decode(p[Keys.controlArrangement]),
+            memSlots = com.rawr.camera.mem.MemSlot.decodeAll(p[Keys.memSlots]),
             rawrBaseTone = rawrBaseTone,
             pipelineDiagnosticsEnabled = p[Keys.pipelineDiagnosticsEnabled] ?: d.pipelineDiagnosticsEnabled,
             experimentalZeroCopyEnabled = p[Keys.experimentalZeroCopyEnabled] ?: d.experimentalZeroCopyEnabled,
@@ -844,6 +845,7 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
         else p[Keys.lensVariants] = JSONObject(v.lensVariants).toString()
         if (v.controlArrangement == com.rawr.camera.model.ControlArrangement.Default) p.remove(Keys.controlArrangement)
         else p[Keys.controlArrangement] = v.controlArrangement.encode()
+        com.rawr.camera.mem.MemSlot.encodeAll(v.memSlots).let { if (it == null) p.remove(Keys.memSlots) else p[Keys.memSlots] = it }
         p[Keys.rawrToneRenderExposure] = v.rawrBaseTone.renderExposure
         p[Keys.rawrToneBlacks] = v.rawrBaseTone.blacks
         p[Keys.rawrToneShadows] = v.rawrBaseTone.shadows
@@ -1266,6 +1268,7 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
         // Named for the layout it came from; kept so saved choices survive.
         val lensVariants = stringPreferencesKey("prototype_lens_variants")
         val controlArrangement = stringPreferencesKey("capture_control_arrangement")
+        val memSlots = stringPreferencesKey("capture_mem_slots")
         val rawrToneRenderExposure = floatPreferencesKey("profile_tone_rawr_render_exposure")
         val rawrToneBlacks = floatPreferencesKey("profile_tone_rawr_blacks")
         val rawrToneShadows = floatPreferencesKey("profile_tone_rawr_shadows")
