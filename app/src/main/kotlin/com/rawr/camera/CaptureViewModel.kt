@@ -30,6 +30,7 @@ import com.rawr.camera.model.HighlightQuickMode
 import com.rawr.camera.model.RenderProfileQuickState
 import com.rawr.camera.model.ToneParameter
 import com.rawr.camera.model.ViewfinderQuickState
+import com.rawr.camera.model.hdrProfileSelectable
 import com.rawr.camera.model.toFilmSimQuickState
 import com.rawr.camera.model.toRenderProfileQuickState
 import com.rawr.camera.model.toViewfinderQuickState
@@ -351,8 +352,16 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
                     val dv = com.rawr.camera.video.VideoCodecSettings.Codec.DolbyVision
                     if (codec == dv && !settings.dolbyVisionReady() && !videoSelectionLocked()) {
                         if (lastCodec != dv) useDolbyVisionProfile()
-                        else com.rawr.camera.video.VideoCodecSettings.setCodec(getApplication(),
-                            com.rawr.camera.video.VideoCodecSettings.Codec.Hevc)
+                        else {
+                            com.rawr.camera.video.VideoCodecSettings.setCodec(getApplication(),
+                                com.rawr.camera.video.VideoCodecSettings.Codec.Hevc)
+                            // Rawr 17U fork: LOG turned off on DV keeps no HLG profile behind (LOG back on would be
+                            // HLG on HEVC); a log profile picked on DV stays as picked.
+                            if (settings.videoLogProfile.isHdr) {
+                                val next = settingsEditor.update { it.logAsBeforeHdr().copy(videoLogEnabled = false) }
+                                mutableRenderProfiles.value = next.toRenderProfileQuickState()
+                            } else com.rawr.camera.video.VideoCodecSettings.takeLogBeforeHdr(getApplication())
+                        }
                     }
                     lastCodec = codec
                 }
@@ -495,6 +504,7 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
         val hdrBefore = request.from == VideoFormat.Hdr10 || request.from == VideoFormat.DolbyVision
         val next = when (request.format) {
             VideoFormat.Hdr10 -> settingsEditor.update {
+                rememberLogBeforeHdr(it)
                 it.copy(videoLogEnabled = true,
                     videoLogProfile = when (it.videoLogProfile) {
                         com.rawr.camera.settings.model.VideoLogProfile.Pq,
@@ -503,7 +513,7 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
                     })
             }
             VideoFormat.DolbyVision -> { useDolbyVisionProfile(); return }
-            VideoFormat.Hevc, VideoFormat.Apv -> if (hdrBefore) settingsEditor.update { it.copy(videoLogEnabled = false) } else return
+            VideoFormat.Hevc, VideoFormat.Apv -> if (hdrBefore) settingsEditor.update { it.logAsBeforeHdr() } else return
             VideoFormat.Raw -> return
         }
         mutableRenderProfiles.value = next.toRenderProfileQuickState()
@@ -511,9 +521,29 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
         controller.dispatch(SyncToneControls.fromImageTone(next.activeImageTone()))
     }
 
+    /** Rawr 17U fork: keeps LOG as it is (on or off, which log profile) when an HDR format is about to take it. */
+    private fun rememberLogBeforeHdr(settings: SettingsValues) {
+        if (settings.videoLogProfile.isHdr) return  // already on an HDR profile: what was kept stands
+        com.rawr.camera.video.VideoCodecSettings.rememberLogBeforeHdr(getApplication(), settings.videoLogEnabled,
+            settings.videoLogProfile.name)
+    }
+
+    /**
+     * Rawr 17U fork: leaving DV or HDR10 - LOG back as it was before (on or off, its log profile). With nothing kept:
+     * LOG off, and a log profile in place of the HDR one, so LOG does not come back on as HLG ODRT.
+     */
+    private fun SettingsValues.logAsBeforeHdr(): SettingsValues {
+        val kept = com.rawr.camera.video.VideoCodecSettings.takeLogBeforeHdr(getApplication())
+        val profile = kept?.second?.let { name ->
+            com.rawr.camera.settings.model.VideoLogProfile.entries.firstOrNull { it.name == name && !it.isHdr }
+        } ?: videoLogProfile.takeIf { !it.isHdr } ?: com.rawr.camera.settings.model.VideoLogProfile.LogC3
+        return copy(videoLogEnabled = kept?.first ?: false, videoLogProfile = profile)
+    }
+
     /** Rawr 17U fork: LOG on with an HLG profile, for the DV codec (the HLG profile in use, else HLG ODRT). */
     private fun useDolbyVisionProfile() {
         val next = settingsEditor.update {
+            rememberLogBeforeHdr(it)
             it.copy(videoLogEnabled = true,
                 videoLogProfile = when (it.videoLogProfile) {
                     com.rawr.camera.settings.model.VideoLogProfile.Hlg,
@@ -528,6 +558,15 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
 
     fun selectRenderProfileFromCapture(selection: com.rawr.camera.model.RenderProfileSelection) {
         if (latestSettings.isVideo && videoSelectionLocked()) return
+        // Rawr 17U fork: a greyed HDR profile in the LOG row says where it is picked instead.
+        if (selection is com.rawr.camera.model.RenderProfileSelection.Log &&
+            !latestSettings.hdrProfileSelectable(selection.profile)) {
+            val hlg = selection.profile.transfer == com.rawr.camera.settings.model.LutTransfer.Hlg
+            android.widget.Toast.makeText(getApplication(), com.rawr.camera.i18n.tr(
+                if (hlg) "HDR profile, not log: pick DV in CODEC to use it"
+                else "HDR profile, not log: pick HDR10 in CODEC to use it"), android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
         val next = settingsEditor.update { it.withRenderProfile(selection) }
         mutableRenderProfiles.value = next.toRenderProfileQuickState()
         previewCoordinator.setColorRenderProfile(next.effectiveRenderProfileId(), next.regularLutProfileId())

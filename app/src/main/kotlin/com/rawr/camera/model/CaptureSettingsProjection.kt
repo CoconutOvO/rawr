@@ -4,7 +4,9 @@ import com.rawr.camera.settings.model.*
 
 internal fun SettingsValues.toRenderProfileQuickState(): RenderProfileQuickState {
     if (isLogActive) return RenderProfileQuickState(
-        options = VideoLogProfile.entries.map { RenderProfileQuickOption(RenderProfileSelection.Log(it), it.label) },
+        options = VideoLogProfile.entries.map {
+            RenderProfileQuickOption(RenderProfileSelection.Log(it), it.label, enabled = hdrProfileSelectable(it))
+        },
         selectedId = RenderProfileSelection.Log(videoLogProfile), log = true
     )
     val usable = userLutProfiles.filter { it.stages.isNotEmpty() }
@@ -22,6 +24,22 @@ internal fun SettingsValues.toRenderProfileQuickState(): RenderProfileQuickState
             ?: RenderProfileSelection.BuiltIn(regularRenderProfile().takeIf { it in builtIns } ?: ColorRenderProfile.RawrBase),
         agx = if (isAgxActive()) AgxQuickState(activeAgxValues(), activeAgxDefaults()) else null
     )
+}
+
+/**
+ * Rawr 17U fork (Paulo, Dec 17: an HDR profile was taken for a log one - they sit in the LOG row and their clips are
+ * not log). The four HDR profiles are picked with the codec key: the HLG pair while it is on DV, the PQ pair while it
+ * is on HDR10 (HEVC with LOG on and a PQ profile); otherwise they show greyed in the LOG row. The log profiles and the
+ * profile in use are always selectable. A phone with no Dolby Vision encoder has no DV to pick, so its HLG pair
+ * stays selectable here.
+ */
+internal fun SettingsValues.hdrProfileSelectable(profile: VideoLogProfile): Boolean {
+    if (!profile.isHdr || (videoLogEnabled && profile == videoLogProfile)) return true
+    val codecs = com.rawr.camera.video.VideoCodecSettings
+    return if (profile.transfer == LutTransfer.Hlg)
+        codecs.codec == com.rawr.camera.video.VideoCodecSettings.Codec.DolbyVision || !codecs.hasHardwareDolbyVisionEncoder()
+    else codecs.codec == com.rawr.camera.video.VideoCodecSettings.Codec.Hevc && videoLogEnabled &&
+        videoLogProfile.transfer == LutTransfer.Pq
 }
 
 // Look page film edits: preset switching + numeric scrubs apply

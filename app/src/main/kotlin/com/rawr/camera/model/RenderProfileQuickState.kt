@@ -24,7 +24,11 @@ sealed interface RenderProfileSelection {
     }
 }
 
-data class RenderProfileQuickOption(val id: RenderProfileSelection, val label: String)
+/**
+ * [enabled] false (Rawr 17U fork): shown greyed and not picked by a tap - an HDR profile in the LOG row while the codec
+ * key is not on its format (CaptureSettingsProjection.hdrProfileSelectable).
+ */
+data class RenderProfileQuickOption(val id: RenderProfileSelection, val label: String, val enabled: Boolean = true)
 
 /** AgX controls for the strip's AgX sections while an AgX preset is active. */
 data class AgxQuickState(

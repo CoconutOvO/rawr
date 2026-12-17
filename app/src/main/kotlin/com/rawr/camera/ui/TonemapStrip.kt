@@ -243,7 +243,8 @@ private fun TonemapFixedRow(
                             ) {
                                 Text(
                                     option.label,
-                                    color = if (isSelected) CaptureColors.Accent else Color.White.copy(alpha = .85f),
+                                    color = if (isSelected) CaptureColors.Accent
+                                        else Color.White.copy(alpha = if (option.enabled) .85f else .3f),
                                     fontFamily = CaptureMono,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 10.sp,
@@ -736,6 +737,7 @@ internal fun LookSheetPanel(
                         name = option.label,
                         selected = option.id == profiles.selectedId,
                         enabled = !profiles.locked,
+                        dim = !option.enabled,
                         tag = CaptureTestTags.renderProfile(option.id.key)
                     ) {
                         haptics.selection()
@@ -766,7 +768,8 @@ private val LookToneTabs: List<Pair<String, List<TonemapParam>>> = listOf(
 private fun lookCardKind(id: com.rawr.camera.model.RenderProfileSelection): String = when (id) {
     is com.rawr.camera.model.RenderProfileSelection.Imported -> "LUT"
     is com.rawr.camera.model.RenderProfileSelection.Agx, is com.rawr.camera.model.RenderProfileSelection.SavedAgx -> "AGX"
-    is com.rawr.camera.model.RenderProfileSelection.Log -> "LOG"
+    // Rawr 17U fork: the HLG and PQ profiles are HDR pictures, not log curves (they only share the LOG key).
+    is com.rawr.camera.model.RenderProfileSelection.Log -> if (id.profile.isHdr) "HDR" else "LOG"
     is com.rawr.camera.model.RenderProfileSelection.BuiltIn -> "RAWR"
 }
 
@@ -842,7 +845,7 @@ private fun LookSheetChip(
 
 /** A look as a card, in the film sheet's card format: its kind on top, its name below. */
 @Composable
-private fun LookCard(top: String, name: String, selected: Boolean, enabled: Boolean, tag: String, onTap: () -> Unit) {
+private fun LookCard(top: String, name: String, selected: Boolean, enabled: Boolean, tag: String, dim: Boolean = false, onTap: () -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     Column(
         Modifier
@@ -867,7 +870,7 @@ private fun LookCard(top: String, name: String, selected: Boolean, enabled: Bool
     ) {
         Text(
             top,
-            color = if (selected) CaptureColors.AccentSoft else Color.White.copy(alpha = .5f),
+            color = if (selected) CaptureColors.AccentSoft else Color.White.copy(alpha = if (dim) .25f else .5f),
             fontFamily = CaptureMono,
             fontSize = 8.sp,
             maxLines = 1,
@@ -875,7 +878,7 @@ private fun LookCard(top: String, name: String, selected: Boolean, enabled: Bool
         )
         Text(
             name,
-            color = if (selected) Color.White else Color.White.copy(alpha = .85f),
+            color = if (selected) Color.White else Color.White.copy(alpha = if (dim) .3f else .85f),
             fontFamily = CaptureMono,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             fontSize = 11.sp,
