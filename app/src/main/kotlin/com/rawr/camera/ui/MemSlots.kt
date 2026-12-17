@@ -109,7 +109,12 @@ internal object MemSlots {
         profiles.options.firstOrNull { it.id.key == key }?.label ?: if (key == profiles.selectedId.key) LookSheetState.label else key
 
     fun exposureLine(slot: MemSlot, state: CaptureUiState): String = slot.exposureLine(state.capabilities)
-    fun restLine(slot: MemSlot, profiles: RenderProfileQuickState): String = slot.restLine(lookLabel(slot.lookKey, profiles))
+    /** Focus, look and file; the file in full (DNG+JPG, as the FILE key shows it), not Ed's short DNG+J (Paulo, Dec 17). */
+    fun restLine(slot: MemSlot, profiles: RenderProfileQuickState): String = listOf(
+        when (slot.focusMode) { FocusMode.Mf -> "MF"; FocusMode.AfLock -> "AF-L"; FocusMode.Af -> "AF" },
+        lookLabel(slot.lookKey, profiles).uppercase(),
+        if (slot.dng && slot.jpeg) "DNG+JPG" else if (slot.dng) "DNG" else "JPG"
+    ).joinToString(" · ")
 
     fun back(state: CaptureUiState, profiles: RenderProfileQuickState): MemSlot? {
         val s = session ?: return null
