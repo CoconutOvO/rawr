@@ -397,7 +397,7 @@ internal fun RendererControls(stage: RendererStage, v: SettingsValues, dispatch:
                 key(mode) {
                 modeState.SaveableStateProvider(mode) {
                 if(v.filmSimEnabled) {
-                    val presets = (FilmFactoryPresets.all + v.filmPresets).distinctBy { it.id }
+                    val presets = (v.filmPresets + FilmFactoryPresets.all).distinctBy { it.id }
                     val presetLabel = v.selectedFilmPreset()?.name?.let {
                         if (v.isFilmPresetModified()) "$it · Modified" else it
                     } ?: "Custom"
@@ -415,7 +415,7 @@ internal fun RendererControls(stage: RendererStage, v: SettingsValues, dispatch:
                           EditorGroup(title) {
                             controls.forEach { control -> when(control) {
                                 is FilmControl.Numeric -> { val s=FilmSimSpecs.forParameter(control.parameter)
-                                    EditorNumber(s.label,v.filmSimLook.numericValue(s.parameter),s.minimum,s.maximum,s.step,s.defaultValue){send(SetFilmSimNumericValue(s.parameter,it))} }
+                                    EditorNumber(s.label,v.filmSimLook.numericValue(s.parameter),s.minimum,s.maximum,s.step,v.filmNumericBase(s.parameter)){send(SetFilmSimNumericValue(s.parameter,it))} }
                                 is FilmControl.Discrete -> { val options=control.field.options()
                                     EditorChoice(editorDisplayName(control.field.name),options.getOrElse(v.filmSimLook.discretePosition(control.field)){"Custom"},options){send(SetFilmSimDiscreteValue(control.field,control.field.storedValue(it)))} }
                                 is FilmControl.Flag -> EditorToggle(editorDisplayName(control.flag.name),v.filmSimLook.flagValue(control.flag)){send(SetFilmSimFlag(control.flag,it))}
