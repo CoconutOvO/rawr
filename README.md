@@ -185,7 +185,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   showed as coloured dots: the burst's frames are averaged as the sensor gave them, checked on that mean, and
   repaired in every frame before the merge (on the 17U, 3.2x, ISO 800, a dark room: Rexture at 1/4 s from about 38
   coloured dots to 5).
-- **Photo frames** (in testing; BER Nard's request on Telegram): a frame drawn on the finished photo, with the model,
+- **Photo frames** (BER Nard's request on Telegram): a frame drawn on the finished photo, with the model,
   the shot's settings, one's own text and a logo. Nine designs in three kinds - text over the photo (OVERLAY,
   STAMP), a strip added to it (BAR, BAR DARK, CINEMA, FILM EDGE), a margin all round (BORDER, PLAIN, INSTANT) -
   shown already drawn on the last photo taken (the **P.FRAME** key in Photo's Fn row, or Settings > Photo > JPEG >
