@@ -2136,5 +2136,7 @@
  "Current photo and video image settings and JPEG": "Текущие настройки изображения для фото и видео и JPEG",
  "Pick what goes in: settings, saved looks, lens profiles and LUT profiles, as one zip. Save location and GPU driver stay on this phone.": "Выберите, что включить: настройки, сохранённые стили, профили объективов и профили LUT, в одном zip. Папка сохранения и драйвер GPU остаются на этом телефоне.",
  "Pick a zip, then choose what to restore": "Выберите zip, затем что восстановить",
- "Same model as this phone": "Та же модель, что и этот телефон"
+ "Same model as this phone": "Та же модель, что и этот телефон",
+ "Close and reopen Rawr to load the restored layout": "Закройте и снова откройте Rawr, чтобы загрузить восстановленную раскладку",
+ "Rawr restarts to load it": "Rawr перезапустится, чтобы загрузить это"
 }

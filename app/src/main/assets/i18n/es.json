@@ -2136,5 +2136,7 @@
  "Current photo and video image settings and JPEG": "Ajustes de imagen actuales de foto y vídeo y JPEG",
  "Pick what goes in: settings, saved looks, lens profiles and LUT profiles, as one zip. Save location and GPU driver stay on this phone.": "Elige qué incluir: ajustes, looks guardados, perfiles de lente y perfiles LUT, en un solo zip. La ubicación de guardado y el driver de GPU se quedan en este teléfono.",
  "Pick a zip, then choose what to restore": "Elige un zip y luego qué restaurar",
- "Same model as this phone": "Mismo modelo que este teléfono"
+ "Same model as this phone": "Mismo modelo que este teléfono",
+ "Close and reopen Rawr to load the restored layout": "Cierra y vuelve a abrir Rawr para cargar la disposición restaurada",
+ "Rawr restarts to load it": "Rawr se reinicia para cargarlo"
 }

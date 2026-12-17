@@ -2506,5 +2506,7 @@
  "Current photo and video image settings and JPEG": "Fotoğraf ve video için geçerli görüntü ayarları ve JPEG",
  "Pick what goes in: settings, saved looks, lens profiles and LUT profiles, as one zip. Save location and GPU driver stay on this phone.": "Nelerin dahil olacağını seçin: ayarlar, kayıtlı görünümler, lens profilleri ve LUT profilleri, tek bir zip olarak. Kayıt konumu ve GPU sürücüsü bu telefonda kalır.",
  "Pick a zip, then choose what to restore": "Bir zip seçin, sonra neyin geri yükleneceğini seçin",
- "Same model as this phone": "Bu telefonla aynı model"
+ "Same model as this phone": "Bu telefonla aynı model",
+ "Close and reopen Rawr to load the restored layout": "Geri yüklenen düzeni yüklemek için Rawr'ı kapatıp yeniden açın",
+ "Rawr restarts to load it": "Rawr bunu yüklemek için yeniden başlar"
 }

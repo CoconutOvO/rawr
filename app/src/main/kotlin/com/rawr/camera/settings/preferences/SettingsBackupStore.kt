@@ -222,6 +222,8 @@ class SettingsBackupStore(
             }
             zip.write(settingsJson.toString(2).toByteArray())
             zip.closeEntry()
+            // Rawr 17U fork: the fork's own preference files travel with Interface (ForkBackup).
+            if (BackupSection.Interface in sections) ForkBackup.write(app, zip)
             if (BackupSection.LensProfiles in sections) {
                 exported.lensProfiles.orEmpty().flatMap { it.image.availableDcps.map { dcp -> dcp.file } }.distinct().forEach { name ->
                     val file = File(File(app.filesDir, DcpFileStore.DIR), name)
@@ -299,6 +301,12 @@ class SettingsBackupStore(
                                 require(DcpFileStore.isFileName(name)) { "Invalid camera profile filename" }
                                 val out = File(dcpStaging, name)
                                 out.outputStream().use { copyEntry(it, DcpFileStore.MAX_BYTES.toLong()) }
+                            }
+                            // Rawr 17U fork: the fork's own preferences, kept until the restore (ForkBackup).
+                            entry.name.startsWith(ForkBackup.DIR) -> {
+                                val target = ForkBackup.stagedFile(staging, entry.name)
+                                if (target == null) copyEntry(OutputStream.nullOutputStream(), MAX_LUT_BYTES)
+                                else target.outputStream().use { copyEntry(it, MAX_CUBE_BYTES) }
                             }
                             else -> copyEntry(OutputStream.nullOutputStream(), MAX_LUT_BYTES)
                         }
@@ -460,6 +468,8 @@ class SettingsBackupStore(
                 require(restored == lenses) { "Backup contains an invalid camera profile" }
                 if (adding) addedLenses = lenses.orEmpty()
             }
+            // Rawr 17U fork: the fork's own preferences, with the Interface section (ForkBackup).
+            if (BackupSection.Interface in chosen) ForkBackup.restore(app, contents.lutFiles, contents.info.sameModel)
             return PreparedBackup(
                 backup, chosen, defaults, installed, repository, contents.language, deviceLenses,
                 if (adding) Additions(addedLooks, addedFilms, addedLuts, addedLenses) else null,
