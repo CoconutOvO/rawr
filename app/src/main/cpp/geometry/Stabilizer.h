@@ -939,6 +939,16 @@ inline std::atomic<int64_t>& stabilizerAppliedNs() noexcept {
     return value;
 }
 
+// Rawr 17U fork: what the stabiliser will be able to do in the take being prepared (VideoRecorder::stabilizerReach),
+// so the viewfinder before the press shows what the recording will: 2 the sub-pixel warp with its crop zoom, 1 the
+// 2-pixel crop steps with no zoom (the full processing path, Lighter stabilisation), 0 nothing, -1 not known.
+// Dec 17 on the 17U: at 1080p the viewfinder showed no zoom and the recording 1.20x (the picture jumped in at REC);
+// with highlight reconstruction on, the viewfinder showed 1.20x and the recording none (it jumped out).
+inline std::atomic<int>& stabilizerReachHint() noexcept {
+    static std::atomic<int> value{-1};
+    return value;
+}
+
 // Compute optimal fixed horizon-levelling scale (1/zoom) for a take's sensor margins.
 [[nodiscard]] inline float computeHorizonLevelScale(uint32_t sourceWidth, uint32_t sourceHeight,
                                                     float marginX, float marginY) noexcept {

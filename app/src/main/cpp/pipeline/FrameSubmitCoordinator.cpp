@@ -1574,6 +1574,10 @@ FrameSubmitCoordinator::RecordedSubmit FrameSubmitCoordinator::recordSubmitComma
     recordInput.idleVideoStabilize = !recordInput.recordPrimaryVideo && recordInput.videoCropOutWidth != 0 &&
                                      config_.diagnosticMode == 0u && (!recordingStarted || liveMonitorPass_);
     recordInput.stabilizeOwnsEngine = !liveMonitorPass_;
+    // Rawr 17U fork: the viewfinder shows what the take being prepared will do (geometry::stabilizerReachHint).
+    rawrcam::geometry::stabilizerReachHint().store(
+        videoOutput_ ? videoOutput_->stabilizerReach(metadata.cameraContext && metadata.cameraContext->dcpProfile) : -1,
+        std::memory_order_relaxed);
     if (recordInput.idleVideoStabilize)
         markStabilizerFrame(metadata, params.timestampNs, config_.rawWidth, config_.rawHeight, false);
     const auto recordResult = resources_.recorder()->record(recordInput, pipelineAuditSubmitCount_);

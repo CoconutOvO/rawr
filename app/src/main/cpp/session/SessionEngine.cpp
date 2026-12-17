@@ -523,7 +523,11 @@ rawrcam::geometry::SourceCropRect SessionEngine::previewVideoCropRectLocked() co
     // Not where the viewfinder is shown unstabilised: lens undistort (RawDevelopRecorder) or a mirrored lens.
     const bool undistorted = realtime_.coordinator().distortionCorrectionEnabled() && lastCameraContext_ &&
                              lastCameraContext_->profileDistortion;
-    if (engine.enabled() && mirror == 0u && !undistorted && !full.resample && !full.reduceCfa &&
+    // Only where the recording zooms (geometry::stabilizerReachHint): the warp, 1080p's 2x pass included; not known,
+    // as before (not the 2x reduction).
+    const int reach = rawrcam::geometry::stabilizerReachHint().load(std::memory_order_relaxed);
+    const bool zooms = reach == 2 || (reach < 0 && !full.reduceCfa);
+    if (engine.enabled() && mirror == 0u && !undistorted && !full.resample && zooms &&
         rawrcam::geometry::stabilizerZoomInUse(engine.stabZoom()) > 1.0f) {
         const float z = std::min(rawrcam::geometry::stabilizerZoomInUse(engine.stabZoom()), 1.25f);
         const uint32_t w = uint32_t(float(scaled.width) / z) & ~1u;

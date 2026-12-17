@@ -152,6 +152,7 @@ class VideoSession final {
     bool cancel(VkQueue queue, uint32_t imageIndex) { return output_.cancel(queue, imageIndex); }
     bool yuvOutput() const noexcept { return output_.yuv(); }
     bool stabilizerWarpPossible() const noexcept { return recorder_.stabilizerWarpPossible(); }
+    int stabilizerReach(bool dcp) const noexcept { return recorder_.stabilizerReach(activeConfig_, dcp); }
     bool stampsPresentTime() const noexcept { return output_.stampsPresentTime(); }
     int64_t startedAtNs() const noexcept { return output_.startedAtNs(); }
     // Average GPU ms per recording stage since start(), as a JSON object.

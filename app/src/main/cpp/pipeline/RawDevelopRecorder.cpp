@@ -170,10 +170,14 @@ bool idleStabilizerWarp(uint32_t rawWidth, uint32_t rawHeight, const rawrcam::vi
     geom.sourceHeight = full.height;
     geom.outputWidth = outWidth;
     geom.outputHeight = outHeight;
-    geom.sensorScale = full.reduceCfa ? 2u : 1u;
-    geom.warpShaderAvailable = true;  // the present shader takes any homography
-    geom.turnShaderAvailable = true;
-    geom.levelHorizon = engine.levelHorizon();
+    // Rawr 17U fork: as the recording will do it (stabilizerReachHint): 1080p from the 4K crop is warped and zoomed
+    // by the 2x pass, so the viewfinder is too; a take on the full path moves in even steps with no zoom, so the
+    // viewfinder shows no zoom either. Not known: as before.
+    const int reach = stabilizerReachHint().load(std::memory_order_relaxed);
+    geom.sensorScale = (reach == 2) ? 1u : (full.reduceCfa ? 2u : 1u);
+    geom.warpShaderAvailable = reach != 1;  // the present shader takes any homography
+    geom.turnShaderAvailable = reach != 1;
+    geom.levelHorizon = engine.levelHorizon() && reach != 1;  // the full path cannot turn the frame
     geom.focalPx = timing.focalPx;
     geom.stabZoom = stabilizerZoomInUse(engine.stabZoom());
     geom.wideRoll = tuning.wideRoll;

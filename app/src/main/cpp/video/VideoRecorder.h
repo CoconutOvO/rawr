@@ -28,6 +28,9 @@ class VideoRecorder final {
     // Whether this recording's geometry lets the gyro stabiliser warp at all (same checks as the warp itself;
     // per-frame conditions such as a missing focal length aside).
     bool stabilizerWarpPossible() const noexcept;
+    // Rawr 17U fork: what the stabiliser can do in this recording as it is set up now, by the checks record() makes
+    // per frame (geometry::stabilizerReachHint has the values). `dcp`: the lens has a DCP profile.
+    int stabilizerReach(const VideoProcessingConfig& config, bool dcp) const noexcept;
 
     // Rawr 17U fork: film in video. With an engine set, SDR recordings (not LOG, HLG or PQ, no DCP) run the frame
     // through the Spektrafilm engine instead of the tonemap, and the film frame is blitted into the encoder's image

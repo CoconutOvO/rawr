@@ -39,6 +39,29 @@ bool VideoRecorder::stabilizerWarpPossible() const noexcept {
     return demosaic && !(demosaic->resampled() && !demosaic->liveAtBase()) && (demosaic->sensorScale() == 1u || demosaic->sensorScale() == 2u);
 }
 
+int VideoRecorder::stabilizerReach(const VideoProcessingConfig& config, bool dcp) const noexcept {
+    const auto* demosaic = resources_.demosaic_.get();
+    if (!demosaic) return -1;
+    if (!stabilizerWarpPossible()) return 0;
+    const auto* fast = resources_.fast_.get();
+    // The full processing path moves the crop in even steps only (record(): fastReason).
+    if (!fast || !resources_.fastBake_) return 1;
+    if (!(fast->half() ? demosaic->fastHalfGeometry() : demosaic->fastGeometry())) return 1;
+    if (config.highlightEnabled || config.waveletDenoiseStrength > 0.0f) return 1;
+    if (resources_.processingKey_.fccSteps != 0u || resources_.processingKey_.defringeStrength > 0.0f) return 1;
+    if (dcp) return 1;
+    if (film_ && !fast->filmAvailable()) return 1;
+    if (demosaic->sensorScale() != 1u) return 1;
+    const bool level = rawrcam::geometry::stabilizerEngine().levelHorizon();
+    if (!level && (rawrcam::geometry::stabilizerTuning().warpOff ||
+                   rawrcam::geometry::stabilizerLightSteps().load(std::memory_order_relaxed)))
+        return 1;
+    const bool film = film_ != nullptr;
+    const bool warp = film ? fast->filmWarpAvailable() : fast->warpAvailable();
+    const bool turn = film ? fast->filmTurnAvailable() : fast->turnAvailable();
+    return (warp || turn) ? 2 : 1;
+}
+
 std::optional<VideoFastPath::Warp> VideoRecorder::computeStabilizerWarp(bool fastPathActive, bool filmFused) {
     using namespace rawrcam::geometry;
     auto& engine = stabilizerEngine();
