@@ -77,6 +77,30 @@ internal fun ClassicCaptureLayout(
     val videoTonemapStrip = isVideo && (state.videoLogEnabled || state.videoFps > 30 ||
         DockDcp.current?.selectedFile != null)
     androidx.compose.runtime.SideEffect { MemSlots.profiles = renderProfiles; MemSlots.selectProfile = onSelectRenderProfile }
+    // MEM: Ed's store and applier (his #225), as in CaptureLayout, so every capture screen shares the same five places.
+    run {
+        val memContext = androidx.compose.ui.platform.LocalContext.current
+        val latestMemDispatch by androidx.compose.runtime.rememberUpdatedState(dispatch)
+        val latestMemSelectLook by androidx.compose.runtime.rememberUpdatedState(onSelectRenderProfile)
+        val latestMemQuick by androidx.compose.runtime.rememberUpdatedState(quick)
+        val latestMemOnQuickEvent by androidx.compose.runtime.rememberUpdatedState(onQuickEvent)
+        val memSession = androidx.compose.runtime.remember(memContext) {
+            val store = com.rawr.camera.mem.MemStore(
+                source = { latestMemQuick.memSlots },
+                commit = { latestMemOnQuickEvent(CaptureQuickEvent.SetMemSlots(it)) },
+                storage = com.rawr.camera.mem.PrefsMemStorage(memContext)
+            )
+            com.rawr.camera.ui.drawers.MemSession(store, com.rawr.camera.mem.MemApplier(
+                store,
+                dispatch = { latestMemDispatch(it) },
+                selectLook = { latestMemSelectLook(it) },
+                setRawrAe = { on ->
+                    latestMemOnQuickEvent(CaptureQuickEvent.SetRawrAe(latestMemQuick.rawrAe.copy(enabled = on)))
+                }
+            ))
+        }
+        androidx.compose.runtime.SideEffect { MemSlots.session = memSession; MemSlots.rawrAe = quick.rawrAeEnabled }
+    }
     // Studio and Minimal: the lens's DCP profiles for the DCP key of the Fn row (DockDcp), in place of the shortcut.
     androidx.compose.runtime.SideEffect {
         DockDcp.current = quick.dcps.firstOrNull { it.lensId == state.selectedLensId }
