@@ -2054,6 +2054,6 @@
  "Wider colors; viewers that ignore profiles show it dull": "Ширші кольори; переглядачі, що ігнорують профілі, показують їх тьмяними",
  "Works everywhere": "Працює всюди",
  "Fine Detail Sharpening": "Різкість дрібних деталей",
- "Capture sharpening boosts fine texture by its own noise level instead of deconvolving. JPEG only; uses the Capture Sharpening level.": "Різкість під час зйомки підсилює дрібну текстуру за її власним рівнем шуму замість деконволюції. Лише JPEG; використовує рівень Capture Sharpening.",
+ "Capture sharpening boosts fine texture by its own noise level instead of deconvolving. JPEG only; uses the Capture Sharpening level.": "Різкість зйомки підсилює дрібну текстуру за рівнем власного шуму замість деконволюції. Лише JPEG; використовує рівень різкості зйомки.",
  "Fine detail (experimental)": "Дрібні деталі (експериментально)"
 }

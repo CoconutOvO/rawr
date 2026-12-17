@@ -2423,7 +2423,7 @@
  "Color Space": "কালার স্পেস",
  "Wider colors; viewers that ignore profiles show it dull": "আরও বিস্তৃত রং; যে ভিউয়ার প্রোফাইল উপেক্ষা করে তাতে ম্লান দেখায়",
  "Works everywhere": "সব জায়গায় কাজ করে",
- "Fine Detail Sharpening": "সূক্ষ্ম বিবরণ শার্পনিং",
- "Capture sharpening boosts fine texture by its own noise level instead of deconvolving. JPEG only; uses the Capture Sharpening level.": "ক্যাপচার শার্পনিং ডিকনভলিউশনের বদলে সূক্ষ্ম টেক্সচারকে তার নিজের নয়েজ স্তর অনুযায়ী বাড়ায়। শুধু JPEG; Capture Sharpening-এর স্তর ব্যবহার করে।",
- "Fine detail (experimental)": "সূক্ষ্ম বিবরণ (পরীক্ষামূলক)"
+ "Fine Detail Sharpening": "সূক্ষ্ম ডিটেইল শার্পনিং",
+ "Capture sharpening boosts fine texture by its own noise level instead of deconvolving. JPEG only; uses the Capture Sharpening level.": "ক্যাপচার শার্পনিং ডিকনভলিউশনের বদলে নিজের নয়েজ লেভেল অনুযায়ী সূক্ষ্ম টেক্সচার বাড়ায়। শুধু JPEG; ক্যাপচার শার্পনিংয়ের লেভেল ব্যবহার করে।",
+ "Fine detail (experimental)": "সূক্ষ্ম ডিটেইল (পরীক্ষামূলক)"
 }

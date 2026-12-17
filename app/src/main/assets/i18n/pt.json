@@ -2054,6 +2054,6 @@
  "Wider colors; viewers that ignore profiles show it dull": "Cores mais amplas; visualizadores que ignoram perfis mostram-nas apagadas",
  "Works everywhere": "Funciona em todo o lado",
  "Fine Detail Sharpening": "Nitidez de detalhe fino",
- "Capture sharpening boosts fine texture by its own noise level instead of deconvolving. JPEG only; uses the Capture Sharpening level.": "A nitidez de captura reforça a textura fina conforme o nível de ruído de cada zona, em vez de desconvolução. Só no JPEG; usa o nível de Capture Sharpening.",
+ "Capture sharpening boosts fine texture by its own noise level instead of deconvolving. JPEG only; uses the Capture Sharpening level.": "A nitidez de captura realça a textura fina conforme o seu próprio nível de ruído, em vez de deconvoluir. Só JPEG; usa o nível de nitidez de captura.",
  "Fine detail (experimental)": "Detalhe fino (experimental)"
 }

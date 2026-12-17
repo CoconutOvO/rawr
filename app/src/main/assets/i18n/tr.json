@@ -2424,6 +2424,6 @@
  "Wider colors; viewers that ignore profiles show it dull": "Daha geniş renkler; profilleri yok sayan görüntüleyiciler soluk gösterir",
  "Works everywhere": "Her yerde çalışır",
  "Fine Detail Sharpening": "İnce detay keskinleştirme",
- "Capture sharpening boosts fine texture by its own noise level instead of deconvolving. JPEG only; uses the Capture Sharpening level.": "Çekim keskinleştirmesi, ters evrişim yerine ince dokuyu kendi gürültü düzeyine göre güçlendirir. Yalnızca JPEG; Capture Sharpening düzeyini kullanır.",
+ "Capture sharpening boosts fine texture by its own noise level instead of deconvolving. JPEG only; uses the Capture Sharpening level.": "Çekim keskinleştirme, ince dokuyu dekonvolüsyon yerine kendi gürültü düzeyine göre güçlendirir. Yalnızca JPEG; Çekim keskinleştirme düzeyini kullanır.",
  "Fine detail (experimental)": "İnce detay (deneysel)"
 }
