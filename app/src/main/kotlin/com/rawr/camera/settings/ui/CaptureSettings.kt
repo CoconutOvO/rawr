@@ -397,6 +397,17 @@ internal fun JpegSettings(state: SettingsUiState, dispatch: SettingsDispatch) {
                 onCheckedChange = { dispatch.invoke(SetUltraHdrEnabled(it)) }
             )
         }
+        // Rawr 17U fork: photo frames (frame/PhotoFrame.kt); the row opens the Frames screen.
+        SettingsGroup {
+            val frameContext = androidx.compose.ui.platform.LocalContext.current
+            val frameRevision = com.rawr.camera.frame.FrameStore.revision.intValue
+            val frame = androidx.compose.runtime.remember(frameRevision) { com.rawr.camera.frame.FrameStore.load(frameContext) }
+            SettingsRow(
+                title = "Photo frame",
+                value = if (frame.enabled) frame.style.label else "Off",
+                onClick = { frameContext.startActivity(com.rawr.camera.frame.FrameActivity.openIntent(frameContext)) }
+            )
+        }
     }
 }
 

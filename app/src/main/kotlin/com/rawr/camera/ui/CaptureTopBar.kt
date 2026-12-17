@@ -362,6 +362,18 @@ internal fun CaptureTopBar(
                     MemSlots.toggle()
                 }
             }
+            // Rawr 17U fork: P.FRAME (FRAME and FRAMES already name video and burst frames), the photo frame (frame/PhotoFrame.kt): a tap opens the Frames screen, where a design
+            // is picked on the last photo; a long press switches the frame on and off.
+            if (dockSplit) cell("frames") {
+                val frameRevision = com.rawr.camera.frame.FrameStore.revision.intValue
+                val frame = androidx.compose.runtime.remember(frameRevision) { com.rawr.camera.frame.FrameStore.load(dockContext) }
+                DockToggleCell("P.FRAME", if (frame.enabled) frame.style.label else "OFF", frame.enabled, o, onLongClick = {
+                    com.rawr.camera.frame.FrameStore.save(dockContext, frame.copy(enabled = !frame.enabled))
+                    memHelp?.show(if (frame.enabled) "Photo frame: off" else "Photo frame: on")
+                }) {
+                    dockContext.startActivity(com.rawr.camera.frame.FrameActivity.openIntent(dockContext))
+                }
+            }
             // Rawr 17U fork: the DCP key (DockDcp): the lens's profile; a tap lists the profiles in the tray, a long press
             // opens Settings > Lens, where they are added.
             if (dockSplit) cell("dcp") {

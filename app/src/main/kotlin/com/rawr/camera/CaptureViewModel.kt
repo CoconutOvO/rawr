@@ -482,6 +482,15 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
         galleryMediaStore.rememberPublishedJpeg(uri)
         galleryRefreshGeneration.incrementAndGet()
         mutableLatestGalleryImage.value = uri
+        // Rawr 17U fork: the photo frame (frame/PhotoFrame.kt), drawn in the background on the JPEG just published.
+        com.rawr.camera.frame.PhotoFrames.onPublished(
+            getApplication<Application>(), uri, latestSettings.imageTone.jpegQuality.toInt(),
+            com.rawr.camera.ui.LookSheetState.label.uppercase(),
+            onFramed = { framed ->
+            galleryMediaStore.rememberPublishedJpeg(framed)
+            galleryRefreshGeneration.incrementAndGet()
+            mutableLatestGalleryImage.value = framed
+        })
     }
 
     private fun videoSelectionLocked(): Boolean = recording.state.value.let { it.busy || it.recording }
