@@ -728,6 +728,16 @@ void VideoRecorder::record(VkCommandBuffer command, uint32_t frameSlot, uint32_t
     }
     const int32_t fallbackShiftX = (warp && warp->active) ? (warp->evenShiftX & ~1) : 0;
     const int32_t fallbackShiftY = (warp && warp->active) ? (warp->evenShiftY & ~1) : 0;
+    // Rawr 17U fork: the full path moves the crop from the gyro too, so the lens OIS must stay off here as in the
+    // fast path (NativeStabilizer.applied). It was not marked: OIS came back on at REC (the recording screen showed
+    // STAB OIS, Dec 17, highlight reconstruction on) while the crop still followed the gyro - both correcting the
+    // same shake.
+    if (warp && warp->active) {
+        timespec now{};
+        clock_gettime(CLOCK_MONOTONIC, &now);
+        rawrcam::geometry::stabilizerAppliedNs().store(int64_t(now.tv_sec) * 1'000'000'000 + now.tv_nsec,
+                                                       std::memory_order_relaxed);
+    }
     resources_.demosaic_->record(command, frameSlot, developedFrame, fallbackShiftX, fallbackShiftY);
     if (sceneMeter)
         sceneMeter(command, resources_.demosaic_->outputView(frameSlot), output_.extent_.width, output_.extent_.height);
