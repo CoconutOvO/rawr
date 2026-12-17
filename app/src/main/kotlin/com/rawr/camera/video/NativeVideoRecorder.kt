@@ -384,7 +384,7 @@ class NativeVideoRecorder(private val context: Context, private val preview: Raw
     private fun stabDiagHeader(width: Int, height: Int, fps: Int): String {
         val mode = StabilizerSensor.mode(context)
         val lab = StabilizerSensor.effectiveLab(context) ?: StabilizerSensor.lab(context)
-        val crop = StabilizerSensor.lab(context).cropZoom.takeIf { it > 0f } ?: StabilizerSensor.zoomFactor(mode)
+        val crop = StabilizerSensor.lab(context).cropZoom.takeIf { it > 0f } ?: StabilizerSensor.zoomInUse(context, mode)
         return buildString {
             append("# device=${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}) android=${Build.VERSION.RELEASE} ")
             append("build=${Build.DISPLAY}\n")

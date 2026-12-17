@@ -666,7 +666,7 @@ internal fun StabilizerEffect(isVideo: Boolean, openGate: Boolean = false) {
             levelHorizon,
             // Rawr 17U fork: Open Gate gets its room from a crop (video/VideoStabCrop, 1:1 pixels), so the
             // stabiliser does not zoom there.
-            if (openGate) 1.0f else com.rawr.camera.video.StabilizerSensor.zoomFactor(mode)
+            if (openGate) 1.0f else com.rawr.camera.video.StabilizerSensor.zoomInUse(context, mode)
         )
         com.rawr.camera.video.VideoStabCrop.setMode(if (isVideo && sensor.available) mode else 0)
     }

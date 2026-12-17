@@ -87,7 +87,7 @@ std::optional<VideoFastPath::Warp> VideoRecorder::computeStabilizerWarp(bool fas
         geom.warpShaderAvailable = fastPathActive && resources_.fast_->filmWarpAvailable();
         geom.turnShaderAvailable = fastPathActive && resources_.fast_->filmTurnAvailable();
     }
-    if (stabilizerTuning().warpOff && !geom.levelHorizon) {
+    if ((stabilizerTuning().warpOff || stabilizerLightSteps().load(std::memory_order_relaxed)) && !geom.levelHorizon) {
         geom.warpShaderAvailable = false;
         geom.turnShaderAvailable = false;
     }

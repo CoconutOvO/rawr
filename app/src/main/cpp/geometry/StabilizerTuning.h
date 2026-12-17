@@ -92,6 +92,14 @@ inline std::atomic<int>& stabilizerOisReported() noexcept {
     return reported;
 }
 
+// Rawr 17U fork: Lighter stabilisation (the app's setting): the regular pass's 2-pixel crop steps in place of the
+// warp pass. On the 17U at 4K60 (Dec 17) the warp drew about 1 W more and warmed the phone 1.4 C a minute; the steps
+// do not steady the roll and jump about a pixel between frames. Not with Level horizon (the turn needs the warp).
+inline std::atomic<bool>& stabilizerLightSteps() noexcept {
+    static std::atomic<bool> light{false};
+    return light;
+}
+
 // The app's choice (Settings). Applied at once: the next stabilizerTuning() call re-reads.
 inline void setAppStabilizerTuning(StabilizerTuning tuning) noexcept {
     tuning.lookaheadFrames = clampLookaheadFrames(tuning.lookaheadFrames);

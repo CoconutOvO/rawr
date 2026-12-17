@@ -40,6 +40,12 @@ extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_video_NativeStabilizer_se
     rawrcam::geometry::appImageStab().store(on == JNI_TRUE);
 }
 
+// Rawr 17U fork: Lighter stabilisation (geometry/StabilizerTuning.h), the app's setting.
+extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_video_NativeStabilizer_setLightSteps(JNIEnv*, jobject,
+                                                                                          jboolean on) {
+    rawrcam::geometry::stabilizerLightSteps().store(on == JNI_TRUE);
+}
+
 // Rawr 17U fork: the stabilisation was applied to a recorded frame in the last half second.
 extern "C" JNIEXPORT jboolean JNICALL Java_com_rawr_camera_video_NativeStabilizer_applied(JNIEnv*, jobject) {
     const int64_t last = rawrcam::geometry::stabilizerAppliedNs().load(std::memory_order_relaxed);

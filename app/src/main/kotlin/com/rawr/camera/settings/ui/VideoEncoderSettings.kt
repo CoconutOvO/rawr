@@ -438,6 +438,9 @@ private fun StabilisationGroup() {
     var imageStab by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf(com.rawr.camera.video.StabilizerSensor.imageStab(context))
     }
+    var light by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(com.rawr.camera.video.StabilizerSensor.light(context))
+    }
     SettingsGroup(
         title = "Stabilisation",
         description = "3D gyro stabilisation with sub-pixel perspective warp and rolling-shutter compensation " +
@@ -448,7 +451,7 @@ private fun StabilisationGroup() {
     ) {
         SettingsRow(
             "Stabilisation", value = listOf("Off", "Standard", "Strong")[mode],
-            supportingText = "Strong also zooms in 1.1x at 30 fps and below in 4K and 1080p, for more room to steady the frame. In Open Gate it crops more instead (no zoom)."
+            supportingText = "Standard zooms in 1.20x and Strong 1.25x in 4K and 1080p, for room to steady the frame. In Open Gate they crop instead (no zoom)."
         )
         CompactChoiceRow(listOf(0, 1, 2), mode, { listOf("Off", "Standard", "Strong")[it] }) {
             mode = it
@@ -470,10 +473,24 @@ private fun StabilisationGroup() {
         }
         SettingDivider()
         SettingsSwitchRow(
+            title = "Lighter stabilisation",
+            checked = light,
+            enabled = mode > 0 && !imageStab && !levelHorizon,
+            supportingText = "Moves the frame in 2-pixel steps instead of resampling it: no zoom, about 1 W less at " +
+                "4K60 on the 17 Ultra and a cooler phone in long takes. It does not steady the roll and leaves a " +
+                "fine jitter of about a pixel between frames. Not used with Level horizon or with Optical + image " +
+                "stabilisation.",
+            testTag = SettingsTestTags.row("VideoEncoder", "light_stab")
+        ) {
+            light = it
+            com.rawr.camera.video.StabilizerSensor.setLight(context, it)
+        }
+        SettingDivider()
+        SettingsSwitchRow(
             title = "Level horizon",
             checked = levelHorizon,
             enabled = mode > 0,
-            supportingText = "Keeps the horizon level from the gravity sensor, in landscape. Zooms in 1.1x to 1.25x " +
+            supportingText = "Keeps the horizon level from the gravity sensor, however the phone is held. Zooms in 1.1x to 1.25x " +
                 "(depending on the sensor mode) so the frame can turn about 9 degrees; past that it only turns " +
                 "part of the way. Levelling comes before " +
                 "shake: a big tilt leaves less room for the shake. Turning the frame costs about twice the GPU " +

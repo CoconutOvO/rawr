@@ -154,7 +154,37 @@ internal class StabilizerSensor(context: Context) : SensorEventListener {
             val on = imageStab(context) && mode(context) > 0
             runCatching { NativeStabilizer.setImageStab(on) }
             StabilizerState.setImageStab(on)
+            pushLight(context)
         }
+
+        private const val KEY_LIGHT = "video_stab_light"
+
+        /**
+         * Rawr 17U fork: Lighter stabilisation. The frame moves in the regular pass's 2-pixel steps instead of being
+         * resampled by the warp pass: no zoom, less GPU work. On the 17U at 4K60 (Dec 17, seated simulated walk) the
+         * steps left 43% of the sideways motion against the warp's 32%, did not steady the roll and jumped 1.1-1.2 px
+         * between frames (0.1 px with the warp), at about half the GPU work (busy x clock 267 against 449-540). Off
+         * by default: Paulo found the warp's picture much better.
+         */
+        fun light(context: Context): Boolean =
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_LIGHT, false)
+
+        fun setLight(context: Context, on: Boolean) {
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(KEY_LIGHT, on).apply()
+            pushLight(context)
+        }
+
+        /** In use only with gyro stabilisation alone: Level horizon turns the frame and the image path warps it. */
+        fun lightInUse(context: Context): Boolean =
+            light(context) && mode(context) > 0 && !imageStab(context) && !levelHorizon(context)
+
+        fun pushLight(context: Context) {
+            runCatching { NativeStabilizer.setLightSteps(lightInUse(context)) }
+        }
+
+        /** The crop zoom the stabiliser runs with: none while the lighter steps are in use (they do not resample). */
+        fun zoomInUse(context: Context, mode: Int): Float = if (lightInUse(context)) 1.0f else zoomFactor(mode)
 
         fun levelHorizon(context: Context): Boolean =
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_HORIZON, false)
@@ -162,6 +192,7 @@ internal class StabilizerSensor(context: Context) : SensorEventListener {
         fun setLevelHorizon(context: Context, on: Boolean) {
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putBoolean(KEY_HORIZON, on).apply()
+            pushLight(context)
         }
 
         // Stabilisation lab (Settings > Video encoder): experimental parts, A/B testable without a reinstall.

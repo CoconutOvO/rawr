@@ -12,6 +12,8 @@ internal object NativeStabilizer {
     external fun setEnabled(enabled: Boolean)
     /** Rawr 17U fork: Optical + image stabilisation (cpp geometry/ImagePath.h); debug.rawr.img_stab overrides. */
     external fun setImageStab(on: Boolean)
+    /** Rawr 17U fork: Lighter stabilisation - 2-pixel crop steps in place of the warp pass (cpp StabilizerTuning.h). */
+    external fun setLightSteps(on: Boolean)
     external fun configure(smoothingSeconds: Float, levelHorizon: Boolean, zoom: Float)
     external fun pushGyro(timeNs: Long, gx: Float, gy: Float, gz: Float)
     external fun pushGravity(timeNs: Long, gx: Float, gy: Float, gz: Float)
