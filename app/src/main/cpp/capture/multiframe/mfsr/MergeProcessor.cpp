@@ -131,7 +131,8 @@ rawr::raw_gpu_pipeline::BurstRunResult MergeProcessor::run(
         burst.snapshot != nullptr);
 
     if (longFrames) {
-        LOGI("MULTIFRAME_HOT_PIXELS concealed=%u frames=%zu exposureNs=%lld", coordinator.lastHotPixels(),
+        LOGI("MULTIFRAME_HOT_PIXELS concealed=%u meanListed=%u meanMs=%.1f frames=%zu exposureNs=%lld",
+             coordinator.lastHotPixels(), coordinator.lastHotMeanFound(), coordinator.lastHotMeanMs(),
              burst.frames.size(), static_cast<long long>(burst.referenceMetadata.exposureTimeNs));
         // Rawr 17U fork (Dec 10): kept for single frames, which can't tell a defect from a star (HotPixelMemory).
         const auto& found = coordinator.lastHotSites();
