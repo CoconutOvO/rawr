@@ -42,7 +42,7 @@ enum class SettingsSection(val title: String) {
     ZeroCopy("Zero Copy"),
     Multiframe("Multiframe"),
     PhotographyKit("Photography Kit"),
-    Backup("Backup & restore"),
+    Backup("Backup"),
     FilmSim("Film Simulation"),
     Debug("Debug"),
     About("About"),

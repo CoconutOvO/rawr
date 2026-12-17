@@ -44,6 +44,7 @@ class SettingsModelTest {
                     "Monitoring",
                     "Layout",
                     "Storage",
+                    "Backup",
                     "Debug",
                     "About"
                 )
