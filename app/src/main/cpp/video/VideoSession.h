@@ -155,19 +155,16 @@ class VideoSession final {
     bool yuvOutput() const noexcept { return output_.yuv(); }
     bool stabilizerWarpPossible() const noexcept { return recorder_.stabilizerWarpPossible(); }
     // Rawr 17U fork: for the take being prepared - the settings as asked for (the active ones follow only when a
-    // recording starts) and the resources the prewarm installed. The prewarm thread installs under the transition
-    // lock: when it is busy the last answer stands.
+    // recording starts) and the resources the prewarm installed. Called on the frame path, which holds the session's
+    // lock (SessionEngine's ingress loop), the one the prewarm installs under: no lock is taken here (a try_lock
+    // from the thread that holds it never succeeds - the Dec 17 16:14 build answered "not known" every time).
     int stabilizerReach(bool dcp) noexcept {
-        std::unique_lock<std::mutex> lock(transitionMutex_, std::try_to_lock);
-        if (lock.owns_lock()) {
-            const int reach = recorder_.stabilizerReach(ready() ? activeConfig_ : desiredConfig_, dcp);
-            if (reach != lastReach_) {
-                lastReach_ = reach;
-                __android_log_print(ANDROID_LOG_INFO, "RawrStab", "STAB_REACH %d (2 warp, 1 steps, 0 none, -1 not known)",
-                                    reach);
-            }
+        const int reach = recorder_.stabilizerReach(ready() ? activeConfig_ : desiredConfig_, dcp);
+        if (reach != lastReach_) {
+            lastReach_ = reach;
+            __android_log_print(ANDROID_LOG_INFO, "RawrStab", "STAB_REACH %d (2 warp, 1 steps, 0 none, -1 not known)", reach);
         }
-        return lastReach_;
+        return reach;
     }
     bool stampsPresentTime() const noexcept { return output_.stampsPresentTime(); }
     int64_t startedAtNs() const noexcept { return output_.startedAtNs(); }
@@ -204,7 +201,7 @@ class VideoSession final {
     VideoRecorder recorder_{resources_, output_};
     std::optional<tonemap::TonemapParams> recordingTone_;
     VideoProcessingConfig desiredConfig_{}, activeConfig_{};
-    int lastReach_ = -1;  // stabilizerReach's last answer
+    int lastReach_ = -2;  // stabilizerReach's last answer (-2: none yet, so the first one is logged)
     std::string startTimingJson_ = "{}";
     std::mutex prewarmMutex_;
     std::condition_variable prewarmCv_;
