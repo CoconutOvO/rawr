@@ -226,8 +226,12 @@ internal fun CaptureTopBar(
                     onPauseOrDispose { }
                 }
                 val stab = if (DockLayout.stabMode >= 0) DockLayout.stabMode else saved
+                // RAW video records the sensor's frames as they are (StabilizerEffect keeps the stabiliser off): the
+                // key says so, unlit, as FILM names what leaves it out (Paulo, Dec 17: it read STD, lit, in RAW).
+                val stabRaw = stab > 0 &&
+                    com.rawr.camera.video.VideoCodecSettings.codec == com.rawr.camera.video.VideoCodecSettings.Codec.Raw
                 DockToggleCell(
-                    "STAB", listOf("OFF", "STD", "STRONG")[stab], stab > 0, o,
+                    "STAB", if (stabRaw) "RAW" else listOf("OFF", "STD", "STRONG")[stab], stab > 0 && !stabRaw, o,
                     onLongClick = {
                         dockContext.startActivity(com.rawr.camera.settings.SettingsActivity.openIntent(
                             dockContext, com.rawr.camera.settings.model.SettingsSection.VideoEncoder))
