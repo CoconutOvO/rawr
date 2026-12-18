@@ -21,7 +21,8 @@ internal data class CaptureSaveLocation(
     val volumeName: String = MediaStore.VOLUME_EXTERNAL_PRIMARY,
     /**
      * Rawr 17U fork: kept out of the galleries (NIGHT STAR TRAILS' frames): written as plain files in Documents, not
-     * as images, with a .nomedia beside them, as the CinemaDNG conversion does.
+     * as image rows (vstar3: neither Google Photos nor Xiaomi's gallery listed them). No .nomedia: MediaStore names
+     * one inserted that way "_.nomedia", which hides nothing.
      */
     val hidden: Boolean = false
 ) {

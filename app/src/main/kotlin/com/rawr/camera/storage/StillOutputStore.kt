@@ -99,7 +99,6 @@ class StillOutputStore(
     ): PreparedCapture? {
         val base = captureBaseName(wallClockMillis) + CaptureFileNames.takeStillSuffix()  // Rawr 17U fork: PANO / BRACKET tags
         val destination = CaptureFileNames.stillFolder?.let { CaptureSaveLocation(it, hidden = true) }
-            ?.also { hideFolder(it.relativePath) }
             ?: CaptureSaveLocation.fromId(saveLocationId)
         require(dngEnabled || jpegEnabled)
         val multiframe = multiframeFrames >= 2
@@ -408,26 +407,6 @@ class StillOutputStore(
     private fun captureBaseName(wallClockMillis: Long): String {
         val uniqueMillis = lastNameTimestamp.updateAndGet { previous -> maxOf(wallClockMillis, previous + 1) }
         return CaptureFileNames.baseName(uniqueMillis)
-    }
-
-    /** Folders already given their .nomedia this launch (STAR TRAILS frames). */
-    private val hiddenFolders = java.util.Collections.synchronizedSet(mutableSetOf<String>())
-
-    /**
-     * Rawr 17U fork: a .nomedia in a hidden still folder, once (vstar2, Dec 18: in DCIM, every STAR TRAILS frame showed
-     * in Google Photos' timeline). As RawVideoConversion's CinemaDNG folders.
-     */
-    private fun hideFolder(relativePath: String) {
-        if (!hiddenFolders.add(relativePath)) return
-        runCatching {
-            val values = ContentValues().apply {
-                put(MediaStore.Files.FileColumns.DISPLAY_NAME, ".nomedia")
-                put(MediaStore.Files.FileColumns.MIME_TYPE, "application/octet-stream")
-                put(MediaStore.Files.FileColumns.RELATIVE_PATH, relativePath.trimEnd('/') + "/")
-            }
-            context.contentResolver.insert(MediaStore.Files.getContentUri("external"), values)
-                ?.let { u -> context.contentResolver.openOutputStream(u)?.close() }
-        }
     }
 
     private fun prepareFile(displayName: String, mimeType: String, destination: CaptureSaveLocation): PreparedFile? {
