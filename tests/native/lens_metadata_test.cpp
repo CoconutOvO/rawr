@@ -71,10 +71,11 @@ int main() {
         for (int mm : {75, 85, 90, 100}) assert(at(mm).focalLength35mm == mm);
         assert(at(85).model == "Xiaomi 17 Ultra back camera 23mm f/2.68");
         assert(at(75).model == "Xiaomi 17 Ultra back camera 19.9mm f/2.39");
-        // Every whole millimetre between reads back as itself, the aperture steps at each stop.
+        // Every whole millimetre between reads back as itself; the aperture follows the zoom between the stops.
         for (int mm = 75; mm <= 100; ++mm) assert(at(mm).focalLength35mm == mm);
-        assert(teleZoomExif(84.9).fNumber == 2.39f && teleZoomExif(89.9).fNumber == 2.68f);
-        assert(teleZoomExif(99.9).fNumber == 2.78f && teleZoomExif(78).fNumber == 2.39f);
+        assert(teleZoomExif(80).focalMm == 21.47f && teleZoomExif(80).fNumber == 2.54f);
+        assert(teleZoomExif(95).focalMm == 25.45f && teleZoomExif(95).fNumber == 2.88f);
+        assert(teleZoomExif(89.9995).fNumber == 2.78f && teleZoomExif(77.5).fNumber == 2.47f);
         assert(teleZoomExif(60).focalMm == 19.9f && teleZoomExif(140).fNumber == 2.96f);  // clamped to the optics' range
         // The crop doubles the equivalent only, and the lens string keeps the real glass.
         assert(at(75, "Tele ISZ").focalLength35mm == 150);

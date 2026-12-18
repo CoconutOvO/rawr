@@ -87,16 +87,18 @@ inline bool lensIsInSensorZoom(std::string_view lensId) noexcept {
     return false;
 }
 
-// Xiaomi 17 Ultra tele: continuous optical zoom 75-100 mm. The stock camera writes these EXIF values at four stops
-// (read from its own shots, Dec 17 2026); in between, the focal length follows the zoom linearly and the aperture
-// holds the last stop's value until the next one (it changes in steps, not continuously).
+// Xiaomi 17 Ultra tele: continuous optical zoom 75-100 mm. The stock camera writes these EXIF values (75/85/90/100 mm
+// read by Steve from its shots, Dec 17 2026; 80 and 95 mm by Paulo, Dec 18). Its aperture moves smoothly with the zoom
+// (f/2.54 at 80 mm, f/2.88 at 95 mm, between their neighbours), so in between both the focal length and the aperture
+// follow the zoom linearly from the nearest stops, written with two decimals as the stock camera does.
 struct TeleZoomStop {
     float equivalentMm;
     float focalMm;
     float fNumber;
 };
-inline constexpr std::array<TeleZoomStop, 4> kXiaomiTeleStops{{
-    {75.0f, 19.9f, 2.39f}, {85.0f, 23.0f, 2.68f}, {90.0f, 24.0f, 2.78f}, {100.0f, 26.5f, 2.96f}}};
+inline constexpr std::array<TeleZoomStop, 6> kXiaomiTeleStops{{
+    {75.0f, 19.9f, 2.39f}, {80.0f, 21.47f, 2.54f}, {85.0f, 23.0f, 2.68f}, {90.0f, 24.0f, 2.78f},
+    {95.0f, 25.45f, 2.88f}, {100.0f, 26.5f, 2.96f}}};
 
 struct TeleZoomExif {
     float focalMm;
@@ -109,12 +111,14 @@ inline TeleZoomExif teleZoomExif(double equivalentMm) noexcept {
     std::size_t i = 0;
     while (i + 1 < stops.size() && mm >= double(stops[i + 1].equivalentMm)) ++i;
     double focal = stops[i].focalMm;
+    double fNumber = stops[i].fNumber;
     if (i + 1 < stops.size()) {
         const double t = (mm - stops[i].equivalentMm) / double(stops[i + 1].equivalentMm - stops[i].equivalentMm);
         focal += t * double(stops[i + 1].focalMm - stops[i].focalMm);
+        fNumber += t * double(stops[i + 1].fNumber - stops[i].fNumber);
     }
-    // One decimal, as the stock camera writes it.
-    return {float(std::round(focal * 10.0) / 10.0), stops[i].fNumber};
+    // Two decimals, as the stock camera writes them (a position read as 89.999 mm still names f/2.78).
+    return {float(std::round(focal * 100.0) / 100.0), float(std::round(fNumber * 100.0) / 100.0)};
 }
 
 // The zoom position a stamped focal length belongs to (the inverse of teleZoomExif), or nullopt outside the range.
