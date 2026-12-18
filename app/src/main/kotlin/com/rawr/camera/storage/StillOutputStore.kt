@@ -98,7 +98,8 @@ class StillOutputStore(
         recipe: String = ""
     ): PreparedCapture? {
         val base = captureBaseName(wallClockMillis) + CaptureFileNames.takeStillSuffix()  // Rawr 17U fork: PANO / BRACKET tags
-        val destination = CaptureSaveLocation.fromId(saveLocationId)
+        val destination = CaptureFileNames.stillFolder?.let { CaptureSaveLocation(it) }
+            ?: CaptureSaveLocation.fromId(saveLocationId)
         require(dngEnabled || jpegEnabled)
         val multiframe = multiframeFrames >= 2
         val conditional = !dngEnabled && jpegEnabled && filmFallback

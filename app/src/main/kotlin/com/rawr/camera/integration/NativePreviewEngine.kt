@@ -39,6 +39,14 @@ class NativePreviewEngine {
     external fun setDigitalZoom(zoom: Float)
     /** Bracket preview (from apos-fandango's rawr-xiaomi14u): the held frame's EV from the meter; NaN = off. */
     external fun setBracketPreviewEv(ev: Float)
+    // NIGHT STAR TRAILS (from apos-fandango's Rawr X14U): the running combine beside a run of long stills.
+    external fun trailsArm(frameExposureNs: Long, previewWidth: Int)
+    external fun trailsDisarm()
+    /** [frames, refused, hot pixels, last add ms]. */
+    external fun trailsStatus(): IntArray
+    /** [width, height, frames, version, ARGB...] when newer than [sinceVersion], else null. */
+    external fun trailsPreview(sinceVersion: Int): IntArray?
+    external fun trailsRequestResult(): Boolean
     /** Rawr 17U fork: HEVC / APV recordings follow the digital zoom live (the grip's zoom while recording). */
     external fun setVideoLiveZoom(on: Boolean)
     /** JPEG output primaries for the next shutters: false = sRGB, true = Display P3. Thread-safe. */

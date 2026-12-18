@@ -13,6 +13,12 @@ import kotlin.math.roundToInt
 /** Dec 4 (user): tripod only; handheld night stays in Photo / Pro with merge (more frames, DCG). */
 enum class NightPlan(val label: String, val family: NightFamily = NightFamily.Sky) {
     Auto("AUTO"), LowLight("LOW LIGHT"), Astro("ASTRO"),
+    /**
+     * STAR TRAILS (from apos-fandango's Rawr X14U, Dec 17-18): long frames one after another for the TIME or until
+     * stopped, each added to a running combine as it comes in (stars draw their arcs, sky and ground averaged, frames put
+     * back by the ground); the build-up shows on the viewfinder. Tripod.
+     */
+    StarTrails("STAR TRAILS"),
     // Rawr 17U fork: LONG mode, from apos-fandango's rawr-xiaomi14u (Motion / Long exp., Dec 10-12).
     /** Frames averaged (water, clouds, people smoothed; one long exposure). Handheld in daylight, a tripod in the dark. */
     Smooth("SMOOTH", NightFamily.Motion),
@@ -95,15 +101,27 @@ object NightPlanner {
     /** Frames up to this are the viewfinder's own (ViewfinderExposure.h kViewfinderShutterMaxNs). */
     const val VIEWFINDER_MAX_S = 0.2
 
+    // ---- STAR TRAILS, from apos-fandango's Rawr X14U (Dec 17) ----
+    /** TIME: 10 / 20 / 30 min / 1 h, or 0 = until stopped (the shutter, or the phone at 45 °C). */
+    val STAR_TRAILS_TIMES = listOf(600, 1200, 1800, 3600, 0)
+    const val STAR_TRAILS_DEFAULT_S = 1200
+    /** Frames of 10 s (stars move ~2 px a frame on the 1x: round dots in a continuous line). */
+    const val STAR_TRAILS_FRAME_S = 10.0
+    /** ISO 800 at most (his moonlit test: the sky at 1.5% of clip); a brighter sky gets less, down to 100. */
+    const val STAR_TRAILS_ISO = 800
+    const val STAR_TRAILS_ISO_MIN = 100
+
     /** The TIME / LENGTH choices for a plan (seconds; Night's 0 = Auto). */
     fun times(plan: NightPlan): List<Int> = when (plan) {
         NightPlan.Smooth -> SMOOTH_LENGTHS
         NightPlan.Trails -> TRAILS_LENGTHS
+        NightPlan.StarTrails -> STAR_TRAILS_TIMES
         else -> TIMES
     }
     fun defaultTime(plan: NightPlan): Int = when (plan) {
         NightPlan.Smooth -> SMOOTH_DEFAULT_S
         NightPlan.Trails -> TRAILS_DEFAULT_S
+        NightPlan.StarTrails -> STAR_TRAILS_DEFAULT_S
         else -> 0
     }
 
@@ -169,6 +187,18 @@ object NightPlanner {
             else -> asked
         }
         return when (plan) {
+            // STAR TRAILS (from apos-fandango's Rawr X14U): 10 s frames (or the longest the lens takes) at ISO 800, as
+            // his; a brighter sky (moon, twilight, city glow) gets less, down to ISO 100 (his probe does this from a
+            // test frame; here the meter does, the frame up to 2 stops over it, as stars need more than the sky's
+            // average). Frames = 0: until stopped. Too bright when ISO 100 would still be more than 2 stops over.
+            NightPlan.StarTrails -> {
+                val shutter = SHUTTERS.last { it <= minOf(STAR_TRAILS_FRAME_S, longest) + 1e-9 }
+                val want = exposure / shutter
+                val iso = nearestIso(want * 4.0, STAR_TRAILS_ISO_MIN,
+                    if (shutter < STAR_TRAILS_FRAME_S - 1e-9) 3200 else STAR_TRAILS_ISO)
+                val frames = if (timeS > 0) (timeS / shutter).roundToInt().coerceAtLeast(1) else 0
+                NightShot(plan, shutter, iso, frames, tooBright = want < STAR_TRAILS_ISO_MIN / 4.0)
+            }
             NightPlan.Astro -> {
                 val shutter = SHUTTERS.last { it <= minOf(ASTRO_NPF_S, longest) }
                 val iso = nearestIso(exposure / shutter, 800, if (shutter < ASTRO_NPF_S - 3.0) 6400 else 3200)
@@ -228,7 +258,8 @@ object NightPlanner {
     }
 
     /** "16 × 15\"" as on the plan plate. */
-    fun shotLabel(shot: NightShot): String = "${shot.frames} × ${shutterLabel(shot.frameShutterS)}"
+    fun shotLabel(shot: NightShot): String =
+        "${if (shot.frames <= 0) "∞" else shot.frames} × ${shutterLabel(shot.frameShutterS)}"
 
     /** "4:00" */
     fun durationLabel(s: Double): String {

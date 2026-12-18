@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -76,7 +77,8 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
 
     NightSteadyEffect(night)
     val long = plan.family == com.rawr.camera.night.NightFamily.Motion
-    NightAstroEffect(night && plan == NightPlan.Astro, state, dispatch)
+    NightAstroEffect(night && (plan == NightPlan.Astro || plan == NightPlan.StarTrails), state, dispatch)
+    val trails by NightRun.trails.collectAsState()
     NightDimEffect(night && run != null && !long)  // LONG keeps the screen's brightness (as apos-fandango's)
     if (!night) return
 
@@ -88,8 +90,15 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
 
     var nowMs by remember { mutableLongStateOf(android.os.SystemClock.uptimeMillis()) }
     if (run != null) LaunchedEffect(run?.startedAtMs) {
+        var tick = 0
         while (true) {
             nowMs = android.os.SystemClock.uptimeMillis()
+            // STAR TRAILS stops by itself when the phone gets hot: the battery's temperature, every 5 s.
+            if (tick++ % 10 == 0) runCatching {
+                context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+                    ?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+                    ?.takeIf { it != Int.MIN_VALUE }?.let { NightRun.phoneTempC = it / 10f }
+            }
             delay(500)
         }
     }
@@ -113,7 +122,7 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
         if (r == null) {
             // LONG (from apos-fandango's rawr-xiaomi14u): EFFECT (Smooth / Light trails) and LENGTH; the shot chip says
             // when Light trails can't run (too bright), and the last chip HANDHELD for daylight's short Smooth frames.
-            NightChip(plan.label.replace("LOW LIGHT", "LOW LT"), if (long) "EFFECT" else "PLAN",
+            NightChip(plan.label.replace("LOW LIGHT", "LOW LT").replace("STAR TRAILS", "TRAILS"), if (long) "EFFECT" else "PLAN",
                 long || plan != NightPlan.Auto, o, "night_plan") {
                 NightSettings.cyclePlan()
             }
@@ -124,7 +133,7 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
                 valueColor = Color(0xFFFFB347))
             else NightChip(
                 shot?.let { NightPlanner.shotLabel(it) } ?: "—",
-                shot?.let { "ISO ${it.iso} · ${NightPlanner.durationLabel(it.totalS)}" } ?: "METERING",
+                shot?.let { "ISO ${it.iso} · ${if (it.frames <= 0) "∞" else NightPlanner.durationLabel(it.totalS)}" } ?: "METERING",
                 false, o, "night_shot", width = 92.dp
             )
             if (shot?.handheld == true) NightChip("HANDHELD", "HOLD STILL", false, o, "night_steady", width = 78.dp,
@@ -135,6 +144,21 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
                 false, o, "night_steady",
                 valueColor = if (motion.steady) Color(0xFF7BD88F) else Color(0xFFFFB347)
             )
+        } else if (r.shot.plan == NightPlan.StarTrails) {
+            // STAR TRAILS: the frames in, the time since the press, the shot; SAVING once it ends.
+            val t = trails
+            val elapsedS = ((nowMs - r.startedAtMs) / 1000.0).coerceAtLeast(0.0)
+            NightChip(
+                when {
+                    t?.finishing == true -> "SAVING"
+                    r.stopping -> "STOP"
+                    r.shot.frames > 0 -> "${t?.frames ?: 0}/${r.shot.frames}"
+                    else -> "${t?.frames ?: 0}"
+                },
+                "FRAME", true, o, "night_frame"
+            )
+            NightChip(NightPlanner.durationLabel(elapsedS), "ELAPSED", false, o, "night_elapsed")
+            NightChip(NightPlanner.shotLabel(r.shot), "ISO ${r.shot.iso}", false, o, "night_shot", width = 92.dp)
         } else {
             val s = r.shot
             val elapsedS = ((nowMs - r.startedAtMs) / 1000.0).coerceAtLeast(0.0)
@@ -446,15 +470,16 @@ private fun NightDimEffect(dim: Boolean) {
 /** What a long press on a NIGHT / LONG / DRIVE chip says (English keys, translated in the i18n files). */
 private fun chipHelp(tag: String, label: String): String? = when (tag) {
     "night_plan" -> if (label == "EFFECT")
-        "Effect: SMOOTH averages the frames, so moving water, clouds and crowds blur; TRAILS keeps the brightest of each frame, for light and star trails (needs the dark). Tap to change."
-        else "Plan: how NIGHT takes the shot. AUTO picks from the light and how steady the phone is; the others fix it (ASTRO for stars, on a tripod). Tap to change."
+        "Effect: SMOOTH averages the frames, so moving water, clouds and crowds blur; TRAILS keeps the brightest of each frame, for light trails such as cars (needs the dark). For stars, NIGHT's STAR TRAILS. Tap to change."
+        else "Plan: how NIGHT takes the shot. AUTO picks from the light and how steady the phone is; the others fix it (ASTRO for stars, STAR TRAILS for their arcs over a long run, both on a tripod). Tap to change."
     "night_time" -> if (label == "LENGTH")
         "Length: how long the exposure lasts; longer gives more blur on what moves. Tap to change."
-        else "Time: how long NIGHT gathers light. AUTO picks it from the light; longer is cleaner but needs a steadier phone. Tap to change."
+        else "Time: how long NIGHT gathers light. AUTO picks it from the light; longer is cleaner but needs a steadier phone; ∞ runs until you tap the shutter. Tap to change."
     "night_shot" -> "Shot: the frames and shutter the shot will take, with its ISO and total time. It follows the light."
     "night_steady" -> "Steady: whether the phone is still enough. TRIPOD NEEDED: rest it on something. HANDHELD: short frames, aligned on the phone."
     "night_frame", "burst_frame", "bracket_frame" -> "Frame: how far the shot is. Tap the shutter to stop early; the frames already taken are kept."
     "night_left" -> "Left: the time until the shot is done."
+    "night_elapsed" -> "Elapsed: the time since the run started. The trails so far show on the picture; tap the shutter to stop and save them."
     "bracket_frames" -> "Frames: how many photos the set takes. Tap to change."
     "bracket_step" -> "Step: the exposure between one photo and the next. Tap to change."
     "bracket_centre" -> "Centre: moves the whole set darker (−) or brighter (+) from the meter, without touching EV. Tap to change."
@@ -529,4 +554,26 @@ private fun chipReset(tag: String): (() -> Unit)? = when (tag) {
     "bracket_frames", "bracket_step", "bracket_centre", "bracket_hdr", "burst_frames", "burst_fps", "burst_every", "interval_frames" ->
         { { com.rawr.camera.burst.BurstDrive.resetChip(tag) } }
     else -> null
+}
+
+/**
+ * NIGHT STAR TRAILS (from apos-fandango's Rawr X14U, his live build-up): the trails so far over the picture, after each
+ * frame, until the run ends. The combine's image is the sensor's way up; it is turned to stand as the viewfinder does.
+ */
+@Composable
+internal fun NightTrailsLayer(modifier: Modifier = Modifier) {
+    val trails by NightRun.trails.collectAsState()
+    val t = trails ?: return
+    val argb = t.argb ?: return
+    if (t.width <= 0 || t.height <= 0 || argb.size < t.width * t.height) return
+    val image = remember(t.version, t.width, t.height) {
+        runCatching {
+            var bmp = android.graphics.Bitmap.createBitmap(argb, t.width, t.height, android.graphics.Bitmap.Config.ARGB_8888)
+            if (bmp.width > bmp.height) bmp = android.graphics.Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height,
+                android.graphics.Matrix().apply { postRotate(90f) }, true)
+            bmp.asImageBitmap()
+        }.getOrNull()
+    } ?: return
+    androidx.compose.foundation.Image(image, contentDescription = null, modifier = modifier,
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit)
 }

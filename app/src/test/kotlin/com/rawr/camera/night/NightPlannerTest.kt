@@ -97,4 +97,29 @@ class NightPlannerTest {
         assertEquals(1.0, shot.frameShutterS, 0.0)
         assertEquals(NightPlanner.MAX_FRAMES, shot.frames)
     }
+
+    @Test
+    fun starTrailsTakesTenSecondFramesForItsTime() {
+        // A dark sky (the meter at 1/4 s, ISO 6400): 10 s frames at ISO 800, 20 min = 120 frames.
+        val shot = NightPlanner.plan(NightPlan.StarTrails, 1200, 1.67, 0.25, 6400)
+        assertEquals(NightPlan.StarTrails, shot.plan)
+        assertEquals(10.0, shot.frameShutterS, 1e-9)
+        assertEquals(800, shot.iso)
+        assertEquals(120, shot.frames)
+        assertEquals(false, shot.tooBright)
+        // Until stopped: no frame count.
+        assertEquals(0, NightPlanner.plan(NightPlan.StarTrails, 0, 1.67, 0.25, 6400).frames)
+        assertEquals("∞ × 10\"", NightPlanner.shotLabel(NightPlanner.plan(NightPlan.StarTrails, 0, 1.67, 0.25, 6400)))
+    }
+
+    @Test
+    fun starTrailsKeepsWithinTheLensAndRefusesDaylight() {
+        // A lens that takes 1 s at most: 1 s frames, the ISO making up the rest (up to 3200).
+        val short = NightPlanner.plan(NightPlan.StarTrails, 600, 1.67, 0.25, 6400, maxShutterS = 1.0)
+        assertEquals(1.0, short.frameShutterS, 1e-9)
+        assertEquals(3200, short.iso)
+        assertEquals(600, short.frames)
+        // Daylight (1/1000 s at ISO 50): too bright for a 10 s frame.
+        assertEquals(true, NightPlanner.plan(NightPlan.StarTrails, 600, 1.67, 0.001, 50).tooBright)
+    }
 }

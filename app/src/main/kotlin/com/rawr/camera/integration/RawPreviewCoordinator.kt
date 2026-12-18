@@ -787,6 +787,12 @@ class RawPreviewCoordinator(application: Application) : AutoCloseable {
 
     fun setExposureMode(mode: Int) = postNative { native.setExposureMode(nativeHandle, mode) }
     fun setBracketPreviewEv(ev: Float) = native.setBracketPreviewEv(ev)
+    // NIGHT STAR TRAILS (from apos-fandango's Rawr X14U): the native running combine beside the run's stills.
+    fun trailsArm(frameExposureNs: Long, previewWidth: Int) = native.trailsArm(frameExposureNs, previewWidth)
+    fun trailsDisarm() = native.trailsDisarm()
+    fun trailsStatus(): IntArray = native.trailsStatus()
+    fun trailsPreview(sinceVersion: Int): IntArray? = native.trailsPreview(sinceVersion)
+    fun trailsRequestResult(): Boolean = native.trailsRequestResult()
 
     /** Flash (from apos-fandango's rawr-xiaomi14u) (Dec 5): 0 off, 1 auto, 2 on, 3 torch. */
     fun setFlashMode(mode: Int) = postNative { native.setFlashMode(nativeHandle, mode) }
