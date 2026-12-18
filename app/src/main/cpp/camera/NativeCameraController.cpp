@@ -296,11 +296,19 @@ struct NativeCameraController::Impl final : CameraEventSink {
         return deviceModel == "SM-S918B";
     }
 
+    // Rawr 17U fork (Dec 18): how long a lens switch takes and where, logged once the new lens's first frame is in
+    // (LENS_SWITCH_TIMING), to decide how to make switching faster, also while recording.
+    int64_t lensSwitchStartMs = -1, lensSwitchClosedMs = -1, lensSwitchOpenedMs = -1;
+    std::string lensSwitchFrom;
+
     void setLens(const std::string& value) {
         std::unique_lock<std::mutex> lock(mutex);
         if (lensId == value) return;
         startLadder.resetGivenUp();
         clearSelectRetryLocked();
+        lensSwitchStartMs = monotonicMs();
+        lensSwitchClosedMs = lensSwitchOpenedMs = -1;
+        lensSwitchFrom = lensId;
 
         const bool restart = active;
         if (!restart) {
@@ -327,11 +335,13 @@ struct NativeCameraController::Impl final : CameraEventSink {
         // Session is now closed or force-retired. It is safe to release the remaining
         // old-camera resources and create an independent vendor-session context.
         teardownCameraResourcesLocked(lock);
+        lensSwitchClosedMs = monotonicMs();
         lensId = value;
         active = true;
         diag("CAMERA_LENS_SWITCH_RESTART lensId=" + lensId +
              " generation=" + std::to_string(deviceSession.generation()));
         startLocked(lock);
+        lensSwitchOpenedMs = monotonicMs();
     }
 
     // Rawr 17U fork, lens switch while recording: each lens's RAW size, read once per profile from the camera
@@ -588,15 +598,36 @@ struct NativeCameraController::Impl final : CameraEventSink {
              " ageMs=" + std::to_string(monotonicMs() - control.focusObservedAtMs));
         preparingFocus = false;
         CameraRequestPipeline::BracketExposure e{};
-        // Past the viewfinder cap, the stills take the capture's own pair.
-        if (const auto deferred = deferredCaptureExposureLocked()) {
-            e = {deferred->exposureTimeNs, deferred->sensitivity};
-        } else if (control.exposureMode == ExposureControlMode::Manual) {
-            e = {control.requestedExposureTimeNs, control.requestedSensitivity};
-        } else if (control.rawrAeActive && control.rawrAeExposureTimeNs > 0 && control.rawrAeSensitivity > 0) {
-            e = {control.rawrAeExposureTimeNs, control.rawrAeSensitivity};
-        } else if (control.appliedExposureTimeNs && control.appliedSensitivity) {
-            e = {*control.appliedExposureTimeNs, *control.appliedSensitivity};
+        const auto pickExposure = [&] {
+            CameraRequestPipeline::BracketExposure x{};
+            // Past the viewfinder cap, the stills take the capture's own pair.
+            if (const auto deferred = deferredCaptureExposureLocked()) {
+                x = {deferred->exposureTimeNs, deferred->sensitivity};
+            } else if (control.exposureMode == ExposureControlMode::Manual) {
+                x = {control.requestedExposureTimeNs, control.requestedSensitivity};
+            } else if (control.rawrAeActive && control.rawrAeExposureTimeNs > 0 && control.rawrAeSensitivity > 0) {
+                x = {control.rawrAeExposureTimeNs, control.rawrAeSensitivity};
+            } else if (control.appliedExposureTimeNs && control.appliedSensitivity) {
+                x = {*control.appliedExposureTimeNs, *control.appliedSensitivity};
+            }
+            return x;
+        };
+        e = pickExposure();
+        // Rawr 17U fork (Dec 18, vtele50: a photo taken right after switching to a 50 MP lens was dropped with
+        // reason=no_exposure, silently): the new lens's viewfinder has not reported an exposure yet. Wait for it,
+        // up to 2 s, instead of dropping the photo.
+        if (e.exposureTimeNs <= 0 || e.sensitivity <= 0) {
+            const int64_t waitFrom = monotonicMs();
+            while ((e.exposureTimeNs <= 0 || e.sensitivity <= 0) && monotonicMs() - waitFrom < 2000) {
+                lock.unlock();
+                std::this_thread::sleep_for(std::chrono::milliseconds(40));
+                lock.lock();
+                if (!valid()) return abandon();
+                e = pickExposure();
+            }
+            diag("CAMERA_FULL_SIZE_WAIT_EXPOSURE tag=" + std::to_string(requestId) +
+                 " waitedMs=" + std::to_string(monotonicMs() - waitFrom) +
+                 " found=" + std::to_string(e.exposureTimeNs > 0 && e.sensitivity > 0 ? 1 : 0));
         }
         // With levels the viewfinder's black floor confirms, the still takes that checked frame's exposure. Unconfirmed
         // or mismatched levels never cancel the still: it goes out with the normal exposure and the log says so, since
@@ -3014,6 +3045,16 @@ void NativeCameraController::framePaired(uint64_t generation) {
         std::lock_guard<std::mutex> lock(impl_->mutex);
         impl_->startLadder.firstFrame(generation);
         impl_->syncLadderStoreLocked();
+        if (impl_->lensSwitchStartMs >= 0 && impl_->lensSwitchOpenedMs >= 0) {
+            const int64_t now = Impl::monotonicMs(), t0 = impl_->lensSwitchStartMs;
+            impl_->diag("LENS_SWITCH_TIMING from=" + impl_->lensSwitchFrom + " to=" + impl_->lensId +
+                        " totalMs=" + std::to_string(now - t0) +
+                        " closeMs=" + std::to_string(impl_->lensSwitchClosedMs - t0) +
+                        " openMs=" + std::to_string(impl_->lensSwitchOpenedMs - impl_->lensSwitchClosedMs) +
+                        " firstFrameMs=" + std::to_string(now - impl_->lensSwitchOpenedMs) +
+                        " video=" + std::to_string(impl_->control.videoMode ? 1 : 0));
+            impl_->lensSwitchStartMs = -1;
+        }
     }
     uint64_t expected = generation;
     if (generation == 0 || impl_->companionDetachGeneration.load(std::memory_order_acquire) != generation ||
