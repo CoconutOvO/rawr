@@ -15,10 +15,11 @@ struct Thresholds {
 
 // Low / medium / high (to be tuned on the 17U). A cell is 1/192 of the frame.
 constexpr Thresholds kThresholds[3] = {{0.70f, 6, 1.00f}, {0.45f, 3, 0.60f}, {0.30f, 2, 0.35f}};
-constexpr int kWarmFrames = 8;           // frames that build the background before anything can fire
+constexpr int kWarmFrames = 12;          // frames that build the background before anything can fire
+constexpr int kStableFrames = 8;         // frames of unchanged exposure before the background is built
 constexpr float kBackgroundFollow = 0.08f;
 constexpr float kGlobalShare = 0.70f;    // MOTION: most of the frame changing at once is the light, not something moving
-constexpr std::uint64_t kHoldMotionNs = 2'000'000'000ull;
+constexpr std::uint64_t kHoldMotionNs = 3'000'000'000ull;
 constexpr std::uint64_t kHoldLightningNs = 1'000'000'000ull;
 
 float cellEv(float level, double exposure, float floor) {
@@ -35,6 +36,9 @@ void AutoTriggerDetector::configure(Mode mode, int sensitivity) noexcept {
 
 void AutoTriggerDetector::reset() noexcept {
     warmFrames_ = 0;
+    pending_ = 0;
+    stableFrames_ = 0;
+    lastExposure_ = 0.0;
     holdUntilNs_ = 0;
 }
 
@@ -44,47 +48,79 @@ AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, dou
     if (mode_ == Mode::Off || !(exposure > 0.0) || !(whiteAboveBlack > 0.0f)) return r;
     // Below 1% of the range a cell is mostly read noise: it counts as that floor, so dark cells cannot fire.
     const float floor = whiteAboveBlack * 0.01f;
+    const float clip = whiteAboveBlack * 0.85f;
     Grid ev{};
     double sum = 0.0;
     for (int i = 0; i < kCells; ++i) {
         ev[i] = cellEv(levels[i], exposure, floor);
-        sum += std::max(levels[i], floor);
+        sum += std::clamp(levels[i], floor, clip);
     }
     const float frame = cellEv(float(sum / kCells), exposure, floor);
+    // The auto exposure settling (after a shot, after a light change) moves the clipped and the near-black cells
+    // differently from the rest: nothing is compared until the exposure has held still for a while.
+    const bool exposureMoved = lastExposure_ > 0.0 && std::fabs(std::log2(exposure / lastExposure_)) > 0.1;
+    lastExposure_ = exposure;
+    stableFrames_ = exposureMoved ? 0 : stableFrames_ + 1;
     if (holdUntilNs_ != 0 && timestampNs < holdUntilNs_) return r;
     if (holdUntilNs_ != 0) {  // the hold after a shot is over: start the background again from what is there now
         holdUntilNs_ = 0;
         warmFrames_ = 0;
     }
+    if (stableFrames_ < kStableFrames) {
+        warmFrames_ = 0;
+        pending_ = 0;
+        return r;
+    }
     if (warmFrames_ < kWarmFrames) {
-        const float follow = warmFrames_ == 0 ? 1.0f : 0.3f;
-        for (int i = 0; i < kCells; ++i) background_[i] += follow * (ev[i] - background_[i]);
+        const float follow = warmFrames_ == 0 ? 1.0f : 0.25f;
+        for (int i = 0; i < kCells; ++i) {
+            if (warmFrames_ == 0) deviation_[i] = 0.05f;
+            else deviation_[i] += 0.25f * (std::fabs(ev[i] - background_[i]) - deviation_[i]);
+            background_[i] += follow * (ev[i] - background_[i]);
+            usable_[i] = levels[i] > 2.0f * floor && levels[i] < clip;
+        }
         frameBackground_ += follow * (frame - frameBackground_);
         ++warmFrames_;
         return r;
     }
     const auto& t = kThresholds[sensitivity_];
+    int usable = 0;
     for (int i = 0; i < kCells; ++i) {
+        if (!usable_[i]) continue;
+        ++usable;
         const float d = std::fabs(ev[i] - background_[i]);
         r.maxCellEv = std::max(r.maxCellEv, d);
-        if (d >= t.cellEv) ++r.changedCells;
+        // Past the sensitivity's step and well past the cell's own wander (noise, a flickering screen).
+        if (d >= std::max(t.cellEv, 4.0f * deviation_[i])) ++r.changedCells;
     }
     r.frameEv = frame - frameBackground_;
+    bool over = false;
     if (mode_ == Mode::Motion) {
-        if (r.changedCells >= int(kGlobalShare * kCells)) {  // the light changed: start the background again
+        if (usable > 0 && r.changedCells >= int(kGlobalShare * usable)) {  // the light changed: start again
             warmFrames_ = 0;
+            pending_ = 0;
             return r;
         }
-        r.fired = r.changedCells >= t.minCells;
+        over = r.changedCells >= t.minCells;
     } else {
-        r.fired = r.frameEv >= t.frameEv;
+        over = r.frameEv >= t.frameEv;
     }
+    // MOTION needs the change on two frames running (one odd frame does not fire); a lightning flash fires at once.
+    pending_ = over ? pending_ + 1 : 0;
+    r.fired = pending_ >= (mode_ == Mode::Motion ? 2 : 1);
     if (r.fired) {
+        pending_ = 0;
         holdUntilNs_ = timestampNs + (mode_ == Mode::Motion ? kHoldMotionNs : kHoldLightningNs);
         return r;
     }
-    for (int i = 0; i < kCells; ++i) background_[i] += kBackgroundFollow * (ev[i] - background_[i]);
-    frameBackground_ += kBackgroundFollow * (frame - frameBackground_);
+    if (!over) {
+        for (int i = 0; i < kCells; ++i) {
+            const float d = std::fabs(ev[i] - background_[i]);
+            deviation_[i] += kBackgroundFollow * (std::min(d, 0.5f) - deviation_[i]);
+            background_[i] += kBackgroundFollow * (ev[i] - background_[i]);
+        }
+        frameBackground_ += kBackgroundFollow * (frame - frameBackground_);
+    }
     return r;
 }
 
