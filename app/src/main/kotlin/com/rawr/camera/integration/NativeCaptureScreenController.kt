@@ -707,7 +707,7 @@ class NativeCaptureScreenController(
      * stills one at a time (the next asked for when the last one's RAW is in), each added to the native running combine,
      * the live build-up shown after each. Ends at the TIME, on the shutter, at 45 °C or when frames stop coming; then
      * the result is saved as the run's photo (DNG / JPEG as Photo's format). The frames are DNGs in their own folder,
-     * DCIM/Rawr Night/TRAILS_<date>, for other stacking software.
+     * Documents/Rawr Night/TRAILS_<date> (out of the galleries), for other stacking software.
      */
     private suspend fun runTrails(shot: com.rawr.camera.night.NightShot, token: Any) {
         val frameNs = (shot.frameShutterS * 1e9).toLong()
@@ -720,7 +720,8 @@ class NativeCaptureScreenController(
         coordinator.trailsArm(frameNs, TRAILS_PREVIEW_WIDTH)
         com.rawr.camera.night.NightRun.trailsFrames = true
         com.rawr.camera.night.NightRun.trails(com.rawr.camera.night.NightRun.Trails(0, 0L))
-        com.rawr.camera.storage.CaptureFileNames.stillFolder = "DCIM/Rawr Night/TRAILS_$stamp"
+        // Documents, out of the galleries (vstar2: in DCIM every frame showed in Google Photos' timeline).
+        com.rawr.camera.storage.CaptureFileNames.stillFolder = "Documents/Rawr Night/TRAILS_$stamp"
         android.util.Log.i("RawrNight", "TRAILS_START frame=${shot.frameShutterS}s iso=${shot.iso} frames=${shot.frames} folder=TRAILS_$stamp")
         try {
             while (currentCoroutineContext().isActive) {

@@ -18,7 +18,12 @@ import android.provider.MediaStore
 internal data class CaptureSaveLocation(
     val relativePath: String,
     val treeUri: String? = null,
-    val volumeName: String = MediaStore.VOLUME_EXTERNAL_PRIMARY
+    val volumeName: String = MediaStore.VOLUME_EXTERNAL_PRIMARY,
+    /**
+     * Rawr 17U fork: kept out of the galleries (NIGHT STAR TRAILS' frames): written as plain files in Documents, not
+     * as images, with a .nomedia beside them, as the CinemaDNG conversion does.
+     */
+    val hidden: Boolean = false
 ) {
     companion object {
         private const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"

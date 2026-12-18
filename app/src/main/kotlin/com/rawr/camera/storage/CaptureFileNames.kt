@@ -23,8 +23,8 @@ internal object CaptureFileNames {
     }
 
     /**
-     * NIGHT STAR TRAILS: the run's frames go to their own folder (DCIM/Rawr Night/TRAILS_<date>), not among the
-     * photos; null for every other still. Set and cleared by the run.
+     * NIGHT STAR TRAILS: the run's frames go to their own folder (Documents/Rawr Night/TRAILS_<date>, out of the
+     * galleries), not among the photos; null for every other still. Set and cleared by the run.
      */
     @Volatile var stillFolder: String? = null
 
