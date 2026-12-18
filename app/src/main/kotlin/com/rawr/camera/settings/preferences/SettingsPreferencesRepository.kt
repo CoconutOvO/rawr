@@ -91,6 +91,24 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
         p[Keys.bundledDcpVersion] = BundledDcpProfiles.VERSION
     }
 
+    /**
+     * Rawr 17U fork, once: video denoise switched on with its old strength at 0 did nothing up to 17u.32, so users kept
+     * it that way as "off". Ed's chroma denoise (#218) dropped the sliders and treats on as on, so after the update
+     * their video ran the denoise unasked (Oleg I, 15U, Dec 18: 20-22 fps, and the stabiliser fell to 2-pixel steps).
+     * That switch is turned off; photo denoise and anyone who turns video denoise on afterwards are left alone.
+     */
+    internal suspend fun forkVideoDenoiseZeroOff() {
+        dataStore.edit { p ->
+            if (p[Keys.forkVideoDenoiseZeroOff] == true) return@edit
+            val strength = p[Keys.videoDenoiseStrength] ?: p[Keys.denoiseStrength] ?: defaults.videoDenoiseStrength
+            if (p[Keys.videoDenoiseEnabled] == true && strength <= 0f) {
+                p[Keys.videoDenoiseEnabled] = false
+                android.util.Log.i("RawrSettings", "Video denoise was on at strength 0 (no effect before 17u.33): turned off")
+            }
+            p[Keys.forkVideoDenoiseZeroOff] = true
+        }
+    }
+
     suspend fun save(values: SettingsValues) {
         try {
             dataStore.edit { prefs -> encode(prefs, values) }
@@ -1263,6 +1281,7 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
         val selectedUserLutProfileId = stringPreferencesKey("selected_user_lut_profile_id")
         val userLutProfiles = stringPreferencesKey("user_lut_profiles")
         val bundledDcpVersion = intPreferencesKey("bundled_dcp_version")
+        val forkVideoDenoiseZeroOff = booleanPreferencesKey("fork_video_denoise_zero_off")
         val lensProfiles = stringPreferencesKey("lens_profiles")
         val lastLensId = stringPreferencesKey("last_lens_id")
         // Named for the layout it came from; kept so saved choices survive.
@@ -1421,6 +1440,7 @@ object SettingsPreferencesStore {
                 val deviceDefaults = DeviceLensDefaults.lenses
                 BundledDcpProfiles.install(context.applicationContext, deviceDefaults)
                 repository.seedBundledDcps(deviceDefaults)
+                runCatching { repository.forkVideoDenoiseZeroOff() }
                 emitAll(repository.values)
             }, repository::save, scope,
             onChanged = { values ->
