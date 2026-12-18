@@ -1,5 +1,5 @@
 #pragma once
-// Rawr 17U fork: copied whole from apos-fandango's Rawr X14U (rawr-xiaomi14u ff45921d, Dec 18).
+// Rawr 17U fork: copied whole from apos-fandango's Rawr X14U (rawr-xiaomi14u dae05a19, Dec 18).
 // Night STAR TRAILS (Dec 17): a run of ordinary long-exposure stills, one at a time; while the session is armed each
 // still's RAW is also added to a running combine (native/astro_stack TrailsStack) as soon as it is ready, and a
 // screen-size preview of the result so far is made for the live build-up (Live Composite idea, OM System).
