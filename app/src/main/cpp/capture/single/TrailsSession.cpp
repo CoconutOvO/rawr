@@ -152,6 +152,7 @@ bool TrailsSession::offer(const SingleFrameSnapshot& snapshot) {
     preview_.frames = stack_->frames();
     ++preview_.version;
     status_.frames = stack_->frames();
+    ++status_.offered;
     status_.lastAddMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begin).count();
     const auto& lf = stack_->lastFrame();
     TRAILS_LOG("TRAILS_ADD n=%u requestId=%llu exposureMs=%lld ms=%.0f preview=%ux%u gain=%.1f noise=%.2f used=%d "

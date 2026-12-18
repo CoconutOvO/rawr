@@ -42,6 +42,9 @@ public:
 
     struct Status {
         uint32_t frames = 0, refused = 0, hotPixels = 0;
+        // Rawr 17U fork: frames taken in, used or left out as smeared (vstar2: a smeared frame left frames unchanged,
+        // so the run waited its whole margin for it and counted it lost).
+        uint32_t offered = 0;
         double lastAddMs = 0;
         bool resultPending = false;  // requested, not yet taken by a still
     };

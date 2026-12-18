@@ -42,7 +42,7 @@ class NativePreviewEngine {
     // NIGHT STAR TRAILS (from apos-fandango's Rawr X14U): the running combine beside a run of long stills.
     external fun trailsArm(frameExposureNs: Long, previewWidth: Int)
     external fun trailsDisarm()
-    /** [frames, refused, hot pixels, last add ms]. */
+    /** [frames used, refused, hot pixels, last add ms, frames taken in (used or left out as smeared)]. */
     external fun trailsStatus(): IntArray
     /** [width, height, frames, version, ARGB...] when newer than [sinceVersion], else null. */
     external fun trailsPreview(sinceVersion: Int): IntArray?

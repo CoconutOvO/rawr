@@ -713,7 +713,7 @@ class NativeCaptureScreenController(
         val frameNs = (shot.frameShutterS * 1e9).toLong()
         val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
         val started = android.os.SystemClock.uptimeMillis()
-        var frames = 0
+        var frames = 0  // frames the camera gave (used, or left out by the combine as smeared)
         var lost = 0
         var version = 0
         var reason = "time"
@@ -733,13 +733,15 @@ class NativeCaptureScreenController(
                 val before = coordinator.trailsStatus()
                 com.rawr.camera.storage.CaptureFileNames.setNextStillSuffix("_TRAILS_%04d".format(java.util.Locale.US, frames + lost + 1))
                 enqueueStillCapture(token, CaptureOutputFormat.Dng)
-                // This frame's RAW in (added or refused), or given up after its exposure and a margin.
+                // This frame's RAW in (used, left out as smeared, or refused), or given up after its exposure and a margin.
+                // vstar2 (Dec 18): a frame the combine left out as smeared didn't change the used count, so the run
+                // waited the whole margin for it and counted it lost: the frames taken in are counted now.
                 val limit = android.os.SystemClock.uptimeMillis() + (shot.frameShutterS * 1000).toLong() + TRAILS_FRAME_MARGIN_MS
                 var got = false
                 while (android.os.SystemClock.uptimeMillis() < limit) {
                     delay(100L)
                     val s = coordinator.trailsStatus()
-                    if (s[0] > before[0]) { got = true; break }
+                    if (s[4] > before[4]) { got = true; break }
                     if (s[1] > before[1]) break
                 }
                 if (got) { frames++; lost = 0 } else lost++

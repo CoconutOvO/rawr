@@ -1278,13 +1278,13 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_rawr_camera_integration_NativePreviewEngine_trailsDisarm(JNIEnv*, jobject) {
     rawrcam::capture::TrailsSession::instance().disarm();
 }
-// [frames, refused, hotPixels, lastAddMs]
+// [frames, refused, hotPixels, lastAddMs, offered] (offered: this fork, frames taken in, used or left out as smeared)
 extern "C" JNIEXPORT jintArray JNICALL
 Java_com_rawr_camera_integration_NativePreviewEngine_trailsStatus(JNIEnv* env, jobject) {
     const auto s = rawrcam::capture::TrailsSession::instance().status();
-    const jint v[4] = {jint(s.frames), jint(s.refused), jint(s.hotPixels), jint(std::lround(s.lastAddMs))};
-    jintArray out = env->NewIntArray(4);
-    if (out) env->SetIntArrayRegion(out, 0, 4, v);
+    const jint v[5] = {jint(s.frames), jint(s.refused), jint(s.hotPixels), jint(std::lround(s.lastAddMs)), jint(s.offered)};
+    jintArray out = env->NewIntArray(5);
+    if (out) env->SetIntArrayRegion(out, 0, 5, v);
     return out;
 }
 // The live build-up newer than `sinceVersion`: [width, height, frames, version, ARGB pixels...], or null.
