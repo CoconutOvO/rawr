@@ -512,9 +512,18 @@ class MainActivity : ComponentActivity() {
                 // gallery's library instead of Rawr. Xiaomi's gallery already takes a task of its own.
                 addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
             }
-        for (action in listOf(android.provider.MediaStore.ACTION_REVIEW, Intent.ACTION_VIEW)) {
+        // Rawr 17U fork: the gallery the user picked for photos opens it. REVIEW sent to anyone went to Google Photos
+        // whenever it was installed, since Xiaomi's gallery does not take REVIEW (Konstantin G., Telegram, Dec 18).
+        // So: the app Android opens photos with (its default, or the only one) gets REVIEW, then VIEW; with several and
+        // none chosen, VIEW goes to Android's chooser, where "Always" makes one the default.
+        // Settings > Display & Control > Gallery app picks one; Automatic asks Android (GalleryApp.target).
+        val chosen = com.rawr.camera.integration.GalleryApp.target(this, viewer(Intent.ACTION_VIEW))
+        val tries = if (chosen != null) {
+            listOf(android.provider.MediaStore.ACTION_REVIEW, Intent.ACTION_VIEW).map { viewer(it).setPackage(chosen) } + viewer(Intent.ACTION_VIEW)
+        } else listOf(viewer(Intent.ACTION_VIEW))
+        for (intent in tries) {
             try {
-                startActivity(viewer(action))
+                startActivity(intent)
                 return
             } catch (_: ActivityNotFoundException) {
                 // This gallery does not take it: try the next; with none, keep the camera usable.

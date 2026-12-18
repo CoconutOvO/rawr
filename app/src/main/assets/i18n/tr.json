@@ -2509,5 +2509,8 @@
  "Pick a zip, then choose what to restore": "Bir zip seçin, sonra neyin geri yükleneceğini seçin",
  "Same model as this phone": "Bu telefonla aynı model",
  "Close and reopen Rawr to load the restored layout": "Geri yüklenen düzeni yüklemek için Rawr'ı kapatıp yeniden açın",
- "Rawr restarts to load it": "Rawr bunu yüklemek için yeniden başlar"
+ "Rawr restarts to load it": "Rawr bunu yüklemek için yeniden başlar",
+ "Gallery app": "Galeri uygulaması",
+ "The app the gallery button opens photos in. Automatic: the one Android uses for photos": "Galeri düğmesinin fotoğrafları açtığı uygulama. Otomatik: Android’in fotoğraflar için kullandığı",
+ "Other apps that open photos:": "Fotoğraf açan diğer uygulamalar:"
 }

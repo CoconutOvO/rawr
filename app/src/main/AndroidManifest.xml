@@ -25,6 +25,23 @@
             <action android:name="android.intent.action.GET_CONTENT" />
             <data android:mimeType="*/*" />
         </intent>
+        <!-- Rawr 17U fork: the gallery button asks Android which app opens photos and videos (MainActivity.openGalleryImage). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="image/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="video/*" />
+        </intent>
+        <intent>
+            <action android:name="android.provider.action.REVIEW" />
+            <data android:mimeType="image/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_GALLERY" />
+        </intent>
         <!-- Rawr 17U fork: Anton Tretiakov's LOFIC RAW app (Settings > Photo > Capture > LOFIC RAW app). -->
         <package android:name="app.loficraw" />
     </queries>

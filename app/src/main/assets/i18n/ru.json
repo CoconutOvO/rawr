@@ -2139,5 +2139,8 @@
  "Pick a zip, then choose what to restore": "Выберите zip, затем что восстановить",
  "Same model as this phone": "Та же модель, что и этот телефон",
  "Close and reopen Rawr to load the restored layout": "Закройте и снова откройте Rawr, чтобы загрузить восстановленную раскладку",
- "Rawr restarts to load it": "Rawr перезапустится, чтобы загрузить это"
+ "Rawr restarts to load it": "Rawr перезапустится, чтобы загрузить это",
+ "Gallery app": "Приложение галереи",
+ "The app the gallery button opens photos in. Automatic: the one Android uses for photos": "Приложение, в котором кнопка галереи открывает фото. Автоматически: то, что Android использует для фото",
+ "Other apps that open photos:": "Другие приложения, открывающие фото:"
 }

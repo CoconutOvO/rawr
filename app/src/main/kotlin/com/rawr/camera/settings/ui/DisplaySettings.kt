@@ -161,6 +161,34 @@ internal fun DisplayControlsSettings(state: SettingsUiState, dispatch: SettingsD
                 testTag = SettingsTestTags.row("DisplayControls", "fullscreen")
             ) { com.rawr.camera.ui.DockLayout.setFullscreen(controlsContext, it) }
             SettingDivider()
+            // Rawr 17U fork: the gallery button's app, as GCam offers (Konstantin G., Dec 18).
+            // Galleries first; then, after a marker, every other app that opens a photo (Paulo, Dec 18).
+            val galleries = remember { com.rawr.camera.integration.GalleryApp.installed(controlsContext) }
+            val otherApps = remember { com.rawr.camera.integration.GalleryApp.others(controlsContext) }
+            val allApps = galleries + otherApps
+            var gallery by remember { mutableStateOf(com.rawr.camera.integration.GalleryApp.chosen(controlsContext)) }
+            DropdownChoiceRow(
+                title = "Gallery app",
+                selected = gallery,
+                values = listOf("") + galleries.map { it.first } +
+                    (if (otherApps.isEmpty()) emptyList() else listOf(com.rawr.camera.integration.GalleryApp.OTHERS)) +
+                    otherApps.map { it.first },
+                label = { pkg ->
+                    when (pkg) {
+                        "" -> "Automatic"
+                        com.rawr.camera.integration.GalleryApp.OTHERS -> "Other apps that open photos:"
+                        else -> allApps.firstOrNull { it.first == pkg }?.second ?: pkg
+                    }
+                },
+                supportingText = "The app the gallery button opens photos in. Automatic: the one Android uses for photos",
+                testTag = SettingsTestTags.row("DisplayControls", "gallery_app")
+            ) {
+                if (it != com.rawr.camera.integration.GalleryApp.OTHERS) {
+                    gallery = it
+                    com.rawr.camera.integration.GalleryApp.choose(controlsContext, it)
+                }
+            }
+            SettingDivider()
             val pinchRecording by com.rawr.camera.settings.model.DigitalZoomSettings.whileRecording.collectAsState()
             SettingsSwitchRow(
                 title = "Pinch while recording",

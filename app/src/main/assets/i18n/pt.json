@@ -2139,5 +2139,8 @@
  "Pick a zip, then choose what to restore": "Escolha um zip e depois o que restaurar",
  "Same model as this phone": "Mesmo modelo que este telemóvel",
  "Close and reopen Rawr to load the restored layout": "Fecha e volta a abrir a Rawr para carregar a disposição restaurada",
- "Rawr restarts to load it": "A Rawr reinicia para o carregar"
+ "Rawr restarts to load it": "A Rawr reinicia para o carregar",
+ "Gallery app": "App de galeria",
+ "The app the gallery button opens photos in. Automatic: the one Android uses for photos": "A app em que o botão da galeria abre as fotos. Automática: a que o Android usa para fotos",
+ "Other apps that open photos:": "Outras apps que abrem fotos:"
 }
