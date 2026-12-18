@@ -90,6 +90,9 @@ CameraControlState readInitialCameraControlState(const ACameraMetadata* characte
             std::min<uint32_t>(route.stream.height, std::max(route.cropBottom, route.highFpsCropBottom)));
     }
 
+    if (const auto e = entry(characteristics, ACAMERA_LENS_INFO_AVAILABLE_APERTURES);
+        e && e->type == ACAMERA_TYPE_FLOAT && e->count > 0 && e->data.f)
+        state.capabilities.aperture = e->data.f[0];
     if (const auto e = entry(characteristics, ACAMERA_SENSOR_INFO_SENSITIVITY_RANGE);
         e && e->data.i32 && e->count >= 2) {
         state.capabilities.sensitivityMin = e->data.i32[0];

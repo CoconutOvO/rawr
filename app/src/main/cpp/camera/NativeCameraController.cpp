@@ -1360,6 +1360,40 @@ struct NativeCameraController::Impl final : CameraEventSink {
                  " sensitivity=" + std::to_string(control.requestedSensitivity) +
                  " wbMode=" + std::to_string(static_cast<int>(control.whiteBalanceMode)));
         }
+        // Rawr 17U fork (Dec 18, vlens1: in a 4K60 take the new lens's first frames came out brighter, then settled,
+        // over 0.1-0.3 s after each switch): a lens switch in Video, on Rawr AE, starts the new lens at the scene's
+        // exposure as the last lens saw it - the same shutter, the ISO scaled by the two apertures, the shutter
+        // stretched up to a frame if the ISO runs out - instead of from the camera's own start. Rawr AE then takes
+        // over from there as its frames come in (applyRawrAeLocked; it is dropped if Rawr AE isn't eligible).
+        if (hadCamera && !sameCameraRestart && cadencePolicy.videoMode() && rawrAeConfig.enabled &&
+            control.exposureMode == ExposureControlMode::Auto && previousControl.rawrAeActive &&
+            previousControl.rawrAeExposureTimeNs > 0 && previousControl.rawrAeSensitivity > 0 &&
+            previousControl.capabilities.aperture > 0.0f && control.capabilities.aperture > 0.0f) {
+            const auto& caps = control.capabilities;
+            const double ratio = double(caps.aperture) * caps.aperture /
+                                 (double(previousControl.capabilities.aperture) * previousControl.capabilities.aperture);
+            double iso = double(previousControl.rawrAeSensitivity) * ratio;
+            int64_t exposure = previousControl.rawrAeExposureTimeNs;
+            const int32_t fps = std::max(1, cadencePolicy.videoFps());
+            int64_t longest = 1'000'000'000LL / fps;
+            if (caps.exposureTimeMaxNs > 0) longest = std::min(longest, caps.exposureTimeMaxNs);
+            if (caps.sensitivityMax > 0 && iso > caps.sensitivityMax) {
+                exposure = std::min<int64_t>(longest, int64_t(double(exposure) * iso / caps.sensitivityMax));
+                iso = caps.sensitivityMax;
+            }
+            if (caps.sensitivityMin > 0 && iso < caps.sensitivityMin) iso = caps.sensitivityMin;
+            if (caps.exposureTimeMinNs > 0) exposure = std::max(exposure, caps.exposureTimeMinNs);
+            exposure = std::min(exposure, longest);
+            const auto sensitivity = static_cast<int32_t>(std::lround(iso));
+            if (exposure > 0 && sensitivity > 0 && sensitivity <= 0xFFFFFF) {
+                rawrAePending.store(uint64_t(exposure) << 24 | uint64_t(sensitivity), std::memory_order_relaxed);
+                diag("CAMERA_RAWR_AE_SEED from=" + previousControl.capabilities.cameraId + " to=" + route.cameraId +
+                     " prev=" + std::to_string(previousControl.rawrAeExposureTimeNs) + "ns/iso" +
+                     std::to_string(previousControl.rawrAeSensitivity) + " f/" +
+                     std::to_string(previousControl.capabilities.aperture) + " seed=" + std::to_string(exposure) +
+                     "ns/iso" + std::to_string(sensitivity) + " f/" + std::to_string(caps.aperture));
+            }
+        }
         control.oisEnabled = oisEnabledPreference;
         control.requestedAntibandingMode = antibandingPreference;
         control.autoMinFps = std::clamp(autoMinFpsPreference, 5, 30);

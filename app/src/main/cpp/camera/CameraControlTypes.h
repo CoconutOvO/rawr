@@ -101,6 +101,9 @@ struct CameraControlCapabilities {
 
     int32_t sensitivityMin = 0;
     int32_t sensitivityMax = 0;
+    // Rawr 17U fork: the lens's aperture (LENS_INFO_AVAILABLE_APERTURES, first), to carry a scene's exposure from one
+    // lens to the next on a switch; 0 = unknown.
+    float aperture = 0.0f;
     int64_t exposureTimeMinNs = 0;
     int64_t exposureTimeMaxNs = 0;
     int64_t maxFrameDurationNs = 0;
