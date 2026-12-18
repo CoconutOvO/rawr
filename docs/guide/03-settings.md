@@ -224,6 +224,23 @@ Encoder settings apply to the next recording.
     less at 4K60, a cooler phone in long takes. It does not steady the roll and leaves a fine jitter.
   - **Level horizon:** keeps the horizon level from the gravity sensor however the phone is held (zooms in 1.1x
     to 1.25x; turns up to about 9 degrees). More GPU work, more heat.
+- **Stabilisation lab** (debug build only): experimental parts of the stabilisation and of the video exposure,
+  for comparing clips. Each recording keeps the values it started with.
+  - **Wide roll correction:** without Level horizon, the frame can turn up to about 4.6 degrees (instead of about
+    1.1) against the hand's roll, so walking sway is removed.
+  - **Look-ahead:** smooths each frame with the motion of the next 0.15 s, like stock cameras do, so pans start
+    and stop more gently. While recording, the picture (viewfinder too) runs that many frames behind; when you
+    stop, the held frames are finished, so the clip keeps its end. Each held frame takes about 25 MB at 4K: 10
+    covers 60 fps, 20 is for 120 fps.
+  - **Look-ahead window:** how far ahead each frame is smoothed (10 frames at 60 fps is 167 ms). Longer starts
+    pans earlier and evens out more shake.
+  - **Stabilisation crop:** the extra zoom that leaves room to steady the frame (stock cameras crop about 1.2x).
+    More room means less sliding at the edges.
+  - **Gyro timing offset:** shifts which gyro reading goes with each frame. Leave it at 0.
+  - **Stabilisation diagnostic log** and **OIS diagnostic log:** files and logs for measuring the stabiliser
+    (about 5 MB a minute).
+  - **Responsive video exposure:** Rawr AE in video follows your AE speed, darkens at once when the scene
+    brightens (highlights no longer blow out during the fade) and settles the tone curve with the exposure.
 
 ## Viewfinder & controls
 *Display, controls (zoom, focus, remote), style*
