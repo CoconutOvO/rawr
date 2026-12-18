@@ -2145,5 +2145,7 @@
  "Other apps that open photos:": "Autres apps qui ouvrent les photos :",
  "Elapsed: the time since the run started. The trails so far show on the picture; tap the shutter to stop and save them.": "Écoulé : le temps depuis le début de la série. Les filés obtenus s'affichent sur l'image ; touchez le déclencheur pour arrêter et les enregistrer.",
  "ELAPSED": "ÉCOULÉ",
- "SAVING": "ENREGISTRE"
+ "SAVING": "ENREGISTRE",
+ "Black-and-white film, printed on a black-and-white paper (Multigrade, or 2302 for Double-X), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Pellicule noir et blanc, tirée sur un papier noir et blanc (Multigrade, ou 2302 pour la Double-X), choisi automatiquement. Polaroid 553 et Polapan Pro 100 sont des tirages instantanés, sans papier. Touchez pour utiliser, maintenez pour la voir dans le viseur.",
+ "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Papier de tirage : le papier sur lequel le négatif est tiré ; il fixe le contraste et la couleur du tirage. 2383 et 2393 sont des films de tirage cinéma ; Multigrade RC et FB sont des papiers noir et blanc, 2302 un film de tirage noir et blanc."
 }
