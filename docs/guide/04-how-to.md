@@ -68,8 +68,49 @@ can open Rawr. It is set once from a Windows computer with adb (Google's
 To put Xiaomi's camera back, run `lock-screen-camera.bat stock` from the same folder. Editing the lock screen
 shortcuts in HyperOS's own menu, or a system update, may also put it back.
 
+## A bright scene without clipping, from several photos
+1. **DRIVE**, then **BRACKET** (in testing): pick how many photos and how far apart, on a tripod or a steady
+   surface.
+2. Hold **RANGE** to check the darkest and the brightest photo on the viewfinder.
+3. Set **HDR** to **JPG** for one merged photo, **DNG** for one 16-bit DNG to edit, or **BOTH**.
+
+## Catch a fast moment
+1. **DRIVE**, then **BURST** (in testing): a tap takes 10 to 300 RAW frames at up to 30 fps.
+2. A long press on **DRIVE** opens the burst viewer: find the best frame and **SAVE DNG**.
+
+## A time-lapse
+1. On a tripod, **DRIVE**, then **INTERVAL** (in testing): one RAW frame every 1 to 60 s.
+2. **FRAMES** sets how many (or ∞ until you tap the shutter again).
+3. In the burst viewer, save the frames you want as DNGs, or **STACK** / **TRAILS** a range.
+
+## Silky water or clouds
+1. **LONG**, **EFFECT: SMOOTH** (in testing), and a **LENGTH**.
+2. In daylight it works handheld; in the dark, use a tripod.
+
+## Light trails or star trails
+1. On a tripod, **LONG**, **EFFECT: TRAILS** (in testing).
+2. Pick a **LENGTH**; in a bright scene it says TOO BRIGHT.
+
+## A panorama
+1. **PANO** (in testing), **Wide** or **3x3**.
+2. Tap the shutter, then turn to where the guide points and hold still: each frame takes itself.
+3. The stitched JPEG is saved beside the frames.
+
+## A frame around the photo
+1. **Fn > P.FRAME**: the designs appear drawn on your last photo; hold one to see it large.
+2. Tap one to use it, tap it again to edit its text, details and logo.
+3. Your next photos get it, saved as a second file named -FRAME; the original stays as it was.
+
+## Open photos in your gallery app
+1. **Settings > Viewfinder & controls > Gallery app**.
+2. Pick the app (Automatic uses the one Android uses for photos).
+
+## Move your settings to another phone (or keep a copy)
+1. **Settings > System > Backup > Export Backup**, and pick what goes in.
+2. On the other phone, **Import Backup**, pick the zip, then what to restore.
+
 ## Save settings you use often
-1. Show **MEM** (**Fn > EDIT**, the **+** on MEM, DONE).
+1. Show **MEM** (Studio and Minimal: **Fn > EDIT**, the **+** on MEM, DONE; Original has its own MEM key).
 2. Set the exposure, white balance, focus, look and file type, then long press a MEM place to save them.
 3. Later, tap MEM and the place: the settings come back. **BACK** undoes it.
 

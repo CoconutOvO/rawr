@@ -14,8 +14,8 @@ Rawr 17U has four capture screens. You pick one on the first-start card and can 
 | **Classic** | The fork's earlier screen (it was called Original until 0.5.2-17u.29) | Whoever is used to it |
 | **Original** | Ed's own capture screen, as he ships it | Following Ed's app as it is |
 
-Studio and Minimal are where this fork tries new things: MEM, EDIT and the backing over the picture are only
-there. Original stays as Ed makes it, so it keeps up with his updates; NIGHT and the flash are not in it.
+Studio and Minimal are where this fork tries new things: EDIT and the backing over the picture are only there.
+Original stays as Ed makes it, so it keeps up with his updates; NIGHT and the flash are not in it.
 
 ### Studio
 
@@ -27,10 +27,12 @@ From top to bottom:
 2. **The picture.**
 3. **The exposure values:** ISO, SHUTTER, EV, WB and AF (see 2.3).
 4. **The lenses** (see 2.4).
-5. **The gallery, the shutter and Fn.** Fn opens a second row of options over the bottom of the picture,
-   for example FILE, DCP, PEAKING, SCOPE, VIEW, SETUP and **EDIT**. Beside Fn, **LOOK** shows the look in use and
+5. **The gallery, the shutter and Fn.** The gallery button shows your newest Rawr photo or video; a tap opens it
+   with the rest of the camera roll, in the app chosen in **Settings > Viewfinder & controls > Gallery app**. Fn
+   (the round key beside the shutter) opens a second row of options over the bottom of the picture, for example
+   FILE, DCP, P.FRAME, PEAKING, SCOPE, VIEW, SETUP and **EDIT**. Beside Fn, **LOOK** shows the look in use and
    opens its sheet.
-6. **The modes:** PHOTO, VIDEO and NIGHT (see 2.5).
+6. **The modes:** PHOTO, VIDEO, NIGHT, LONG and PANO (see 2.5).
 
 Whatever a key opens (a value's ruler, a list, the LOOK sheet, VIEW) appears over the bottom of the picture,
 one at a time.
@@ -68,19 +70,21 @@ Backing**, from 0% (fully transparent) to 100% (black), 55% by default.
 Photo, Video and NIGHT each keep their own arrangement, also after the app is reopened. A row whose keys are
 all hidden takes no room.
 
-### MEM (Studio and Minimal, Photo)
+### MEM (Photo)
 
 MEM keeps five sets of photo settings, like a camera's custom modes: the exposure mode with shutter, ISO and
-EV, the white balance, AF or MF, the look, and DNG / JPEG. It is hidden at first: **Fn > EDIT**, the **+** on
-MEM, then DONE.
+EV, the white balance, AF or MF, the look, and DNG / JPEG. In Studio and Minimal it is hidden at first:
+**Fn > EDIT**, the **+** on MEM, then DONE. Original has Ed's own MEM (a MEM page in its drawers and a MEM key),
+on the same five places. Not in Classic. The places are saved with the other settings and go into a backup.
 
-- A tap on MEM shows the five places and what each holds; a tap on a place applies it to the lens in use.
+- A tap on MEM shows the five places and what each holds (the file type in full, as DNG+JPG); a tap on a place
+  applies it to the lens in use.
 - A long press on a place saves the current settings there, renames it (up to 8 letters, shown on the key) or
   deletes it.
 - **BACK** (or a long press on the MEM key) returns to the settings you had before the first place was applied.
 - **RESET** sets auto exposure, EV 0, auto white balance and AF.
 
-MEM is iG0Lka_ru's idea (Telegram).
+MEM is iG0Lka_ru's idea (Telegram); Ed built his on it (his #225).
 
 ## 2.3 The exposure values
 
@@ -138,9 +142,11 @@ Under each key's name is the **variant** in use: the same camera run in another 
 Every lens and variant can be changed in **Settings > Lenses**; **Reset to device default**, at the bottom of
 the list, puts the built-in setup back.
 
-## 2.5 Photo, Video and Night
+## 2.5 The modes: Photo, Video, Night, Long and Pano
 
-The tabs at the bottom switch the mode. Each mode keeps its own lens and its own arrangement of keys.
+The five tabs at the bottom switch the mode; held sideways they fit in the side panel. Each mode keeps its own
+lens and its own arrangement of keys. The rows of NIGHT, LONG and DRIVE sit across the picture: a long press on
+any of their chips explains it, a double tap puts it back to its first value.
 
 ### Photo
 
@@ -154,10 +160,38 @@ less noise (hold the phone still until the shutter is ready again). The options 
 | **FLASH** | OFF, AUTO, ON or TORCH. A long press goes straight to TORCH and back |
 | **FILM** | A film simulation over the look (see LOOK) |
 | **MULTI-F** | Multiframe: the merge and its number of frames (Rexture, HDR+ Quality, HDR+ Bracketed) |
+| **DRIVE** | SINGLE, BURST, INTERVAL or BRACKET (see below) |
 | **FILE** (Fn) | DNG, JPEG or both |
+| **P.FRAME** (Fn) | A frame drawn on the finished photo (see below) |
 
 **LOOK** (beside Fn) shows the look in use; a tap opens the looks as cards you swipe through, with their
 settings in tabs.
+
+#### DRIVE (*in testing*)
+
+Each choice has its settings in a row across the picture.
+
+- **SINGLE:** one photo per press.
+- **BURST:** a tap takes 10 to 300 RAW frames at 10, 15 or 30 fps into one .rraw file.
+- **INTERVAL:** one RAW frame every 1 to 60 s into one .rraw, for time-lapses; **FRAMES** sets how many (up to
+  600, or ∞ until you tap the shutter again). A burst or an interval stops by itself when less than 1 GB is free.
+- **BRACKET:** a set of 3 to 9 ordinary photos around the meter, 1/3 to 3 EV apart, ISO held. **CENTRE** moves
+  the set darker or brighter; hold **RANGE** and the viewfinder shows the photo under your finger. **HDR** merges
+  the set afterwards: **JPG** (one photo, with ghosts removed), **DNG** (one 16-bit DNG with the whole range, for
+  raw editors), **BOTH** or **OFF**. Not on the 50 MP lenses.
+- A long press on **DRIVE** opens the **burst viewer**: the bursts, intervals and RAW videos as small pictures;
+  **SAVE DNG** for one frame, and **STACK** (aligned and averaged) or **TRAILS** (the brightest of each frame) over
+  up to 100 frames, into one 16-bit DNG.
+
+#### Photo frames (P.FRAME)
+
+A frame drawn on the finished photo, with the phone's model, the shot's settings, your own text and a logo. Nine
+designs in three kinds: text over the photo (OVERLAY, STAMP), a strip added to it (BAR, BAR DARK, CINEMA, FILM
+EDGE) and a margin all round (BORDER, PLAIN, INSTANT), shown already drawn on your last photo. Hold one to see it
+large; a tap uses it, a second tap opens its editor (position, size, colour, which details show, your text with
+{date}, {lens} and {look}, the logo). **Save as my frame** keeps a design. The frame is drawn after the photo is
+saved, by default as a second file named -FRAME beside the original; DNGs are never changed. Also in **Settings >
+Photo > JPEG > Photo frame**.
 
 ### Video
 
@@ -171,9 +205,14 @@ the frame rate, **LOG**, the frame's shape (cinema formats from 1.43:1 to 2.76:1
 | **APV** | High-quality 10-bit 4:2:2, every frame a key frame; large files for editing |
 | **RAW** | *In testing.* The sensor's RAW frames (Open Gate only), converted later to CinemaDNG in Settings > Video |
 
-- **STAB:** gyro stabilisation (Standard or Strong), the lens OIS, or off; **Level horizon** in Settings > Video.
+- **STAB** (*in testing*): gyro stabilisation (Standard zooms in 1.20x, Strong 1.25x; in Open Gate they record a
+  crop instead), the lens OIS, or off. The viewfinder shows the stabilised picture before and while recording, and
+  STAB on the recording line says what is steadying it (GYRO, OIS or OFF). **Level horizon**, **Optical + image
+  stabilisation** and **Lighter stabilisation** are in Settings > Video (part 3).
+- **LOG:** the log profiles for grading. The HDR profiles (HDR HLG and HLG ODRT, HDR PQ and PQ ODRT) are HDR
+  pictures, not log: they are greyed out unless the codec is DV (the HLG pair) or HDR10 (the PQ pair).
 - **FILM** (*in testing*): the film simulation in the recording too (SDR, up to 30 fps), with the film sheet as in
-  Photo. The key is in the Fn row (EDIT moves it up). Halation, the scanner and the print diffusion are photo only.
+  Photo. The key is at the right end of the row above the picture. Halation, the scanner and the print diffusion are photo only.
   With LOG or HDR on, above 30 fps or with a lens DCP the recording leaves the film out, and the key shows LOG,
   30+ or DCP instead of ON.
 - **FRONT** (*in testing*): the front camera in the recording, as a box (PIP) or half of the picture (DUAL).
@@ -193,6 +232,23 @@ For shots on a tripod or a steady surface. In a row at the bottom of the picture
 
 A press plans the shot from what the viewfinder sees and merges long frames (up to 8 s in Low light, 15 s in
 Astro). During the run the shutter becomes a stop square and the screen dims.
+
+### Long (*in testing*)
+
+Long exposure as its own mode. In the row across the picture:
+
+- **EFFECT:** **SMOOTH** averages the frames (moving water, clouds and crowds blur); **TRAILS** keeps the
+  brightest of each frame (light trails, star trails).
+- **LENGTH:** how long the exposure lasts.
+
+In daylight SMOOTH stacks up to 30 short viewfinder frames handheld, aligned to the middle one. In the dark, and
+TRAILS always, it takes frames of 1/4 s to 4 s: use a tripod. TRAILS in a bright scene says TOO BRIGHT.
+
+### Pano (*in testing*)
+
+Panoramas, **Wide** (one row, in any direction) or **3x3**. A tap starts the set and a guide shows where to point
+next; each frame takes itself when the phone holds still on its place. The phone stitches the frames into one
+JPEG, saved beside them.
 
 ## 2.6 Monitoring
 
