@@ -188,16 +188,17 @@ object NightPlanner {
         }
         return when (plan) {
             // STAR TRAILS (from apos-fandango's Rawr X14U): 10 s frames (or the longest the lens takes) at ISO 800, as
-            // his; a brighter sky (moon, twilight, city glow) gets less, down to ISO 100 (his probe does this from a
-            // test frame; here the meter does, the frame up to 2 stops over it, as stars need more than the sky's
-            // average). Frames = 0: until stopped. Too bright when ISO 100 would still be more than 2 stops over.
+            // his; a bright sky (moon, twilight, city glow) gets less, down to ISO 100 (his probe does this from a
+            // test frame; here the meter does: the frame up to 5 stops over the meter's grey, which Rawr AE keeps dark
+            // at night; vstar1, a dark room metered at 1/17 s ISO 3188: 2 stops over gave ISO 125 and a black photo).
+            // Frames = 0: until stopped. Too bright when ISO 100 would still be more than 5 stops over.
             NightPlan.StarTrails -> {
                 val shutter = SHUTTERS.last { it <= minOf(STAR_TRAILS_FRAME_S, longest) + 1e-9 }
                 val want = exposure / shutter
-                val iso = nearestIso(want * 4.0, STAR_TRAILS_ISO_MIN,
+                val iso = nearestIso(want * 32.0, STAR_TRAILS_ISO_MIN,
                     if (shutter < STAR_TRAILS_FRAME_S - 1e-9) 3200 else STAR_TRAILS_ISO)
                 val frames = if (timeS > 0) (timeS / shutter).roundToInt().coerceAtLeast(1) else 0
-                NightShot(plan, shutter, iso, frames, tooBright = want < STAR_TRAILS_ISO_MIN / 4.0)
+                NightShot(plan, shutter, iso, frames, tooBright = want < STAR_TRAILS_ISO_MIN / 32.0)
             }
             NightPlan.Astro -> {
                 val shutter = SHUTTERS.last { it <= minOf(ASTRO_NPF_S, longest) }

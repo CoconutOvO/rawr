@@ -121,5 +121,7 @@ class NightPlannerTest {
         assertEquals(600, short.frames)
         // Daylight (1/1000 s at ISO 50): too bright for a 10 s frame.
         assertEquals(true, NightPlanner.plan(NightPlan.StarTrails, 600, 1.67, 0.001, 50).tooBright)
+        // vstar1 (Dec 18): a dark room metered at 1/17 s ISO 3188 takes ISO 800, not 125.
+        assertEquals(800, NightPlanner.plan(NightPlan.StarTrails, 0, 1.67, 1.0 / 17, 3188).iso)
     }
 }
