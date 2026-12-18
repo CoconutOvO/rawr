@@ -2101,6 +2101,7 @@
  "The framed photo is saved next to the original, with -FRAME in its name.": "A foto com moldura é guardada ao lado do original, com -FRAME no nome.",
  "The photo itself gets the frame; there is no copy without it.": "A própria foto fica com a moldura; não há cópia sem ela.",
  "Tap a frame to use it, tap it again to choose what it shows.": "Toca numa moldura para a usar, toca de novo para escolher o que mostra.",
+ "Hold a frame to see it large.": "Mantém uma moldura premida para a ver em grande.",
  "P.FRAME": "MOLDURA",
  "Photo frame: on": "Moldura de foto: ligada",
  "Photo frame: off": "Moldura de foto: desligada",

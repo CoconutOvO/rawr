@@ -19,10 +19,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -176,9 +178,14 @@ private fun FrameScreen(onExit: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FrameChooser(config: FrameConfig, sample: Sample?, logos: FrameLogos, change: (FrameConfig) -> Unit, edit: () -> Unit) {
     val context = LocalContext.current
+    // A card held down: that design on the last photo, large (Paulo, Dec 17: a card's text is small).
+    var zoomed by remember { mutableStateOf<FrameConfig?>(null) }
+    BackHandler(zoomed != null) { zoomed = null }
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
         CardRow("Photo frame") { Toggle(config.enabled, "frame_enabled") { change(config.copy(enabled = it)) } }
         val groups = listOf("Text over the photo", "A strip added to the photo", "A margin all round")
@@ -197,7 +204,10 @@ private fun FrameChooser(config: FrameConfig, sample: Sample?, logos: FrameLogos
                         Box(
                             Modifier.height(if (shape > 1f) 132.dp else 196.dp).width((if (shape > 1f) 132.dp else 196.dp) * shape).clip(RoundedCornerShape(6.dp))
                                 .border(2.dp, if (chosen) Red else Color.Transparent, RoundedCornerShape(6.dp))
-                                .clickable { if (chosen) edit() else change(config.copy(style = style, enabled = true)) }
+                                .combinedClickable(
+                                    onClick = { if (chosen) edit() else change(config.copy(style = style, enabled = true)) },
+                                    onLongClick = { zoomed = config.copy(style = style) }
+                                )
                                 .padding(4.dp).testTag("frame_style_${style.id}"),
                             contentAlignment = Alignment.Center
                         ) {
@@ -228,7 +238,10 @@ private fun FrameChooser(config: FrameConfig, sample: Sample?, logos: FrameLogos
                         Box(
                             Modifier.height(if (shape > 1f) 132.dp else 196.dp).width((if (shape > 1f) 132.dp else 196.dp) * shape).clip(RoundedCornerShape(6.dp))
                                 .border(2.dp, if (chosen) Red else Color.Transparent, RoundedCornerShape(6.dp))
-                                .clickable { if (chosen) edit() else change(preset) }.padding(4.dp),
+                                .combinedClickable(
+                                    onClick = { if (chosen) edit() else change(preset) },
+                                    onLongClick = { zoomed = preset }
+                                ).padding(4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             if (image != null) Image(image, contentDescription = preset.style.label, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
@@ -242,8 +255,20 @@ private fun FrameChooser(config: FrameConfig, sample: Sample?, logos: FrameLogos
             }
         }
         Note("Tap a frame to use it, tap it again to choose what it shows.")
+        Note("Hold a frame to see it large.")
         Note("Frames are drawn on JPEGs of up to 50 MP: photos, merged HDR brackets, panoramas and what the Renderer develops. DNGs are never changed.")
         Spacer(Modifier.height(24.dp))
+    }
+    val shown = zoomed
+    if (shown != null && sample != null) {
+        val large = remember(shown, sample, logos) { FrameRenderer.preview(sample.large, shown, sample.info, logos).asImageBitmap() }
+        Box(
+            Modifier.fillMaxSize().background(Ground).clickable { zoomed = null }.padding(12.dp).testTag("frame_zoom"),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(large, contentDescription = shown.style.label, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+        }
+    }
     }
 }
 
@@ -311,7 +336,10 @@ private fun FrameEditor(config: FrameConfig, sample: Sample?, logos: FrameLogos,
                 Entry(config.userText, "frame_user_text") { change(config.copy(userText = it, showText = it.isNotBlank() || config.showText)) }
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(tr("Where"), color = Mid, fontSize = 14.sp)
-                    Segments(listOf("Above", "Below", "Replaces model"), config.textWhere) { change(config.copy(textWhere = it)) }
+                    // Picking where the text goes shows it (Paulo, Dec 18: with the Your text switch off, Above did nothing).
+                    Segments(listOf("Above", "Below", "Replaces model"), config.textWhere) {
+                        change(config.copy(textWhere = it, showText = config.userText.isNotBlank() || config.showText))
+                    }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(tr("Insert"), color = Mid, fontSize = 14.sp)

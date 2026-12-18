@@ -2101,6 +2101,7 @@
  "The framed photo is saved next to the original, with -FRAME in its name.": "La foto con marco se guarda junto al original, con -FRAME en el nombre.",
  "The photo itself gets the frame; there is no copy without it.": "La propia foto lleva el marco; no hay copia sin él.",
  "Tap a frame to use it, tap it again to choose what it shows.": "Toca un marco para usarlo, tócalo otra vez para elegir lo que muestra.",
+ "Hold a frame to see it large.": "Mantén pulsado un marco para verlo en grande.",
  "P.FRAME": "MARCO",
  "Photo frame: on": "Marco de foto: activado",
  "Photo frame: off": "Marco de foto: desactivado",

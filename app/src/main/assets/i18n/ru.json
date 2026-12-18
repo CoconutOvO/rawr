@@ -2101,6 +2101,7 @@
  "The framed photo is saved next to the original, with -FRAME in its name.": "Фото с рамкой сохраняется рядом с оригиналом, с -FRAME в имени.",
  "The photo itself gets the frame; there is no copy without it.": "Рамку получает само фото; копии без неё нет.",
  "Tap a frame to use it, tap it again to choose what it shows.": "Коснитесь рамки, чтобы использовать её, и ещё раз, чтобы выбрать, что она показывает.",
+ "Hold a frame to see it large.": "Удерживайте рамку, чтобы увидеть её крупно.",
  "P.FRAME": "РАМКА",
  "Photo frame: on": "Рамка фото: вкл.",
  "Photo frame: off": "Рамка фото: выкл.",

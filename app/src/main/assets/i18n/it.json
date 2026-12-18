@@ -2101,6 +2101,7 @@
  "The framed photo is saved next to the original, with -FRAME in its name.": "La foto con cornice viene salvata accanto all'originale, con -FRAME nel nome.",
  "The photo itself gets the frame; there is no copy without it.": "La foto stessa riceve la cornice; non c'è una copia senza.",
  "Tap a frame to use it, tap it again to choose what it shows.": "Tocca una cornice per usarla, toccala di nuovo per scegliere cosa mostra.",
+ "Hold a frame to see it large.": "Tieni premuta una cornice per vederla in grande.",
  "P.FRAME": "CORNICE",
  "Photo frame: on": "Cornice foto: attiva",
  "Photo frame: off": "Cornice foto: disattivata",

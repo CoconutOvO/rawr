@@ -2471,6 +2471,7 @@
  "The framed photo is saved next to the original, with -FRAME in its name.": "ফ্রেমসহ ছবিটি মূলটির পাশে সংরক্ষিত হয়, নামে -FRAME থাকে।",
  "The photo itself gets the frame; there is no copy without it.": "ছবিটিই ফ্রেম পায়; ফ্রেম ছাড়া কোনো কপি থাকে না।",
  "Tap a frame to use it, tap it again to choose what it shows.": "ব্যবহার করতে একটি ফ্রেমে ট্যাপ করুন, কী দেখাবে তা বাছতে আবার ট্যাপ করুন।",
+ "Hold a frame to see it large.": "বড় করে দেখতে একটি ফ্রেম চেপে ধরুন।",
  "P.FRAME": "ফ্রেম",
  "Photo frame: on": "ছবির ফ্রেম: চালু",
  "Photo frame: off": "ছবির ফ্রেম: বন্ধ",
