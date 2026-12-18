@@ -2147,5 +2147,15 @@
  "ELAPSED": "ÉCOULÉ",
  "SAVING": "ENREGISTRE",
  "Black-and-white film, printed on a black-and-white paper (Multigrade, or 2302 for Double-X), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Pellicule noir et blanc, tirée sur un papier noir et blanc (Multigrade, ou 2302 pour la Double-X), choisi automatiquement. Polaroid 553 et Polapan Pro 100 sont des tirages instantanés, sans papier. Touchez pour utiliser, maintenez pour la voir dans le viseur.",
- "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Papier de tirage : le papier sur lequel le négatif est tiré ; il fixe le contraste et la couleur du tirage. 2383 et 2393 sont des films de tirage cinéma ; Multigrade RC et FB sont des papiers noir et blanc, 2302 un film de tirage noir et blanc."
+ "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Papier de tirage : le papier sur lequel le négatif est tiré ; il fixe le contraste et la couleur du tirage. 2383 et 2393 sont des films de tirage cinéma ; Multigrade RC et FB sont des papiers noir et blanc, 2302 un film de tirage noir et blanc.",
+ "Auto Trigger": "Déclenchement auto",
+ "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder.": "Prend la photo tout seul en mode Photo : MOUVEMENT quand quelque chose bouge dans le cadre (animaux, une voiture qui passe, un saut), ÉCLAIR quand tout le cadre s'éclaire d'un coup (éclairs, feux d'artifice). Gardez le téléphone immobile sur un trépied ou un appui. Faible, Moyenne ou Élevée indique le plus petit changement qui le déclenche. Tant qu'il est actif, un badge s'affiche dans le viseur.",
+ "Motion · Low": "Mouvement · Faible",
+ "Motion · Medium": "Mouvement · Moyenne",
+ "Motion · High": "Mouvement · Élevée",
+ "Lightning · Low": "Éclair · Faible",
+ "Lightning · Medium": "Éclair · Moyenne",
+ "Lightning · High": "Éclair · Élevée",
+ "AUTO · MOTION": "AUTO · MOUVEMENT",
+ "AUTO · LIGHTNING": "AUTO · ÉCLAIR"
 }

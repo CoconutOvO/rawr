@@ -536,6 +536,7 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
             shutterSound = p[Keys.shutterSound] ?: d.shutterSound,
             shutterSoundFollowSystem = p[Keys.shutterSoundFollowSystem] ?: d.shutterSoundFollowSystem,
             voiceShutter = p[Keys.voiceShutter] ?: d.voiceShutter,
+            autoTrigger = (p[Keys.autoTrigger] ?: d.autoTrigger).coerceIn(0, 6),
             watchRemote = p[Keys.watchRemote] ?: d.watchRemote,
             teleZoomStyle = p[Keys.teleZoomStyle] ?: d.teleZoomStyle,
             teleZoomAlwaysOn = p[Keys.teleZoomAlwaysOn] ?: d.teleZoomAlwaysOn,
@@ -784,6 +785,7 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
         p[Keys.shutterSound] = v.shutterSound
         p[Keys.shutterSoundFollowSystem] = v.shutterSoundFollowSystem
         p[Keys.voiceShutter] = v.voiceShutter
+        p[Keys.autoTrigger] = v.autoTrigger
         p[Keys.watchRemote] = v.watchRemote
         p[Keys.teleZoomStyle] = v.teleZoomStyle
         p[Keys.teleZoomAlwaysOn] = v.teleZoomAlwaysOn
@@ -1217,6 +1219,7 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
         val shutterSound = booleanPreferencesKey("capture_shutter_sound")
         val shutterSoundFollowSystem = booleanPreferencesKey("capture_shutter_sound_follow_system")
         val voiceShutter = booleanPreferencesKey("capture_voice_shutter")
+        val autoTrigger = intPreferencesKey("capture_auto_trigger")  // Rawr 17U fork
         val watchRemote = booleanPreferencesKey("capture_watch_remote")
         val teleZoomStyle = stringPreferencesKey("capture_tele_zoom_style")  // Rawr 17U fork
         val teleZoomAlwaysOn = booleanPreferencesKey("capture_tele_zoom_always_on")  // Rawr 17U fork

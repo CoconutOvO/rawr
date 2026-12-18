@@ -1,4 +1,5 @@
 #include "pipeline/BracketPreview.h"
+#include "capture/single/AutoTrigger.h"
 #include "pipeline/FrameSubmitCoordinator.h"
 #include "video/ImageMotionWorker.h"
 #include "geometry/ImagePath.h"
@@ -1891,6 +1892,14 @@ bool FrameSubmitCoordinator::submitAhb(uint64_t timestampNs, rawrcam::imaging::R
     if (metadata.cameraContext && metadata.cameraContext->guardStillExposure && !metadata.optimizedStillRequestId) {
         lifecyclePort_.observePreviewBlackFloor(metadata, rawrcam::imaging::sampleRawBlackFloor(
             imageLease, ahb, acquireFenceFd, int(metadata.cameraContext->rawPreviewCfa)));
+    }
+
+    // Rawr 17U fork: AUTO TRIGGER reads a coarse grid of each viewfinder RAW frame while it is armed (Photo only).
+    if (!videoReady && imageLease && metadata.cameraContext && !metadata.optimizedStillRequestId &&
+        rawrcam::capture::AutoTrigger::instance().armed()) {
+        rawrcam::capture::AutoTrigger::instance().observeFrame(
+            imageLease, ahb, acquireFenceFd, float(*std::min_element(black.begin(), black.end())), float(white),
+            metadata.exposureTimeNs, metadata.sensitivity, timestampNs);
     }
 
     // The CPU read below waits on the camera fence and touches the whole RAW

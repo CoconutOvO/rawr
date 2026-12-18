@@ -2517,5 +2517,15 @@
  "ELAPSED": "GEÇEN",
  "SAVING": "KAYDEDİLİYOR",
  "Black-and-white film, printed on a black-and-white paper (Multigrade, or 2302 for Double-X), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Siyah-beyaz film, otomatik seçilen siyah-beyaz bir kağıda basılır (Multigrade veya Double-X için 2302). Polaroid 553 ve Polapan Pro 100 anlık baskılardır, kağıt yoktur. Kullanmak için dokunun, vizörde görmek için basılı tutun.",
- "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Baskı kağıdı: negatifin basıldığı kağıt; baskının kontrastını ve rengini belirler. 2383 ve 2393 sinema baskı filmleridir; Multigrade RC ve FB siyah-beyaz kağıtlardır, 2302 siyah-beyaz bir baskı filmidir."
+ "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Baskı kağıdı: negatifin basıldığı kağıt; baskının kontrastını ve rengini belirler. 2383 ve 2393 sinema baskı filmleridir; Multigrade RC ve FB siyah-beyaz kağıtlardır, 2302 siyah-beyaz bir baskı filmidir.",
+ "Auto Trigger": "Otomatik tetik",
+ "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder.": "Fotoğraf modunda fotoğrafı kendisi çeker: HAREKET, kadrede bir şey hareket ettiğinde (hayvanlar, geçen bir araba, bir zıplama), YILDIRIM, tüm kadre aniden aydınlandığında (yıldırım, havai fişek). Telefonu bir tripod veya destek üzerinde sabit tutun. Düşük, Orta veya Yüksek, onu ne kadar küçük bir değişikliğin tetiklediğini belirler. Açıkken vizörde bir rozet görünür.",
+ "Motion · Low": "Hareket · Düşük",
+ "Motion · Medium": "Hareket · Orta",
+ "Motion · High": "Hareket · Yüksek",
+ "Lightning · Low": "Yıldırım · Düşük",
+ "Lightning · Medium": "Yıldırım · Orta",
+ "Lightning · High": "Yıldırım · Yüksek",
+ "AUTO · MOTION": "OTO · HAREKET",
+ "AUTO · LIGHTNING": "OTO · YILDIRIM"
 }

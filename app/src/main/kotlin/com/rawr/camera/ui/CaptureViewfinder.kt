@@ -83,6 +83,7 @@ internal fun CaptureViewfinder(
         }
         GridOverlay(state.grid, Modifier.matchParentSize(), clearCenter = quick.levelMeterEnabled)
         FilmCompareOverlay(Modifier.matchParentSize())
+        AutoTriggerBadge(Modifier.matchParentSize())  // Rawr 17U fork: AUTO TRIGGER armed
         // Rawr 17U fork: the front camera (picture-in-picture or dual) in video, not in RAW video.
         if (state.captureMode == CaptureMode.Video &&
             com.rawr.camera.video.VideoCodecSettings.codec != com.rawr.camera.video.VideoCodecSettings.Codec.Raw) {

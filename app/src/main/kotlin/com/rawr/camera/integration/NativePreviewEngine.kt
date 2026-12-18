@@ -39,6 +39,11 @@ class NativePreviewEngine {
     external fun setDigitalZoom(zoom: Float)
     /** Bracket preview (from apos-fandango's rawr-xiaomi14u): the held frame's EV from the meter; NaN = off. */
     external fun setBracketPreviewEv(ev: Float)
+    /** Rawr 17U fork: AUTO TRIGGER. mode 0 off, 1 motion, 2 lightning; sensitivity 0 low, 1 medium, 2 high. */
+    external fun autoTriggerArm(mode: Int, sensitivity: Int)
+    external fun autoTriggerDisarm()
+    /** How many times the trigger has fired since the process started (the app fires the shutter on a rise). */
+    external fun autoTriggerCount(): Int
     // NIGHT STAR TRAILS (from apos-fandango's Rawr X14U): the running combine beside a run of long stills.
     external fun trailsArm(frameExposureNs: Long, previewWidth: Int)
     external fun trailsDisarm()

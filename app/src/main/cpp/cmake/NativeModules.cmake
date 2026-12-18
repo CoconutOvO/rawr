@@ -231,6 +231,8 @@ rawrcam_module(capture
     capture/single/SingleFrameCaptureOutputs.cpp
     capture/single/SingleFrameCaptureContextBuilder.cpp
     capture/single/TrailsSession.cpp
+    capture/single/AutoTrigger.cpp
+    capture/single/AutoTriggerDetector.cpp
     capture/multiframe/MultiframeDescription.cpp
     capture/multiframe/mfsr/MfsrCaptureService.cpp
     capture/multiframe/mfsr/MfsrCaptureJob.cpp

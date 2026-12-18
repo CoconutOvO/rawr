@@ -1018,6 +1018,9 @@ data class SettingsValues(
     val shutterSoundFollowSystem: Boolean = true,
     // Take a photo by saying "Cheese" or "Capture" (offline speech recognizer, integration/VoiceShutter.kt). Off by default.
     val voiceShutter: Boolean = false,
+    // Rawr 17U fork: AUTO TRIGGER, the shutter fires when the scene moves or flashes (capture/single/AutoTrigger.cpp):
+    // 0 off, 1-3 motion low/medium/high, 4-6 lightning low/medium/high (model/AutoTriggerSetting.kt). Off by default.
+    val autoTrigger: Int = 0,
     // Stream the viewfinder to the Rawr app on a paired Wear OS watch and take photos from it (integration/WatchRemote.kt).
     val watchRemote: Boolean = false,
     /** Rawr 17U fork: how the TELE cell's optical zoom control looks - "bar", "wheel", "dial" or "rocker". */

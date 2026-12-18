@@ -2147,5 +2147,15 @@
  "ELAPSED": "МИНУЛО",
  "SAVING": "ЗБЕРЕЖЕННЯ",
  "Black-and-white film, printed on a black-and-white paper (Multigrade, or 2302 for Double-X), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Чорно-біла плівка, друкується на чорно-білому папері (Multigrade або 2302 для Double-X), що обирається автоматично. Polaroid 553 і Polapan Pro 100 — миттєві знімки, без паперу. Торкніться, щоб вибрати, утримуйте для перегляду у видошукачі.",
- "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Папір друку: папір, на якому друкується негатив; задає контраст і колір відбитка. 2383 і 2393 - кіноплівки для друку; Multigrade RC і FB — чорно-білі папери, 2302 — чорно-біла позитивна плівка."
+ "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Папір друку: папір, на якому друкується негатив; задає контраст і колір відбитка. 2383 і 2393 - кіноплівки для друку; Multigrade RC і FB — чорно-білі папери, 2302 — чорно-біла позитивна плівка.",
+ "Auto Trigger": "Автоспуск за подією",
+ "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder.": "Сам робить знімок у режимі Фото: РУХ — коли щось рухається в кадрі (тварини, авто, що проїжджає, стрибок), БЛИСКАВКА — коли весь кадр раптово світлішає (блискавки, феєрверк). Тримайте телефон нерухомо на штативі або опорі. Низька, Середня чи Висока — наскільки мала зміна його спрацьовує. Поки він увімкнений, у видошукачі видно значок.",
+ "Motion · Low": "Рух · Низька",
+ "Motion · Medium": "Рух · Середня",
+ "Motion · High": "Рух · Висока",
+ "Lightning · Low": "Блискавка · Низька",
+ "Lightning · Medium": "Блискавка · Середня",
+ "Lightning · High": "Блискавка · Висока",
+ "AUTO · MOTION": "АВТО · РУХ",
+ "AUTO · LIGHTNING": "АВТО · БЛИСКАВКА"
 }

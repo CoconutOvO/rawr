@@ -117,6 +117,47 @@ class MainActivity : ComponentActivity() {
         remote.start()
     }
 
+    // Rawr 17U fork: AUTO TRIGGER (capture/single/AutoTrigger.cpp): armed in Photo, idle, on screen; the native side
+    // counts the frames that fire, this polls the count and fires the shutter on each rise.
+    private var autoTriggerId = 0
+    private var autoTriggerArmedId = 0
+    private var autoTriggerJob: kotlinx.coroutines.Job? = null
+
+    private fun refreshAutoTrigger() {
+        val photo = captureViewModel.controller.state.value.captureMode == CaptureMode.Photo
+        val idle = captureViewModel.recording.state.value.phase == com.rawr.camera.video.RecordingPhase.Idle
+        val setting = com.rawr.camera.model.AutoTriggerSetting.fromId(autoTriggerId)
+        val coordinator = captureViewModel.previewCoordinator
+        if (!(started && photo && idle) || setting == com.rawr.camera.model.AutoTriggerSetting.Off) {
+            autoTriggerJob?.cancel()
+            autoTriggerJob = null
+            if (autoTriggerArmedId != 0) coordinator.autoTriggerDisarm()
+            autoTriggerArmedId = 0
+            com.rawr.camera.ui.AutoTriggerBadgeState.label = null
+            return
+        }
+        if (autoTriggerArmedId == setting.id && autoTriggerJob?.isActive == true) return
+        coordinator.autoTriggerArm(setting.nativeMode, setting.sensitivity)
+        autoTriggerArmedId = setting.id
+        com.rawr.camera.ui.AutoTriggerBadgeState.label = setting.badge
+        com.rawr.camera.ui.AutoTriggerBadgeState.shots = 0
+        autoTriggerJob?.cancel()
+        autoTriggerJob = lifecycleScope.launch {
+            var seen = coordinator.autoTriggerCount()
+            while (true) {
+                delay(30)
+                val count = coordinator.autoTriggerCount()
+                if (count != seen) {
+                    seen = count
+                    if (started) {
+                        captureViewModel.controller.dispatch(TriggerCapture)
+                        com.rawr.camera.ui.AutoTriggerBadgeState.shots++
+                    }
+                }
+            }
+        }
+    }
+
     private fun refreshVoiceShutter() {
         val photo = captureViewModel.controller.state.value.captureMode == CaptureMode.Photo
         val idle = captureViewModel.recording.state.value.phase == com.rawr.camera.video.RecordingPhase.Idle
@@ -158,7 +199,16 @@ class MainActivity : ComponentActivity() {
             }
         }
         lifecycleScope.launch {
-            captureViewModel.controller.state.map { it.captureMode }.distinctUntilChanged().collect { refreshVoiceShutter() }
+            captureViewModel.controller.state.map { it.captureMode }.distinctUntilChanged().collect {
+                refreshVoiceShutter()
+                refreshAutoTrigger()
+            }
+        }
+        lifecycleScope.launch {
+            captureViewModel.autoTriggerSetting.collect {
+                autoTriggerId = it
+                refreshAutoTrigger()
+            }
         }
         lifecycleScope.launch {
             captureViewModel.watchRemoteEnabled.collect {
@@ -167,7 +217,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         lifecycleScope.launch {
-            captureViewModel.recording.state.map { it.phase }.distinctUntilChanged().collect { refreshVoiceShutter() }
+            captureViewModel.recording.state.map { it.phase }.distinctUntilChanged().collect {
+                refreshVoiceShutter()
+                refreshAutoTrigger()
+            }
         }
         // Dev/test hooks: win over persisted settings via the startup override
         // (applied when the settings stream emits, so there is no race).
@@ -396,6 +449,7 @@ class MainActivity : ComponentActivity() {
         started = true
         voicePermissionRefused = false
         refreshVoiceShutter()
+        refreshAutoTrigger()
         refreshWatchRemote()
         if (com.rawr.camera.integration.GripSettings.usb) com.rawr.camera.integration.GripUsbReader.start(this, gripListener)
         else com.rawr.camera.integration.GripUsbReader.stop(this)
@@ -652,6 +706,7 @@ class MainActivity : ComponentActivity() {
         captureViewModel.foreground.pause(this)
         started = false
         voiceShutter?.stop()
+        refreshAutoTrigger()
         watchRemote?.stop()
         com.rawr.camera.integration.GripUsbReader.stop(this)
         gripLeverStop()

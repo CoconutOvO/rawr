@@ -791,6 +791,9 @@ class RawPreviewCoordinator(application: Application) : AutoCloseable {
     fun trailsArm(frameExposureNs: Long, previewWidth: Int) = native.trailsArm(frameExposureNs, previewWidth)
     fun trailsDisarm() = native.trailsDisarm()
     fun trailsStatus(): IntArray = native.trailsStatus()
+    fun autoTriggerArm(mode: Int, sensitivity: Int) = native.autoTriggerArm(mode, sensitivity)
+    fun autoTriggerDisarm() = native.autoTriggerDisarm()
+    fun autoTriggerCount(): Int = native.autoTriggerCount()
     fun trailsPreview(sinceVersion: Int): IntArray? = native.trailsPreview(sinceVersion)
     fun trailsRequestResult(): Boolean = native.trailsRequestResult()
 

@@ -2147,5 +2147,15 @@
  "ELAPSED": "TIEMPO",
  "SAVING": "GUARDANDO",
  "Black-and-white film, printed on a black-and-white paper (Multigrade, or 2302 for Double-X), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Película en blanco y negro, impresa en un papel en blanco y negro (Multigrade, o 2302 para Double-X), elegido automáticamente. Polaroid 553 y Polapan Pro 100 son copias instantáneas, sin papel. Toca para usar, mantén pulsado para verla en el visor.",
- "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Papel de copia: el papel en el que se copia el negativo; define el contraste y el color de la copia. 2383 y 2393 son películas de copia de cine; Multigrade RC y FB son papeles en blanco y negro, 2302 una película de copia en blanco y negro."
+ "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Papel de copia: el papel en el que se copia el negativo; define el contraste y el color de la copia. 2383 y 2393 son películas de copia de cine; Multigrade RC y FB son papeles en blanco y negro, 2302 una película de copia en blanco y negro.",
+ "Auto Trigger": "Disparo automático",
+ "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder.": "Hace la foto solo en el modo Foto: MOVIMIENTO cuando algo se mueve en el encuadre (animales, un coche que pasa, un salto), RAYO cuando todo el encuadre se ilumina de golpe (rayos, fuegos artificiales). Mantén el teléfono quieto en un trípode o apoyo. Baja, Media o Alta indica el cambio mínimo que lo dispara. Mientras está activo, aparece un indicador en el visor.",
+ "Motion · Low": "Movimiento · Baja",
+ "Motion · Medium": "Movimiento · Media",
+ "Motion · High": "Movimiento · Alta",
+ "Lightning · Low": "Rayo · Baja",
+ "Lightning · Medium": "Rayo · Media",
+ "Lightning · High": "Rayo · Alta",
+ "AUTO · MOTION": "AUTO · MOVIMIENTO",
+ "AUTO · LIGHTNING": "AUTO · RAYO"
 }

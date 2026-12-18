@@ -110,6 +110,9 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
     /** Settings > Photo > Capture > Voice Shutter: MainActivity starts and stops its listener from this. */
     val voiceShutterEnabled: kotlinx.coroutines.flow.Flow<Boolean> =
         settingsEditor.values.map { it.voiceShutter }.distinctUntilChanged()
+    /** Rawr 17U fork: AUTO TRIGGER's setting id (model/AutoTriggerSetting.kt). */
+    val autoTriggerSetting: kotlinx.coroutines.flow.Flow<Int> =
+        settingsEditor.values.map { it.autoTrigger }.distinctUntilChanged()
 
     /** Settings > Photo > Capture > Watch Remote: MainActivity starts and stops the watch remote from this. */
     val watchRemoteEnabled: kotlinx.coroutines.flow.Flow<Boolean> =

@@ -1,0 +1,91 @@
+#include "capture/single/AutoTrigger.h"
+
+#include <algorithm>
+#include <cmath>
+
+// Rawr 17U fork: AUTO TRIGGER's detector, apart from the Android buffer code so the host tests can build it.
+namespace rawrcam::capture {
+namespace {
+
+struct Thresholds {
+    float cellEv;     // a cell this much brighter or darker than its background has changed
+    int minCells;     // MOTION: this many changed cells fire
+    float frameEv;    // LIGHTNING: the whole frame this much brighter fires
+};
+
+// Low / medium / high (to be tuned on the 17U). A cell is 1/192 of the frame.
+constexpr Thresholds kThresholds[3] = {{0.70f, 6, 1.00f}, {0.45f, 3, 0.60f}, {0.30f, 2, 0.35f}};
+constexpr int kWarmFrames = 8;           // frames that build the background before anything can fire
+constexpr float kBackgroundFollow = 0.08f;
+constexpr float kGlobalShare = 0.70f;    // MOTION: most of the frame changing at once is the light, not something moving
+constexpr std::uint64_t kHoldMotionNs = 2'000'000'000ull;
+constexpr std::uint64_t kHoldLightningNs = 1'000'000'000ull;
+
+float cellEv(float level, double exposure, float floor) {
+    return float(std::log2(double(std::max(level, floor)) / std::max(exposure, 1.0)));
+}
+
+}  // namespace
+
+void AutoTriggerDetector::configure(Mode mode, int sensitivity) noexcept {
+    mode_ = mode;
+    sensitivity_ = std::clamp(sensitivity, 0, 2);
+    reset();
+}
+
+void AutoTriggerDetector::reset() noexcept {
+    warmFrames_ = 0;
+    holdUntilNs_ = 0;
+}
+
+AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, double exposure, float whiteAboveBlack,
+                                                         std::uint64_t timestampNs) noexcept {
+    Result r;
+    if (mode_ == Mode::Off || !(exposure > 0.0) || !(whiteAboveBlack > 0.0f)) return r;
+    // Below 1% of the range a cell is mostly read noise: it counts as that floor, so dark cells cannot fire.
+    const float floor = whiteAboveBlack * 0.01f;
+    Grid ev{};
+    double sum = 0.0;
+    for (int i = 0; i < kCells; ++i) {
+        ev[i] = cellEv(levels[i], exposure, floor);
+        sum += std::max(levels[i], floor);
+    }
+    const float frame = cellEv(float(sum / kCells), exposure, floor);
+    if (holdUntilNs_ != 0 && timestampNs < holdUntilNs_) return r;
+    if (holdUntilNs_ != 0) {  // the hold after a shot is over: start the background again from what is there now
+        holdUntilNs_ = 0;
+        warmFrames_ = 0;
+    }
+    if (warmFrames_ < kWarmFrames) {
+        const float follow = warmFrames_ == 0 ? 1.0f : 0.3f;
+        for (int i = 0; i < kCells; ++i) background_[i] += follow * (ev[i] - background_[i]);
+        frameBackground_ += follow * (frame - frameBackground_);
+        ++warmFrames_;
+        return r;
+    }
+    const auto& t = kThresholds[sensitivity_];
+    for (int i = 0; i < kCells; ++i) {
+        const float d = std::fabs(ev[i] - background_[i]);
+        r.maxCellEv = std::max(r.maxCellEv, d);
+        if (d >= t.cellEv) ++r.changedCells;
+    }
+    r.frameEv = frame - frameBackground_;
+    if (mode_ == Mode::Motion) {
+        if (r.changedCells >= int(kGlobalShare * kCells)) {  // the light changed: start the background again
+            warmFrames_ = 0;
+            return r;
+        }
+        r.fired = r.changedCells >= t.minCells;
+    } else {
+        r.fired = r.frameEv >= t.frameEv;
+    }
+    if (r.fired) {
+        holdUntilNs_ = timestampNs + (mode_ == Mode::Motion ? kHoldMotionNs : kHoldLightningNs);
+        return r;
+    }
+    for (int i = 0; i < kCells; ++i) background_[i] += kBackgroundFollow * (ev[i] - background_[i]);
+    frameBackground_ += kBackgroundFollow * (frame - frameBackground_);
+    return r;
+}
+
+}  // namespace rawrcam::capture

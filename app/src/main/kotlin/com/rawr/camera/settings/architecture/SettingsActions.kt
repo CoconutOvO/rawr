@@ -128,6 +128,8 @@ data class SetUltraHdrEnabled(val enabled: Boolean) : SettingsApplicationAction
 data class SetShutterSound(val enabled: Boolean) : SettingsApplicationAction
 data class SetShutterSoundFollowSystem(val enabled: Boolean) : SettingsApplicationAction
 data class SetVoiceShutter(val enabled: Boolean) : SettingsApplicationAction
+/** Rawr 17U fork: AUTO TRIGGER (model/AutoTriggerSetting.kt id). */
+data class SetAutoTrigger(val id: Int) : SettingsApplicationAction
 data class SetWatchRemote(val enabled: Boolean) : SettingsApplicationAction
 /** Rawr 17U fork: the TELE control's look (TeleZoomStyle id). */
 data class SetTeleZoomStyle(val id: String) : SettingsApplicationAction

@@ -24,6 +24,7 @@
 #include "camera/NativeCameraController.h"
 #include "capture/CaptureRequest.h"
 #include "capture/single/TrailsSession.h"
+#include "capture/single/AutoTrigger.h"
 #include "color/DcpProfile.h"
 #include "diagnostics/logging/RuntimeTraceRecorder.h"
 #include "jni/CaptureGps.h"
@@ -1266,6 +1267,21 @@ Java_com_rawr_camera_integration_NativePreviewEngine_installJavaCameraBackend(JN
 extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_integration_NativePreviewEngine_setBracketPreviewEv(
     JNIEnv*, jobject, jfloat ev) {
     x14u::bracketPreviewEv().store(float(ev), std::memory_order_relaxed);
+}
+
+// ---- Rawr 17U fork: AUTO TRIGGER (Photo): fires the shutter when the scene moves or flashes. ---------------------------
+// mode 0 off, 1 motion, 2 lightning; sensitivity 0 low, 1 medium, 2 high.
+extern "C" JNIEXPORT void JNICALL
+Java_com_rawr_camera_integration_NativePreviewEngine_autoTriggerArm(JNIEnv*, jobject, jint mode, jint sensitivity) {
+    rawrcam::capture::AutoTrigger::instance().arm(int(mode), int(sensitivity));
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_rawr_camera_integration_NativePreviewEngine_autoTriggerDisarm(JNIEnv*, jobject) {
+    rawrcam::capture::AutoTrigger::instance().disarm();
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_rawr_camera_integration_NativePreviewEngine_autoTriggerCount(JNIEnv*, jobject) {
+    return jint(rawrcam::capture::AutoTrigger::instance().triggerCount());
 }
 
 // ---- NIGHT STAR TRAILS (from apos-fandango's Rawr X14U, Dec 17) ---------------------------------------------------
