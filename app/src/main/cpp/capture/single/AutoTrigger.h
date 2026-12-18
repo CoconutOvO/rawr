@@ -30,6 +30,7 @@ class AutoTriggerDetector {
         int changedCells = 0;     // cells past the motion threshold
         float maxCellEv = 0.0f;   // largest cell change (EV, either way)
         float frameEv = 0.0f;     // whole-frame change (EV, brighter > 0)
+        int usableCells = 0;      // cells compared (not near black or clipping, not flickering)
     };
 
     // sensitivity: 0 low, 1 medium, 2 high.

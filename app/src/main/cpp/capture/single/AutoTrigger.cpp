@@ -45,12 +45,13 @@ void AutoTrigger::observeFrame(AImage* image, AHardwareBuffer* ahb, int acquireF
     const auto r = detector_.observe(*grid, double(exposureTimeNs) * double(sensitivity), white - black, timestampNs);
     if (r.fired) {
         count_.fetch_add(1, std::memory_order_relaxed);
-        AT_LOGI("AUTO_TRIGGER_FIRE changedCells=%d maxCellEv=%.2f frameEv=%.2f exposureNs=%lld iso=%d ts=%llu",
-                r.changedCells, r.maxCellEv, r.frameEv, (long long)exposureTimeNs, sensitivity,
+        AT_LOGI("AUTO_TRIGGER_FIRE changedCells=%d usable=%d maxCellEv=%.2f frameEv=%.2f exposureNs=%lld iso=%d ts=%llu",
+                r.changedCells, r.usableCells, r.maxCellEv, r.frameEv, (long long)exposureTimeNs, sensitivity,
                 (unsigned long long)timestampNs);
     } else if (timestampNs - lastStatsLogNs_ >= 1'000'000'000ull) {
         lastStatsLogNs_ = timestampNs;
-        AT_LOGI("AUTO_TRIGGER_STATS changedCells=%d maxCellEv=%.2f frameEv=%.2f", r.changedCells, r.maxCellEv,
+        AT_LOGI("AUTO_TRIGGER_STATS changedCells=%d usable=%d maxCellEv=%.2f frameEv=%.2f", r.changedCells,
+                r.usableCells, r.maxCellEv,
                 r.frameEv);
     }
 }

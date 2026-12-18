@@ -15,10 +15,12 @@ struct Thresholds {
 
 // Low / medium / high (to be tuned on the 17U). A cell is 1/192 of the frame.
 constexpr Thresholds kThresholds[3] = {{0.70f, 6, 1.00f}, {0.45f, 3, 0.60f}, {0.30f, 2, 0.35f}};
-constexpr int kWarmFrames = 12;          // frames that build the background before anything can fire
+constexpr int kWarmFrames = 16;          // frames that build the background before anything can fire
 constexpr int kStableFrames = 8;         // frames of unchanged exposure before the background is built
 constexpr float kBackgroundFollow = 0.08f;
-constexpr float kGlobalShare = 0.70f;    // MOTION: most of the frame changing at once is the light, not something moving
+constexpr float kGlobalShare = 0.50f;    // MOTION: half the frame changing at once is the light, not something moving
+constexpr float kGlobalFrameEv = 0.30f;  // MOTION: the whole frame this much brighter or darker is the light too
+constexpr float kFlickerEv = 0.20f;      // a cell wandering this much on its own (a flickering LED, a TV) is left out
 constexpr std::uint64_t kHoldMotionNs = 3'000'000'000ull;
 constexpr std::uint64_t kHoldLightningNs = 1'000'000'000ull;
 
@@ -74,10 +76,13 @@ AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, dou
     if (warmFrames_ < kWarmFrames) {
         const float follow = warmFrames_ == 0 ? 1.0f : 0.25f;
         for (int i = 0; i < kCells; ++i) {
-            if (warmFrames_ == 0) deviation_[i] = 0.05f;
-            else deviation_[i] += 0.25f * (std::fabs(ev[i] - background_[i]) - deviation_[i]);
+            // The largest frame-to-frame wander seen while the background builds: a flickering LED or a TV
+            // swings far more than sensor noise.
+            if (warmFrames_ == 0) deviation_[i] = 0.0f;
+            else deviation_[i] = std::max(deviation_[i], std::fabs(ev[i] - background_[i]));
             background_[i] += follow * (ev[i] - background_[i]);
-            usable_[i] = levels[i] > 2.0f * floor && levels[i] < clip;
+            const bool inRange = levels[i] > 2.0f * floor && levels[i] < clip;
+            usable_[i] = (warmFrames_ == 0 ? true : usable_[i]) && inRange;
         }
         frameBackground_ += follow * (frame - frameBackground_);
         ++warmFrames_;
@@ -86,17 +91,19 @@ AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, dou
     const auto& t = kThresholds[sensitivity_];
     int usable = 0;
     for (int i = 0; i < kCells; ++i) {
-        if (!usable_[i]) continue;
+        if (!usable_[i] || deviation_[i] > kFlickerEv) continue;
         ++usable;
         const float d = std::fabs(ev[i] - background_[i]);
         r.maxCellEv = std::max(r.maxCellEv, d);
         // Past the sensitivity's step and well past the cell's own wander (noise, a flickering screen).
-        if (d >= std::max(t.cellEv, 4.0f * deviation_[i])) ++r.changedCells;
+        if (d >= std::max(t.cellEv, 3.0f * deviation_[i])) ++r.changedCells;
     }
     r.frameEv = frame - frameBackground_;
+    r.usableCells = usable;
     bool over = false;
     if (mode_ == Mode::Motion) {
-        if (usable > 0 && r.changedCells >= int(kGlobalShare * usable)) {  // the light changed: start again
+        if (usable == 0 || r.changedCells >= int(kGlobalShare * usable) ||
+            std::fabs(r.frameEv) >= kGlobalFrameEv) {  // the light changed (or nothing usable): start again
             warmFrames_ = 0;
             pending_ = 0;
             return r;
@@ -115,8 +122,10 @@ AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, dou
     }
     if (!over) {
         for (int i = 0; i < kCells; ++i) {
+            // A cell that starts flickering later is left out too (its wander only grows here; it is learnt again
+            // with the background after each shot).
             const float d = std::fabs(ev[i] - background_[i]);
-            deviation_[i] += kBackgroundFollow * (std::min(d, 0.5f) - deviation_[i]);
+            if (d < t.cellEv) deviation_[i] = std::max(deviation_[i] * 0.995f, d);
             background_[i] += kBackgroundFollow * (ev[i] - background_[i]);
         }
         frameBackground_ += kBackgroundFollow * (frame - frameBackground_);
