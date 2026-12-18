@@ -6,7 +6,7 @@
 
 > **Rawr 17U - unofficial modified version of Rawr.**
 > Based on Rawr 0.5.2 by adityawarmanfw (GPL-3.0-only, see `NOTICE` and `LICENSE`), synced with its main
-> branch up to #204 (its capture elements UI, #188 and #193, is the Original layout):
+> branch up to #227 (its capture elements UI, #188 and #193, is the Original layout):
 > [github.com/adityawarmanfw/rawr](https://github.com/adityawarmanfw/rawr)
 >
 > Modified by Paulo Gonçalves ([@utalpt](https://github.com/utalpt)), November 2026. Not affiliated with
@@ -87,7 +87,8 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   the top bar. The JPEG and its gain map are cropped, the DNG stays full; 3:2 and 16:9 fill the screen width
   in the viewfinder, like 16:9 video. *(Already in Rawr: Ed's #201.)*
 - **Digital zoom:** pinch the viewfinder for up to 16x on the lens in use (Settings > Viewfinder & controls > Pinch to
-  zoom), each lens with its own zoom. The JPEG is the zoomed area; the DNG stays the whole frame with the zoom in its
+  zoom), each lens with its own zoom. The JPEG is the zoomed area (its Ultra HDR gain map resized without false
+  colour in clipped highlights, after apos-fandango's fix in his Rawr X14U); the DNG stays the whole frame with the zoom in its
   EXIF. In HEVC and APV video the zoom set before recording is recorded (not in RAW video, not with gyro
   stabilisation); with **Pinch while recording** (Settings > Display & Control, in testing) the recording follows
   the pinch too, without gyro stabilisation (at 4K60 a few frames can drop when the zoom leaves 1x: 27 of 660 in our
@@ -195,8 +196,8 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   (Ed's launcher glyph, the default), one's own image, or none; "Save as my frame" keeps a design (My frames). The
   frame is drawn after the JPEG is saved - by default a second file named -FRAME beside the original - keeping the
   photo's EXIF and its Ultra HDR gain map. On photos, merged HDR brackets, merged panoramas and what the Renderer
-  develops; DNGs are never changed; JPEGs over 52 MP get no frame. No brand marks ship with the app. On the 17U: 0.5-0.7 s
-  for a 12.6 MP photo.
+  develops; DNGs are never changed; JPEGs over 52 MP get no frame. No brand marks ship with the app. Holding a frame
+  on the Frames screen shows it large. On the 17U: 0.5-0.7 s for a 12.6 MP photo.
 - **Flash and torch** (in testing; from apos-fandango's Rawr X14U): a button beside the timer. Photo: OFF / AUTO /
   ON / TORCH (AUTO and ON meter with a pre-flash and fire on a single-frame photo; with multiframe on, Ed's #202
   merges a burst of flash-lit frames, asked at 30 fps on the 17U so the sensor keeps the viewfinder's mode); Video:
@@ -217,8 +218,9 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   **Wheel**, **Dial** or **Rocker** on the viewfinder's edge, reused from the
   [Telezoom](https://github.com/utalpt/x17u-telezoom) module; **Tele Zoom Always On** keeps it on screen while
   the tele is selected (held sideways with the bottom layout kept, an edge style sits at the picture's edge by the thumb and gives way to what opens over the picture's foot). The tele opens at 75 mm (3.2x); Settings > Lenses lists its modes as
-  "Tele Normal", "Tele DCG"... (7 instead of 14: the 3.2x ones were the 4.3x ones at rest, spotted by @rifandaadam). EXIF and DNG name the real focal length. The
-  vendor tags were found by Anton Tretiakov (@designation_zero).
+  "Tele Normal", "Tele DCG"... (7 instead of 14: the 3.2x ones were the 4.3x ones at rest, spotted by @rifandaadam). EXIF and DNG name the real focal length, and
+  its aperture follows the zoom (f/2.39 at 75 mm to f/2.96 at 100 mm, from the stock camera's EXIF; Steve's table,
+  with 80 and 95 mm added here). The vendor tags were found by Anton Tretiakov (@designation_zero).
 
   <img src="docs/assets/screens/tele-zoom-controls.jpg" alt="Tele Zoom Control: Bar, Tape, Wheel, Dial, Rocker" width="540">
 
@@ -305,7 +307,8 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   > Layout, one page for the four layouts: Studio, Minimal, Classic or Original, the buttons, and the colours); what is in
   use takes the theme's accent (EMBER red by default, LEICA, MONO, STEEL, SAGE, AMBER, GREEN, BLUE or your own), also
   in the settings' icons and titles. Held sideways, the bottom layout kept or a panel beside the picture. The gallery
-  button shows the newest photo or video, also in Video. **STAB** (Video) sets the gyro stabilisation.
+  button shows the newest photo or video, also in Video. **STAB** (Video) sets the gyro stabilisation (with the RAW
+  codec it reads RAW: RAW video is not stabilised).
 - **Mode tabs** (apos-fandango's NIGHT, LONG and PANO modes; the fixed tabs this fork's): PHOTO, VIDEO, NIGHT, LONG and PANO, no scrolling strip; held sideways they fit in the
   side panel. The NIGHT, LONG and DRIVE rows sit across the picture where the FILM sheet opens; a long press on any
   of their chips explains it, a double tap puts it back to its first value. Long names (film cards, the LOOK name,
@@ -316,7 +319,9 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
 - **Gallery button:** the newest Rawr photo or video that is really there (not in the trash, not a file deleted
   outside the gallery, only Rawr's own folders); a merged photo shows its JPEG; with none, a tap opens the phone's
   gallery. A tap opens the photo as camera apps do, with the rest of the camera roll (Ami's report on Ed's
-  Telegram); galleries without that keep the old way.
+  Telegram); galleries without that keep the old way. **Gallery app** (Settings > Viewfinder & Controls; Solarvors's
+  report on Telegram): the app it opens - Automatic (the one Android uses for photos), a gallery, or any app that opens
+  photos.
 - **Fn key drawn as a key:** people took Fn's flat disc for a part of the LOOK key it shares a capsule with, and did
   not find the options behind it. It is now a disc standing in a dark well, lit from above, pressed in while Fn is
   open, with a hairline groove between it and LOOK.
@@ -430,7 +435,8 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   30 fps it also goes to 1/50 and 1/30, which record at 30 fps, as the 17 Ultra's camera app does.
 - **RAW video (testing)** (Settings > Video > Codec: RAW): the sensor's RAW frames, losslessly compressed (lossless
   JPEG / LJ92, as in compressed CinemaDNG) on the GPU with Vulkan compute (CPU NEON fallback, bit-identical; the
-  first frame of each take is decoded back and checked), written with the sound to one `.rraw` file (the recording starts at once: its buffers grow while it runs); each frame
+  first frame of each take is decoded back and checked), written with the sound to one `.rraw` file (the recording starts at once: its buffers grow while it runs; the sound
+  stamped by the recording clock, so editors that place it by its stamps keep it whole); each frame
   carries its black and white levels, neutral, ISO and shutter, and the camera's lens shading map whenever it changes
   (the CinemaDNG conversion applies it as a GainMap, so the lens vignetting is corrected, and adds the lens distortion as
   WarpRectilinear where the camera reports one, the 0.6x on the 17U, with Settings' video distortion correction on;
