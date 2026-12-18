@@ -316,8 +316,9 @@ internal fun FilmSimLook.withDiscrete(action: SetFilmSimDiscreteValue): FilmSimL
         // as in the cinema), a colour negative on a colour paper; PAPER can still change it afterwards.
         val bw = v in FilmStocks.bwFilmIndices
         val paper = when {
-            bw && v == FilmStocks.DOUBLE_X_FILM && applied.paper !in FilmStocks.bwPaperIndices -> FilmStocks.PRINT_2302_PAPER
-            bw && applied.paper !in FilmStocks.bwPaperIndices -> FilmStocks.BW_DEFAULT_PAPER
+            bw && v == FilmStocks.DOUBLE_X_FILM -> FilmStocks.PRINT_2302_PAPER
+            bw && (applied.paper !in FilmStocks.bwPaperIndices || applied.paper == FilmStocks.PRINT_2302_PAPER) ->
+                FilmStocks.BW_DEFAULT_PAPER
             !bw && applied.paper in FilmStocks.bwPaperIndices -> FilmStocks.COLOR_DEFAULT_PAPER
             else -> applied.paper
         }
