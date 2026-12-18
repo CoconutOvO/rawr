@@ -83,6 +83,8 @@ struct JpegCaptureContext {
     std::optional<std::array<float, 2>> captureSensorSizeMm;
     LensIdentityOptics captureLensOptics;
     std::int32_t captureLensFacing = -1;
+    // Rawr 17U fork: the profile lens the frame came from ("1x ISZ", "Tele DCG"), for the lens as used in the EXIF.
+    std::string captureLensId;
     // Re-rendered DNGs preserve source lens metadata instead of generating names.
     std::optional<std::uint16_t> focalLength35mm;
     std::optional<std::array<double, 4>> lensSpecification;

@@ -47,6 +47,7 @@
 #include "camera/ViewfinderExposure.h"
 #include "geometry/OrientationTransform.h"
 #include "metadata/MetadataDiagnostics.h"
+#include "encoding/LensMetadata.h"
 
 namespace rawrcam::camera {
 namespace {
@@ -1860,16 +1861,19 @@ struct NativeCameraController::Impl final : CameraEventSink {
                                        requests.latestSubmittedSerial());
         captureChanged.notify_all();
         if (!actions.frame) return;
-        // Rawr 17U fork: on the tele, the HAL reports the 75 mm focal length whatever position the optics were sent to
-        // (xiaomi.zoomRatio.debug.setZoomRatioCode, 3.2 = 75 mm to 4.3 = 100 mm, 0.044 per mm as in Telezoom). The
-        // frame's focal length follows the position its own result carries, so EXIF and DNG name the real one.
+        // Rawr 17U fork: on the tele, the HAL reports the 75 mm focal length and f/2.39 whatever position the optics
+        // were sent to (xiaomi.zoomRatio.debug.setZoomRatioCode, 3.2 = 75 mm to 4.3 = 100 mm, 0.044 per mm as in
+        // Telezoom). The frame's focal length and aperture follow the position its own result carries, from the stock
+        // camera's EXIF at 75/85/90/100 mm (encoding/LensMetadata.h): EXIF and DNG name the real ones.
         // Only while the HAL still reports the 75 mm end (19.9 mm on the 17 Ultra), so a HAL that reports the real
         // focal length is never scaled twice.
         if (actions.frame->focalLengthMm && *actions.frame->focalLengthMm < 21.0f) {
             if (const auto code = deviceSession.vendorResultReal(result, "xiaomi.zoomRatio.debug.setZoomRatioCode");
                 code && *code >= 3.2 && *code <= 4.31) {
                 const double mm = 75.0 + (*code - 3.2) / 0.044;
-                actions.frame->focalLengthMm = float(*actions.frame->focalLengthMm * mm / 75.0);
+                const auto zoomExif = rawrcam::encoding::teleZoomExif(mm);
+                actions.frame->focalLengthMm = zoomExif.focalMm;
+                actions.frame->aperture = zoomExif.fNumber;
             }
         }
         // The decision frame only fills the discarded companion: no viewfinder

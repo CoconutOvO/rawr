@@ -178,6 +178,7 @@ void applySingleFrameCaptureMetadata(encoding::jpeg::JpegCaptureContext& output,
                                                                      captured.metadata.scalerCropRegion);
     output.captureSensorSizeMm = camera.sensorPhysicalSizeMm;
     output.captureLensFacing = camera.lensFacing;
+    output.captureLensId = camera.lensId;
     const auto widestAperture = encoding::widestLensAperture(camera.availableApertures);
     output.captureLensOptics = encoding::lensIdentityOptics(camera.availableFocalLengthsMm, widestAperture);
     output.lensSpecification = encoding::lensSpecification(camera.availableFocalLengthsMm, widestAperture);

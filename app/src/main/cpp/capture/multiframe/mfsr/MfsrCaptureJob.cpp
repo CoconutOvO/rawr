@@ -1296,6 +1296,7 @@ void MfsrCaptureJob::runStages(Published& published) {
                     camera.geometry.activeArray, job->referenceMetadata.scalerCropRegion);
                 mergedJpeg.output.captureSensorSizeMm = camera.sensorPhysicalSizeMm;
                 mergedJpeg.output.captureLensFacing = camera.lensFacing;
+                mergedJpeg.output.captureLensId = camera.lensId;
                 const auto widestAperture = rawrcam::encoding::widestLensAperture(camera.availableApertures);
                 mergedJpeg.output.captureLensOptics =
                     rawrcam::encoding::lensIdentityOptics(camera.availableFocalLengthsMm, widestAperture);
