@@ -56,19 +56,25 @@ private fun AutoTriggerSetting.trayLabel(): String = when (this) {
     AutoTriggerSetting.LightningHigh -> "LGT H"
 }
 
-private class MenuOption(val label: String, val tray: String, val selected: Boolean, val tag: String, val pick: () -> Unit)
+/**
+ * [tray] is the key's value and [trayName] the small name under it in the Dock tray: "Timer" or "Auto", so the two
+ * OFF keys read apart (Dec 19 screenshot: two bare OFF keys, the names cut to "Motion · Lo").
+ */
+private class MenuOption(
+    val label: String, val tray: String, val trayName: String, val selected: Boolean, val tag: String, val pick: () -> Unit
+)
 
 private fun menuGroups(state: CaptureUiState, dispatch: CaptureDispatch): List<Pair<String, List<MenuOption>>> {
     val auto = AutoTriggerSetting.fromId(AutoTriggerControl.setting)
     val timer = "Timer" to TimerChoices.map { t ->
-        MenuOption(t.label, t.shortLabel, t == state.selfTimer, "topbar_timer_${t.name}") { dispatch(SetCaptureSelfTimer(t)) }
+        MenuOption(t.label, t.shortLabel, "Timer", t == state.selfTimer, "topbar_timer_${t.name}") { dispatch(SetCaptureSelfTimer(t)) }
     }
     // AUTO TRIGGER works in Photo only: video's TIMER menu holds the timer alone.
     if (state.captureMode != CaptureMode.Photo) return listOf(timer)
     return listOf(
         timer,
         "Auto Trigger" to AutoTriggerSetting.entries.map { a ->
-            MenuOption(a.label, a.trayLabel(), a == auto, "topbar_auto_${a.name}") { AutoTriggerControl.onSet(a.id) }
+            MenuOption(a.label, a.trayLabel(), "Auto", a == auto, "topbar_auto_${a.name}") { AutoTriggerControl.onSet(a.id) }
         }
     )
 }
@@ -78,7 +84,7 @@ internal fun openShutterTimerMenu(state: CaptureUiState, dispatch: CaptureDispat
     if (!DockLayout.active) return true
     val groups = menuGroups(state, dispatch)
     DockTray.toggle(DockTray.Spec("timer_auto", "TIMER · AUTO", groups.flatMap { (_, options) ->
-        options.map { o -> DockTray.Item(o.tray, o.label, o.selected, o.tag, o.pick) }
+        options.map { o -> DockTray.Item(o.tray, o.trayName, o.selected, o.tag, o.pick) }
     }))
     return false
 }
