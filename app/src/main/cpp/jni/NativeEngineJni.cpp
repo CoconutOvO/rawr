@@ -24,6 +24,7 @@
 #include "camera/NativeCameraController.h"
 #include "capture/CaptureRequest.h"
 #include "capture/single/TrailsSession.h"
+#include "capture/single/CombineSession.h"
 #include "capture/single/AutoTrigger.h"
 #include "color/DcpProfile.h"
 #include "diagnostics/logging/RuntimeTraceRecorder.h"
@@ -1327,4 +1328,49 @@ Java_com_rawr_camera_integration_NativePreviewEngine_trailsPreview(JNIEnv* env, 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_rawr_camera_integration_NativePreviewEngine_trailsRequestResult(JNIEnv*, jobject) {
     return rawrcam::capture::TrailsSession::instance().requestResult() ? JNI_TRUE : JNI_FALSE;
+}
+// Rawr 17U fork: DRIVE on DOUBLE (kind 1) / DIPTYCH (kind 2), CombineSession.
+extern "C" JNIEXPORT void JNICALL
+Java_com_rawr_camera_integration_NativePreviewEngine_combineArm(JNIEnv*, jobject, jint kind, jint previewWidth) {
+    rawrcam::capture::CombineSession::instance().arm(
+        kind == 2 ? rawrcam::capture::CombineSession::Kind::Diptych : rawrcam::capture::CombineSession::Kind::Double,
+        static_cast<uint32_t>(std::max(64, previewWidth)));
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_rawr_camera_integration_NativePreviewEngine_combineDisarm(JNIEnv*, jobject) {
+    rawrcam::capture::CombineSession::instance().disarm();
+}
+// [frames kept, frames refused, kind (0 = not armed), result pending].
+extern "C" JNIEXPORT jintArray JNICALL
+Java_com_rawr_camera_integration_NativePreviewEngine_combineStatus(JNIEnv* env, jobject) {
+    const auto s = rawrcam::capture::CombineSession::instance().status();
+    const jint v[4] = {jint(s.frames), jint(s.refused), jint(s.kind), s.resultPending ? 1 : 0};
+    jintArray out = env->NewIntArray(4);
+    if (out) env->SetIntArrayRegion(out, 0, 4, v);
+    return out;
+}
+// The first frame's picture newer than `sinceVersion`: [width, height, 1, version, ARGB pixels...], or null.
+extern "C" JNIEXPORT jintArray JNICALL
+Java_com_rawr_camera_integration_NativePreviewEngine_combinePreview(JNIEnv* env, jobject, jint sinceVersion) {
+    rawrcam::capture::CombineSession::Preview p;
+    if (!rawrcam::capture::CombineSession::instance().preview(static_cast<uint32_t>(sinceVersion), p)) return nullptr;
+    const std::size_t n = std::size_t(p.width) * p.height;
+    if (n == 0 || p.rgba.size() < n * 4) return nullptr;
+    std::vector<jint> v(n + 4);
+    v[0] = jint(p.width);
+    v[1] = jint(p.height);
+    v[2] = 1;
+    v[3] = jint(p.version);
+    for (std::size_t i = 0; i < n; ++i) {
+        const uint8_t* px = &p.rgba[i * 4];
+        v[i + 4] = jint((0xFFu << 24) | (uint32_t(px[0]) << 16) | (uint32_t(px[1]) << 8) | uint32_t(px[2]));
+    }
+    jintArray out = env->NewIntArray(jsize(v.size()));
+    if (out) env->SetIntArrayRegion(out, 0, jsize(v.size()), v.data());
+    return out;
+}
+// Both frames are in: the next still request takes the result.
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_rawr_camera_integration_NativePreviewEngine_combineRequestResult(JNIEnv*, jobject) {
+    return rawrcam::capture::CombineSession::instance().requestResult() ? JNI_TRUE : JNI_FALSE;
 }

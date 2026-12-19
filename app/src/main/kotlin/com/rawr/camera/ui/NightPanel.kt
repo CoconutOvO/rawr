@@ -212,7 +212,27 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier, fi
     ) {
         val r = run
         val bracketOn by com.rawr.camera.burst.BurstDrive.bracketOn.collectAsState()
-        if (bracketOn) {
+        val combineKind by com.rawr.camera.burst.BurstDrive.combineKind.collectAsState()
+        if (combineKind != 0) {
+            // Rawr 17U fork: DOUBLE / DIPTYCH (burst/CombineDrive): which photo of the two is next, and CANCEL once the
+            // first is in; the last set's result for a few seconds.
+            val cr by com.rawr.camera.burst.CombineDrive.run.collectAsState()
+            val cLast by com.rawr.camera.burst.CombineDrive.last.collectAsState()
+            var showLast by remember { androidx.compose.runtime.mutableStateOf(false) }
+            androidx.compose.runtime.LaunchedEffect(cLast) {
+                showLast = cLast.isNotEmpty()
+                if (showLast) { delay(4000); showLast = false }
+            }
+            val c = cr?.takeIf { it.kind == combineKind }
+            NightChip(com.rawr.camera.burst.CombineDrive.name(combineKind), "DRIVE", true, o, "combine_kind", width = 92.dp)
+            NightChip(if (c?.busy == true) "…" else "${(c?.taken ?: 0) + 1}/2", "PHOTO", c != null, o, "combine_photo")
+            if (c != null && !c.busy && dispatch != null) NightChip("CANCEL", "SET", false, o, "combine_cancel") {
+                dispatch(com.rawr.camera.architecture.CancelCombine)
+            }
+            else NightChip(if (showLast) cLast else if (combineKind == com.rawr.camera.burst.CombineDrive.DOUBLE) "RAW" else "½ + ½",
+                if (showLast) "LAST" else if (combineKind == com.rawr.camera.burst.CombineDrive.DOUBLE) "BLEND" else "FRAMES",
+                showLast, o, "combine_info", width = 96.dp)
+        } else if (bracketOn) {
             // BRACKET: photos in the set and the step between them; the set is centred on the meter.
             val bracketFrames by com.rawr.camera.burst.BurstDrive.bracketFrames.collectAsState()
             val stepThirds by com.rawr.camera.burst.BurstDrive.bracketStepThirds.collectAsState()
@@ -491,6 +511,12 @@ private fun chipHelp(tag: String, label: String): String? = when (tag) {
     "burst_info" -> "RAW: how long the burst lasts; its frames go into one .rraw file."
     "burst_viewer" -> "Bursts: opens the burst viewer, to save frames as DNG or stack them."
     "burst_stop", "bracket_stop" -> "Tap the shutter to stop early."
+    "combine_kind" -> "DOUBLE lays two photos over each other, as film exposed twice; DIPTYCH puts the middle half of " +
+        "each side by side, as a half-frame camera. Both are made from the RAW. Change it with DRIVE."
+    "combine_photo" -> "Which photo of the two the shutter takes next. Each is also saved on its own; the combined one " +
+        "is saved after the second."
+    "combine_cancel" -> "Gives up this set after its first photo (that photo stays)."
+    "combine_info" -> "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side."
     else -> null
 }
 

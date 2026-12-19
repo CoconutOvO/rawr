@@ -1,5 +1,6 @@
 #include "capture/single/SingleFrameCoordinator.h"
 #include "capture/single/TrailsSession.h"
+#include "capture/single/CombineSession.h"
 
 #include <android/log.h>
 #include <sys/resource.h>
@@ -170,6 +171,8 @@ class SingleFrameCoordinator::Impl {
         // NIGHT STAR TRAILS (from apos-fandango's Rawr X14U): the run's result, asked for just before this request,
         // is this still's frame; no camera frame is waited for.
         auto adopted = TrailsSession::instance().takeResult();
+        // Rawr 17U fork: DRIVE on DOUBLE / DIPTYCH, the same way: the set's result is this still's frame.
+        if (!adopted) adopted = CombineSession::instance().takeResult();
         if (adopted) {
             entry->shot->adoptReady(std::move(*adopted));
             entry->prepared.store(true);

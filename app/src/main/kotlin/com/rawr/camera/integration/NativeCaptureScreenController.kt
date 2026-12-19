@@ -62,6 +62,9 @@ class NativeCaptureScreenController(
         const val TRAILS_STOP_TEMP_C = 45f
         /** A frame not in by its exposure plus this is counted lost (three in a row end the run). */
         const val TRAILS_FRAME_MARGIN_MS = 15_000L
+        /** DRIVE on DOUBLE: the first photo's ghost width; a set's photo given up after this long. */
+        const val COMBINE_PREVIEW_WIDTH = 960
+        const val COMBINE_FRAME_MARGIN_MS = 10_000L
     }
 
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -332,6 +335,8 @@ class NativeCaptureScreenController(
             StopNight -> stopNight()
             is StartBracket -> startBracket(action)
             is com.rawr.camera.architecture.PreviewBracketFrame -> previewBracket(action.ev)
+            is com.rawr.camera.architecture.PressCombine -> pressCombine(action.kind)
+            com.rawr.camera.architecture.CancelCombine -> cancelCombine()
         }
     }
 
@@ -781,6 +786,89 @@ class NativeCaptureScreenController(
                 coordinator.trailsDisarm()
             }
         }
+    }
+
+    // ---- DRIVE on DOUBLE / DIPTYCH (Rawr 17U fork) ----------------------------------------------------------------
+    // Two presses, two ordinary photos (single frames, saved as usual, named _1 / _2); native keeps both RAWs
+    // (CombineSession) and after the second the combined one is taken as a third still that adopts the result, as
+    // NIGHT STAR TRAILS' result is (runTrails above, from apos-fandango's Rawr X14U). DOUBLE shows the first photo as a
+    // ghost over the viewfinder while the second is framed.
+    private var combineJob: Job? = null
+
+    private fun pressCombine(kind: Int) {
+        val drive = com.rawr.camera.burst.CombineDrive
+        if (combineJob?.isActive == true || nightJob?.isActive == true || bracketJob?.isActive == true) return
+        val token = foregroundToken() ?: return
+        val run = drive.run.value
+        val name = com.rawr.camera.burst.CombineDrive.name(kind)
+        if (run == null || run.kind != kind) {
+            // Not on the full-size (50 MP / 200 MP) routes: their frames don't come through as one packed RAW.
+            if (state.value.fullSizeCapture) {
+                android.util.Log.i("RawrCombine", "COMBINE_REFUSED full-size route")
+                drive.finished("not on 50 MP")
+                return
+            }
+            coordinator.combineArm(kind, COMBINE_PREVIEW_WIDTH)
+        }
+        val shot = (run?.takeIf { it.kind == kind }?.taken ?: 0) + 1
+        drive.set((run?.takeIf { it.kind == kind } ?: com.rawr.camera.burst.CombineDrive.Run(kind)).copy(busy = true))
+        combineJob = scope.launch {
+            var ok = false
+            try {
+                val before = coordinator.combineStatus()
+                drive.shooting = true
+                com.rawr.camera.storage.CaptureFileNames.setNextStillSuffix("_${name}_$shot")
+                enqueueStillCapture(token)
+                // This photo's RAW kept (or refused), or given up after a margin.
+                val limit = android.os.SystemClock.uptimeMillis() + COMBINE_FRAME_MARGIN_MS
+                while (android.os.SystemClock.uptimeMillis() < limit) {
+                    delay(100L)
+                    val s = coordinator.combineStatus()
+                    if (s[0] > before[0]) { ok = true; break }
+                    if (s[1] > before[1]) break
+                }
+                android.util.Log.i("RawrCombine", "COMBINE_SHOT kind=$name n=$shot kept=$ok status=${coordinator.combineStatus().joinToString(",")}")
+                if (!ok) {
+                    coordinator.combineDisarm()
+                    drive.finished("photo $shot not kept")
+                    return@launch
+                }
+                if (shot == 1) {
+                    val p = if (kind == com.rawr.camera.burst.CombineDrive.DOUBLE) coordinator.combinePreview(0) else null
+                    drive.set(com.rawr.camera.burst.CombineDrive.Run(kind, taken = 1,
+                        ghostWidth = p?.get(0) ?: 0, ghostHeight = p?.get(1) ?: 0,
+                        ghost = p?.copyOfRange(4, p.size), version = p?.get(3) ?: 0))
+                    return@launch
+                }
+                // Both in: the result is the next still's frame (no camera frame is waited for).
+                while (coordinator.stillCaptureHoldsCamera()) delay(100L)
+                if (!coordinator.combineRequestResult()) {
+                    coordinator.combineDisarm()
+                    drive.finished("no result")
+                    return@launch
+                }
+                com.rawr.camera.storage.CaptureFileNames.setNextStillSuffix("_$name")
+                enqueueStillCapture(token)
+                delay(1_500L)
+                drive.finished("$name saved")
+            } finally {
+                withContext(NonCancellable) {
+                    drive.shooting = false
+                    com.rawr.camera.storage.CaptureFileNames.setNextStillSuffix("")
+                    if (drive.run.value?.busy == true) {
+                        coordinator.combineDisarm()
+                        drive.finished("stopped")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun cancelCombine() {
+        if (combineJob?.isActive == true) return
+        if (com.rawr.camera.burst.CombineDrive.run.value == null) return
+        coordinator.combineDisarm()
+        com.rawr.camera.burst.CombineDrive.finished("cancelled")
     }
 
     // ---- DRIVE on BRACKET (Rawr 17U fork; the idea and choices from apos-fandango's rawr-xiaomi14u) ----------------

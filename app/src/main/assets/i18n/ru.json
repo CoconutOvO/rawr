@@ -2162,5 +2162,15 @@
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "Сам делает снимок в режиме Фото: ДВИЖЕНИЕ — когда что-то движется в кадре (животные, проезжающая машина, прыжок), МОЛНИЯ — когда весь кадр внезапно становится ярче (молнии, фейерверк). Держите телефон неподвижно на штативе или опоре. Низкая, Средняя или Высокая — насколько малое изменение его срабатывает. Пока он включён, в видоискателе виден значок. Начинает следить через 3 с после включения или возврата к видоискателю. Не работает в Night.",
  "AUTO · OFF IN NIGHT": "AUTO · ВЫКЛ. В NIGHT",
  "Timer": "Таймер",
- "TIMER · AUTO": "ТАЙМЕР · AUTO"
+ "TIMER · AUTO": "ТАЙМЕР · AUTO",
+ "DOUBLE": "ДВОЙНАЯ",
+ "DIPTYCH": "ДИПТИХ",
+ "CANCEL": "ОТМЕНА",
+ "SET": "СЕРИЯ",
+ "BLEND": "СМЕШЕНИЕ",
+ "LAST": "ПОСЛЕДНЕЕ",
+ "DOUBLE lays two photos over each other, as film exposed twice; DIPTYCH puts the middle half of each side by side, as a half-frame camera. Both are made from the RAW. Change it with DRIVE.": "ДВОЙНАЯ накладывает два снимка друг на друга, как плёнка, экспонированная дважды; ДИПТИХ ставит среднюю половину каждого рядом, как полукадровая камера. Оба делаются из RAW. Меняется через DRIVE.",
+ "Which photo of the two the shutter takes next. Each is also saved on its own; the combined one is saved after the second.": "Какой из двух снимков затвор сделает следующим. Каждый сохраняется и отдельно; совмещённый — после второго.",
+ "Gives up this set after its first photo (that photo stays).": "Отменяет эту серию после первого снимка (он остаётся).",
+ "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "ДВОЙНАЯ: RAW двух снимков усреднён, света остаются белыми. ДИПТИХ: два полукадра рядом."
 }

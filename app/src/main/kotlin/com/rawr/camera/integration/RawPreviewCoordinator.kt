@@ -796,6 +796,11 @@ class RawPreviewCoordinator(application: Application) : AutoCloseable {
     fun autoTriggerCount(): Int = native.autoTriggerCount()
     fun trailsPreview(sinceVersion: Int): IntArray? = native.trailsPreview(sinceVersion)
     fun trailsRequestResult(): Boolean = native.trailsRequestResult()
+    fun combineArm(kind: Int, previewWidth: Int) = native.combineArm(kind, previewWidth)
+    fun combineDisarm() = native.combineDisarm()
+    fun combineStatus(): IntArray = native.combineStatus()
+    fun combinePreview(sinceVersion: Int): IntArray? = native.combinePreview(sinceVersion)
+    fun combineRequestResult(): Boolean = native.combineRequestResult()
 
     /** Flash (from apos-fandango's rawr-xiaomi14u) (Dec 5): 0 off, 1 auto, 2 on, 3 torch. */
     fun setFlashMode(mode: Int) = postNative { native.setFlashMode(nativeHandle, mode) }

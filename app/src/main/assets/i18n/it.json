@@ -2162,5 +2162,15 @@
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "Scatta da solo in modalità Foto: MOVIMENTO quando qualcosa si muove nell'inquadratura (animali, un'auto che passa, un salto), FULMINE quando tutta l'inquadratura si illumina all'improvviso (fulmini, fuochi d'artificio). Tieni il telefono fermo su un treppiede o un appoggio. Bassa, Media o Alta indica il cambiamento minimo che lo fa scattare. Finché è attivo, nel mirino compare un'etichetta. Inizia a osservare 3 s dopo l'attivazione o il ritorno al mirino. Non in Night.",
  "AUTO · OFF IN NIGHT": "AUTO · SPENTO IN NIGHT",
  "Timer": "Autoscatto",
- "TIMER · AUTO": "AUTOSCATTO · AUTO"
+ "TIMER · AUTO": "AUTOSCATTO · AUTO",
+ "DOUBLE": "DOPPIA",
+ "DIPTYCH": "DITTICO",
+ "CANCEL": "ANNULLA",
+ "SET": "SERIE",
+ "BLEND": "FUSIONE",
+ "LAST": "ULTIMO",
+ "DOUBLE lays two photos over each other, as film exposed twice; DIPTYCH puts the middle half of each side by side, as a half-frame camera. Both are made from the RAW. Change it with DRIVE.": "DOPPIA sovrappone due foto, come pellicola esposta due volte; DITTICO mette la metà centrale di ciascuna affiancate, come una fotocamera mezzo formato. Entrambe sono fatte dal RAW. Si cambia con DRIVE.",
+ "Which photo of the two the shutter takes next. Each is also saved on its own; the combined one is saved after the second.": "Quale delle due foto scatta il pulsante dopo. Ognuna è salvata anche da sola; quella combinata dopo la seconda.",
+ "Gives up this set after its first photo (that photo stays).": "Abbandona questa serie dopo la prima foto (quella foto resta).",
+ "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "DOPPIA: il RAW delle due foto in media, alte luci tenute bianche. DITTICO: due mezze foto affiancate."
 }

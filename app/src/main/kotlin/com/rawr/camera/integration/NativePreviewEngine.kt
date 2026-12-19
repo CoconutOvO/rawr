@@ -52,6 +52,14 @@ class NativePreviewEngine {
     /** [width, height, frames, version, ARGB...] when newer than [sinceVersion], else null. */
     external fun trailsPreview(sinceVersion: Int): IntArray?
     external fun trailsRequestResult(): Boolean
+    /** Rawr 17U fork: DRIVE on DOUBLE (kind 1) / DIPTYCH (kind 2), native CombineSession. */
+    external fun combineArm(kind: Int, previewWidth: Int)
+    external fun combineDisarm()
+    /** [frames kept, refused, kind (0 = not armed), result pending]. */
+    external fun combineStatus(): IntArray
+    /** The first frame's picture: [width, height, 1, version, ARGB...], or null when none newer. */
+    external fun combinePreview(sinceVersion: Int): IntArray?
+    external fun combineRequestResult(): Boolean
     /** Rawr 17U fork: HEVC / APV recordings follow the digital zoom live (the grip's zoom while recording). */
     external fun setVideoLiveZoom(on: Boolean)
     /** JPEG output primaries for the next shutters: false = sRGB, true = Display P3. Thread-safe. */

@@ -2162,5 +2162,15 @@
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "Löst im Fotomodus von selbst aus: BEWEGUNG, wenn sich etwas im Bild bewegt (Tiere, ein vorbeifahrendes Auto, ein Sprung), BLITZ, wenn das ganze Bild plötzlich heller wird (Blitze, Feuerwerk). Halten Sie das Telefon auf einem Stativ oder einer Auflage ruhig. Niedrig, Mittel oder Hoch gibt an, wie kleine Änderungen auslösen. Solange es an ist, zeigt der Sucher ein Abzeichen. Er beginnt 3 s nach dem Einschalten oder der Rückkehr zum Sucher zu beobachten. Nicht im Night-Modus.",
  "AUTO · OFF IN NIGHT": "AUTO · AUS IM NIGHT",
  "Timer": "Selbstauslöser",
- "TIMER · AUTO": "SELBSTAUSLÖSER · AUTO"
+ "TIMER · AUTO": "SELBSTAUSLÖSER · AUTO",
+ "DOUBLE": "DOPPEL",
+ "DIPTYCH": "DIPTYCHON",
+ "CANCEL": "ABBRECHEN",
+ "SET": "SERIE",
+ "BLEND": "MISCHUNG",
+ "LAST": "LETZTE",
+ "DOUBLE lays two photos over each other, as film exposed twice; DIPTYCH puts the middle half of each side by side, as a half-frame camera. Both are made from the RAW. Change it with DRIVE.": "DOPPEL legt zwei Fotos übereinander, wie doppelt belichteter Film; DIPTYCHON setzt die mittlere Hälfte beider nebeneinander, wie eine Halbformatkamera. Beides wird aus dem RAW gemacht. Umschalten mit DRIVE.",
+ "Which photo of the two the shutter takes next. Each is also saved on its own; the combined one is saved after the second.": "Welches der beiden Fotos der Auslöser als Nächstes macht. Jedes wird auch einzeln gespeichert; das kombinierte nach dem zweiten.",
+ "Gives up this set after its first photo (that photo stays).": "Bricht diese Serie nach dem ersten Foto ab (dieses Foto bleibt).",
+ "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "DOPPEL: das RAW beider Fotos gemittelt, Lichter bleiben weiß. DIPTYCHON: zwei Halbbilder nebeneinander."
 }

@@ -54,6 +54,9 @@ object BurstDrive {
     /** HDR: what the set is merged into after it: OFF, JPG (exposure fusion), DNG (one linear DNG), BOTH. */
     val HDR_MODES = listOf("OFF", "JPG", "DNG", "BOTH")
     private val bracketHdrModeFlow = MutableStateFlow(1)
+    private val combineKindFlow = MutableStateFlow(0)
+    /** Rawr 17U fork: DRIVE is DOUBLE (1) or DIPTYCH (2), with [on]; 0 = neither (CombineDrive). */
+    val combineKind: StateFlow<Int> = combineKindFlow.asStateFlow()
     val bracketShiftThirds: StateFlow<Int> = bracketShiftFlow.asStateFlow()
     val bracketHdrMode: StateFlow<Int> = bracketHdrModeFlow.asStateFlow()
     /**
@@ -142,9 +145,11 @@ object BurstDrive {
         prefs?.edit()?.putInt("bracket_step", next)?.apply()
     }
 
-    /** The shutter with DRIVE on BRACKET goes to the controller (null otherwise: [press] takes it). */
+    /** The shutter with DRIVE on BRACKET, DOUBLE or DIPTYCH goes to the controller (null otherwise: [press] takes it). */
     fun shutterAction(): com.rawr.camera.architecture.CaptureAction? =
-        if (onFlow.value && bracketOnFlow.value) com.rawr.camera.architecture.StartBracket(bracketEvs()) else null
+        if (onFlow.value && bracketOnFlow.value) com.rawr.camera.architecture.StartBracket(bracketEvs())
+        else if (onFlow.value && combineKindFlow.value != 0) com.rawr.camera.architecture.PressCombine(combineKindFlow.value)
+        else null
 
     fun bracketStarted(total: Int) {
         bracketShooting = true
@@ -207,20 +212,25 @@ object BurstDrive {
         bracketStepFlow.value = p.getInt("bracket_step", 3).takeIf { it in BRACKET_STEPS } ?: 3
         bracketShiftFlow.value = p.getInt("bracket_shift", 0).takeIf { it in BRACKET_SHIFTS } ?: 0
         bracketHdrModeFlow.value = p.getInt("bracket_hdr_mode", 1).takeIf { it in HDR_MODES.indices } ?: 1
+        combineKindFlow.value = p.getInt("combine_kind", 0).takeIf { it in 0..2 && onFlow.value && !intervalOnFlow.value &&
+            !bracketOnFlow.value } ?: 0
     }
 
-    /** DRIVE: SINGLE, BURST, INTERVAL, BRACKET, and round again. */
+    /** DRIVE: SINGLE, BURST, INTERVAL, BRACKET, DOUBLE, DIPTYCH, and round again. */
     fun toggle() {
-        if (runFlow.value != null) return
+        if (runFlow.value != null || CombineDrive.run.value != null) return
         when {
-            !onFlow.value -> { onFlow.value = true; intervalOnFlow.value = false; bracketOnFlow.value = false }
-            bracketOnFlow.value -> { onFlow.value = false; intervalOnFlow.value = false; bracketOnFlow.value = false }
+            !onFlow.value -> { onFlow.value = true; intervalOnFlow.value = false; bracketOnFlow.value = false; combineKindFlow.value = 0 }
+            // Rawr 17U fork: after BRACKET, DOUBLE then DIPTYCH (CombineDrive), then SINGLE again.
+            bracketOnFlow.value -> { bracketOnFlow.value = false; combineKindFlow.value = 1 }
+            combineKindFlow.value == 1 -> combineKindFlow.value = 2
+            combineKindFlow.value == 2 -> { onFlow.value = false; intervalOnFlow.value = false; combineKindFlow.value = 0 }
             intervalOnFlow.value -> { intervalOnFlow.value = false; bracketOnFlow.value = true }
             else -> intervalOnFlow.value = true
         }
         lastFlow.value = ""
         prefs?.edit()?.putBoolean("on", onFlow.value)?.putBoolean("interval_on", intervalOnFlow.value)
-            ?.putBoolean("bracket_on", bracketOnFlow.value)?.apply()
+            ?.putBoolean("bracket_on", bracketOnFlow.value)?.putInt("combine_kind", combineKindFlow.value)?.apply()
     }
 
     fun cycleInterval() {

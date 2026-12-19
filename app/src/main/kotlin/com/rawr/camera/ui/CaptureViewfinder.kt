@@ -291,6 +291,9 @@ internal fun CaptureViewfinder(
         // NIGHT STAR TRAILS (from apos-fandango's Rawr X14U): the trails so far over the picture during a run.
         NightTrailsLayer(Modifier.align(Alignment.TopCenter)
             .then(if (slotFrame != null) Modifier.size(slotFrame) else Modifier.matchParentSize()))
+        // Rawr 17U fork: DRIVE on DOUBLE / DIPTYCH - the first photo's ghost, or the half frame's bounds.
+        CombineLayer(state, Modifier.align(Alignment.TopCenter)
+            .then(if (slotFrame != null) Modifier.size(slotFrame) else Modifier.matchParentSize()))
         ScopeLayer(state, dispatch, preview, scopeTopInset, scopeBottomInset)
         // Rawr 17U fork: NIGHT's plan, TIME and run (from apos-fandango's rawr-xiaomi14u).
         // Dock layout: the VIEW sheet opens over the picture's foot too (above the Fn row); NIGHT's row sits above it.

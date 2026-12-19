@@ -2532,5 +2532,15 @@
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "ফটো মোডে নিজে থেকেই ছবি তোলে: মোশন — যখন ফ্রেমে কিছু নড়ে (প্রাণী, পাশ দিয়ে যাওয়া গাড়ি, লাফ), লাইটনিং — যখন পুরো ফ্রেম হঠাৎ উজ্জ্বল হয় (বজ্রপাত, আতশবাজি)। ফোনটি ট্রাইপড বা কোনো ঠেকনায় স্থির রাখুন। নিম্ন, মাঝারি বা উচ্চ বলে কত ছোট পরিবর্তনে এটি চালু হবে। চালু থাকলে ভিউফাইন্ডারে একটি ব্যাজ দেখা যায়। চালু করার বা ভিউফাইন্ডারে ফেরার ৩ সেকেন্ড পরে নজর রাখা শুরু করে। Night মোডে কাজ করে না।",
  "AUTO · OFF IN NIGHT": "AUTO · NIGHT-এ বন্ধ",
  "Timer": "টাইমার",
- "TIMER · AUTO": "টাইমার · AUTO"
+ "TIMER · AUTO": "টাইমার · AUTO",
+ "DOUBLE": "ডাবল",
+ "DIPTYCH": "ডিপটিক",
+ "CANCEL": "বাতিল",
+ "SET": "সেট",
+ "BLEND": "মিশ্রণ",
+ "LAST": "শেষ",
+ "DOUBLE lays two photos over each other, as film exposed twice; DIPTYCH puts the middle half of each side by side, as a half-frame camera. Both are made from the RAW. Change it with DRIVE.": "ডাবল দুটি ছবি একটির ওপর আরেকটি রাখে, দুবার এক্সপোজ করা ফিল্মের মতো; ডিপটিক প্রতিটির মাঝের অর্ধেক পাশাপাশি রাখে, হাফ-ফ্রেম ক্যামেরার মতো। দুটিই RAW থেকে তৈরি। DRIVE দিয়ে বদলান।",
+ "Which photo of the two the shutter takes next. Each is also saved on its own; the combined one is saved after the second.": "শাটার পরের কোন ছবিটি তুলবে। প্রতিটি আলাদাভাবেও সংরক্ষিত হয়; মিলিত ছবি দ্বিতীয়টির পরে সংরক্ষিত হয়।",
+ "Gives up this set after its first photo (that photo stays).": "প্রথম ছবির পরে এই সেট বাদ দেয় (সেই ছবি থাকে)।",
+ "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "ডাবল: দুটি ছবির RAW গড় করা, উজ্জ্বল অংশ সাদা থাকে। ডিপটিক: পাশাপাশি দুটি অর্ধেক ফ্রেম।"
 }

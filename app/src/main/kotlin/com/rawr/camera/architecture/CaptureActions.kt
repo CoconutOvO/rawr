@@ -217,6 +217,12 @@ data class StartNight(val plan: com.rawr.camera.night.NightPlan, val timeS: Int)
  */
 data class StartBracket(val evs: List<Double>) : ApplicationCaptureAction
 
+/** Rawr 17U fork: the shutter with DRIVE on DOUBLE (1) or DIPTYCH (2): the set's next photo (burst/CombineDrive). */
+data class PressCombine(val kind: Int) : ApplicationCaptureAction
+
+/** Rawr 17U fork: a DOUBLE / DIPTYCH set given up after its first photo (the photo stays). */
+data object CancelCombine : ApplicationCaptureAction
+
 /**
  * BRACKET preview (Oleg Seknin's idea, after apos-fandango's rawr-xiaomi14u): the viewfinder at [ev] from the meter
  * (the meter frozen at the first call) while a frame of the set is held; null = back to normal.

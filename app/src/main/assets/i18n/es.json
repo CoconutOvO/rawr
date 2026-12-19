@@ -2162,5 +2162,15 @@
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "Hace la foto solo en el modo Foto: MOVIMIENTO cuando algo se mueve en el encuadre (animales, un coche que pasa, un salto), RAYO cuando todo el encuadre se ilumina de golpe (rayos, fuegos artificiales). Mantén el teléfono quieto en un trípode o apoyo. Baja, Media o Alta indica el cambio mínimo que lo dispara. Mientras está activo, aparece un indicador en el visor. Empieza a vigilar 3 s después de activarlo o de volver al visor. No funciona en Night.",
  "AUTO · OFF IN NIGHT": "AUTO · APAGADO EN NIGHT",
  "Timer": "Temporizador",
- "TIMER · AUTO": "TEMPORIZADOR · AUTO"
+ "TIMER · AUTO": "TEMPORIZADOR · AUTO",
+ "DOUBLE": "DOBLE",
+ "DIPTYCH": "DÍPTICO",
+ "CANCEL": "CANCELAR",
+ "SET": "SERIE",
+ "BLEND": "MEZCLA",
+ "LAST": "ÚLTIMO",
+ "DOUBLE lays two photos over each other, as film exposed twice; DIPTYCH puts the middle half of each side by side, as a half-frame camera. Both are made from the RAW. Change it with DRIVE.": "DOBLE superpone dos fotos, como película expuesta dos veces; DÍPTICO pone la mitad central de cada una lado a lado, como una cámara de medio fotograma. Ambas se hacen desde el RAW. Se cambia con DISPARO.",
+ "Which photo of the two the shutter takes next. Each is also saved on its own; the combined one is saved after the second.": "Qué foto de las dos toma el disparador a continuación. Cada una se guarda también sola; la combinada se guarda tras la segunda.",
+ "Gives up this set after its first photo (that photo stays).": "Abandona esta serie tras su primera foto (esa foto se queda).",
+ "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "DOBLE: el RAW de las dos fotos promediado, con las luces altas en blanco. DÍPTICO: dos medias fotos lado a lado."
 }

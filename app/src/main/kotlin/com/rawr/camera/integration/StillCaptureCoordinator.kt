@@ -221,7 +221,9 @@ class StillCaptureCoordinator(
             // and merges them (Ed's #202, prepareFlashBurst).
             // Rawr 17U fork, DRIVE on BRACKET: each photo of a set is one frame at its own exposure, never a merge.
             // NIGHT STAR TRAILS (from apos-fandango's Rawr X14U): its frames and its result are single frames too.
-            .let { v -> if (com.rawr.camera.burst.BurstDrive.bracketShooting || com.rawr.camera.night.NightRun.trailsFrames)
+            // DRIVE on DOUBLE / DIPTYCH: the set's photos and its result are single frames too (native keeps their RAW).
+            .let { v -> if (com.rawr.camera.burst.BurstDrive.bracketShooting || com.rawr.camera.night.NightRun.trailsFrames ||
+                    com.rawr.camera.burst.CombineDrive.shooting)
                 v.copy(experimentalMultiframeEnabled = false) else v }
         input.frozenAssetId = current.selectedUserLutProfileId
         val filmDescription =

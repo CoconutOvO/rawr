@@ -2532,5 +2532,15 @@
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "Fotoğraf modunda fotoğrafı kendisi çeker: HAREKET, kadrede bir şey hareket ettiğinde (hayvanlar, geçen bir araba, bir zıplama), YILDIRIM, tüm kadre aniden aydınlandığında (yıldırım, havai fişek). Telefonu bir tripod veya destek üzerinde sabit tutun. Düşük, Orta veya Yüksek, onu ne kadar küçük bir değişikliğin tetiklediğini belirler. Açıkken vizörde bir rozet görünür. Açıldıktan veya vizöre dönüldükten 3 sn sonra izlemeye başlar. Night modunda çalışmaz.",
  "AUTO · OFF IN NIGHT": "AUTO · NIGHT'TA KAPALI",
  "Timer": "Zamanlayıcı",
- "TIMER · AUTO": "ZAMANLAYICI · AUTO"
+ "TIMER · AUTO": "ZAMANLAYICI · AUTO",
+ "DOUBLE": "ÇİFT",
+ "DIPTYCH": "DİPTİK",
+ "CANCEL": "İPTAL",
+ "SET": "SERİ",
+ "BLEND": "KARIŞIM",
+ "LAST": "SON",
+ "DOUBLE lays two photos over each other, as film exposed twice; DIPTYCH puts the middle half of each side by side, as a half-frame camera. Both are made from the RAW. Change it with DRIVE.": "ÇİFT iki fotoğrafı üst üste koyar, iki kez pozlanmış film gibi; DİPTİK her birinin orta yarısını yan yana koyar, yarım kare bir fotoğraf makinesi gibi. İkisi de RAW'dan yapılır. DRIVE ile değiştirin.",
+ "Which photo of the two the shutter takes next. Each is also saved on its own; the combined one is saved after the second.": "Deklanşörün sıradaki çektiği fotoğraf. Her biri ayrıca kaydedilir; birleşik olan ikinciden sonra kaydedilir.",
+ "Gives up this set after its first photo (that photo stays).": "Bu seriyi ilk fotoğraftan sonra bırakır (o fotoğraf kalır).",
+ "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "ÇİFT: iki fotoğrafın RAW'ının ortalaması, parlak alanlar beyaz kalır. DİPTİK: yan yana iki yarım kare."
 }
