@@ -123,10 +123,20 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
             // LONG (from apos-fandango's rawr-xiaomi14u): EFFECT (Smooth / Light trails) and LENGTH; the shot chip says
             // when Light trails can't run (too bright), and the last chip HANDHELD for daylight's short Smooth frames.
             NightChip(plan.label.replace("LOW LIGHT", "LOW LT").replace("STAR TRAILS", "TRAILS"), if (long) "EFFECT" else "PLAN",
-                long || plan != NightPlan.Auto, o, "night_plan") {
+                long || plan != NightPlan.Auto, o, "night_plan", choices = {
+                    NightPlan.of(NightSettings.family.value).map { p ->
+                        ChoiceItem(p.label.replace("LOW LIGHT", "LOW LT").replace("STAR TRAILS", "TRAILS"), "", p == plan,
+                            "night_plan_${p.name}") { NightSettings.setPlan(p) }
+                    }
+                }) {
                 NightSettings.cyclePlan()
             }
-            NightChip(NightSettings.timeLabel(timeS), if (long) "LENGTH" else "TIME", long || timeS > 0, o, "night_time") {
+            NightChip(NightSettings.timeLabel(timeS), if (long) "LENGTH" else "TIME", long || timeS > 0, o, "night_time",
+                choices = {
+                    NightPlanner.times(plan).map { t ->
+                        ChoiceItem(NightSettings.timeLabel(t), "", t == timeS, "night_time_$t") { NightSettings.setTime(t) }
+                    }
+                }) {
                 NightSettings.cycleTime()
             }
             if (shot?.tooBright == true) NightChip("TOO BRIGHT", "NEEDS THE DARK", false, o, "night_shot", width = 92.dp,
@@ -237,17 +247,29 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier, fi
             val bracketFrames by com.rawr.camera.burst.BurstDrive.bracketFrames.collectAsState()
             val stepThirds by com.rawr.camera.burst.BurstDrive.bracketStepThirds.collectAsState()
             if (r == null) {
-                NightChip("$bracketFrames", "FRAMES", true, o, "bracket_frames") { com.rawr.camera.burst.BurstDrive.cycleBracketFrames() }
-                NightChip(com.rawr.camera.burst.BurstDrive.stepLabel(stepThirds) + " EV", "STEP", true, o, "bracket_step") {
+                NightChip("$bracketFrames", "FRAMES", true, o, "bracket_frames", choices = {
+                    com.rawr.camera.burst.BurstDrive.BRACKET_FRAMES.map { n -> ChoiceItem("$n", "", n == bracketFrames, "bracket_frames_$n") { com.rawr.camera.burst.BurstDrive.setBracketFrames(n) } }
+                }) { com.rawr.camera.burst.BurstDrive.cycleBracketFrames() }
+                NightChip(com.rawr.camera.burst.BurstDrive.stepLabel(stepThirds) + " EV", "STEP", true, o, "bracket_step", choices = {
+                    com.rawr.camera.burst.BurstDrive.BRACKET_STEPS.map { s ->
+                        ChoiceItem(com.rawr.camera.burst.BurstDrive.stepLabel(s) + " EV", "", s == stepThirds, "bracket_step_$s") { com.rawr.camera.burst.BurstDrive.setBracketStep(s) }
+                    }
+                }) {
                     com.rawr.camera.burst.BurstDrive.cycleBracketStep()
                 }
                 // CENTRE moves the set off the meter; HDR turns the in-camera merge off (the DNGs stay either way).
                 val shiftThirds by com.rawr.camera.burst.BurstDrive.bracketShiftThirds.collectAsState()
                 val hdrMode by com.rawr.camera.burst.BurstDrive.bracketHdrMode.collectAsState()
-                NightChip(com.rawr.camera.burst.BurstDrive.shiftLabel(shiftThirds), "CENTRE", shiftThirds != 0, o, "bracket_centre") {
+                NightChip(com.rawr.camera.burst.BurstDrive.shiftLabel(shiftThirds), "CENTRE", shiftThirds != 0, o, "bracket_centre", choices = {
+                    com.rawr.camera.burst.BurstDrive.BRACKET_SHIFTS.sorted().map { s ->
+                        ChoiceItem(com.rawr.camera.burst.BurstDrive.shiftLabel(s), "", s == shiftThirds, "bracket_centre_$s") { com.rawr.camera.burst.BurstDrive.setBracketShift(s) }
+                    }
+                }) {
                     com.rawr.camera.burst.BurstDrive.cycleBracketShift()
                 }
-                NightChip(com.rawr.camera.burst.BurstDrive.HDR_MODES[hdrMode], "HDR", hdrMode != 0, o, "bracket_hdr") {
+                NightChip(com.rawr.camera.burst.BurstDrive.HDR_MODES[hdrMode], "HDR", hdrMode != 0, o, "bracket_hdr", choices = {
+                    com.rawr.camera.burst.BurstDrive.HDR_MODES.mapIndexed { i, m -> ChoiceItem(m, "", i == hdrMode, "bracket_hdr_$i") { com.rawr.camera.burst.BurstDrive.setBracketHdr(i) } }
+                }) {
                     com.rawr.camera.burst.BurstDrive.cycleBracketHdr()
                 }
                 // Press and hold RANGE to see a frame of the set in the viewfinder, darkest at its left end, brightest
@@ -292,11 +314,21 @@ internal fun BurstPanel(state: CaptureUiState, modifier: Modifier = Modifier, fi
         } else if (r == null) {
             // INTERVAL has its own count, with 600 and ∞ (until stopped).
             if (intervalOn) NightChip(com.rawr.camera.burst.BurstDrive.framesLabel(intervalFrames), "FRAMES", true, o,
-                "interval_frames") { com.rawr.camera.burst.BurstDrive.cycleIntervalFrames() }
-            else NightChip("$frames", "FRAMES", true, o, "burst_frames") { com.rawr.camera.burst.BurstDrive.cycleFrames() }
+                "interval_frames", choices = {
+                    com.rawr.camera.burst.BurstDrive.INTERVAL_FRAMES.map { n ->
+                        ChoiceItem(com.rawr.camera.burst.BurstDrive.framesLabel(n), "", n == intervalFrames, "interval_frames_$n") { com.rawr.camera.burst.BurstDrive.setIntervalFrames(n) }
+                    }
+                }) { com.rawr.camera.burst.BurstDrive.cycleIntervalFrames() }
+            else NightChip("$frames", "FRAMES", true, o, "burst_frames", choices = {
+                com.rawr.camera.burst.BurstDrive.FRAMES.map { n -> ChoiceItem("$n", "", n == frames, "burst_frames_$n") { com.rawr.camera.burst.BurstDrive.setFrames(n) } }
+            }) { com.rawr.camera.burst.BurstDrive.cycleFrames() }
             // INTERVAL: EVERY n seconds in FPS's place.
-            if (intervalOn) NightChip("$intervalS S", "EVERY", true, o, "burst_every") { com.rawr.camera.burst.BurstDrive.cycleInterval() }
-            else NightChip("$fps", "FPS", true, o, "burst_fps") { com.rawr.camera.burst.BurstDrive.cycleFps() }
+            if (intervalOn) NightChip("$intervalS S", "EVERY", true, o, "burst_every", choices = {
+                com.rawr.camera.burst.BurstDrive.INTERVALS.map { s -> ChoiceItem("$s S", "", s == intervalS, "burst_every_$s") { com.rawr.camera.burst.BurstDrive.setInterval(s) } }
+            }) { com.rawr.camera.burst.BurstDrive.cycleInterval() }
+            else NightChip("$fps", "FPS", true, o, "burst_fps", choices = {
+                com.rawr.camera.burst.BurstDrive.SPEEDS.map { s -> ChoiceItem("$s", "", s == fps, "burst_fps_$s") { com.rawr.camera.burst.BurstDrive.setFps(s) } }
+            }) { com.rawr.camera.burst.BurstDrive.cycleFps() }
             NightChip(if (intervalOn && intervalFrames <= 0) "∞"
                 else NightPlanner.durationLabel(if (intervalOn) intervalFrames * intervalS.toDouble() else frames / fps.toDouble()),
                 "RAW", false, o, "burst_info")
@@ -333,9 +365,15 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
     onPress: ((Float?) -> Unit)? = null,
     /** Drawn as a ruler instead of value over name (BRACKET's RANGE). */
     ruler: RangeRuler? = null,
+    /** Rawr 17U fork: the chip's values to pick from (a tap opens them, Choices.kt), instead of [onClick]. */
+    choices: (() -> List<ChoiceItem>)? = null,
     onClick: (() -> Unit)? = null
 ) {
     val haptics = LocalCaptureHaptics.current
+    var choicesOpen by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val tapAction: (() -> Unit)? = if (choices != null) {
+        { if (openChoices(tag, label, choices())) choicesOpen = true }
+    } else onClick
     // A long press explains the chip, as the other rows' keys do (Paulo, Dec 13); RANGE's hold is its preview.
     val showHelp = rememberControlHelp()
     val help = if (onPress == null) chipHelp(tag, label) else null
@@ -349,7 +387,7 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
             .then(if (DockLayout.on) Modifier.dockCell(false) else Modifier.viewfinderChip(active = active))
             .testTag(tag)
             .then(
-                if (onClick != null) Modifier.captureCombinedClickable(
+                if (tapAction != null) Modifier.captureCombinedClickable(
                     shape = CaptureTextRippleShape,
                     onLongClickLabel = if (help != null) "Explain" else null,
                     onLongClick = help?.let { h -> { showHelp(h) } },
@@ -357,7 +395,7 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
                     onDoubleClick = chipReset(tag)?.let { reset -> { haptics.selection(); reset() } }
                 ) {
                     haptics.selection()
-                    onClick()
+                    tapAction()
                 } else if (help != null) Modifier.captureCombinedClickable(
                     shape = CaptureTextRippleShape, onLongClickLabel = "Explain", onLongClick = { showHelp(help) }
                 ) {} else Modifier
@@ -386,6 +424,7 @@ private fun androidx.compose.foundation.layout.RowScope.NightChip(
             ),
         contentAlignment = Alignment.Center
     ) {
+        if (choices != null) ChoiceMenu(choicesOpen, { choicesOpen = false }, label, choices(), o)
         if (ruler != null) RangeRulerContent(ruler, o)
         else if (DockLayout.on) Column(Modifier.uprightInLandscape(o).dockDot(active), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(tr(label), color = DockLayout.Label, fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold,

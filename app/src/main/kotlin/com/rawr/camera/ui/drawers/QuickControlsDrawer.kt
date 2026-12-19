@@ -564,8 +564,21 @@ private fun QuickToolsPage(
         else -> "Scopes off"
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        QuickTile("grid", "Grid", Modifier.weight(1f), detail = gridLabel) {
-            dispatch(SetCaptureGrid(GridMode.entries[(state.grid.ordinal + 1) % GridMode.entries.size]))
+        // Rawr 17U fork (Dec 19): the grids open to pick from (Choices.kt), not stepped.
+        var gridOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        val gridChoices = {
+            GridMode.entries.map { g ->
+                com.rawr.camera.ui.ChoiceItem(when (g) {
+                    GridMode.Off -> "Off"
+                    GridMode.Thirds -> "Thirds"
+                    GridMode.FourByFour -> "4 × 4"
+                    GridMode.Cross -> "Cross"
+                }, "", g == state.grid, "grid_${g.name}") { dispatch(SetCaptureGrid(g)) }
+            }
+        }
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+            QuickTile("grid", "Grid", Modifier.fillMaxWidth(), detail = gridLabel) { gridOpen = true }
+            com.rawr.camera.ui.ChoiceMenu(gridOpen, { gridOpen = false }, "Grid", gridChoices(), state.orientation)
         }
         QuickTile("monitor", "Monitoring", Modifier.weight(1f), detail = scopeLabel, onClick = onOpenMonitoring)
     }

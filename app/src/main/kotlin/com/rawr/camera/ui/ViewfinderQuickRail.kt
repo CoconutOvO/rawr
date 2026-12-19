@@ -109,8 +109,13 @@ internal fun ViewfinderQuickRail(
                 label = "MODE",
                 active = highlight.mode != HighlightQuickMode.Off,
                 enabled = enabled,
-                description = "Highlight reconstruction ${highlight.mode.name}. Tap for ${nextMode.name}.",
+                description = "Highlight reconstruction ${highlight.mode.name}. Tap to choose.",
                 tag = CaptureTestTags.RAIL_HIGHLIGHT_MODE,
+                choices = {
+                                HighlightQuickMode.entries.map { m ->
+                                    ChoiceItem(m.railLabel(), "", m == highlight.mode, "hl_mode_${m.name}") { onEvent(CaptureQuickEvent.SetHighlightMode(m)) }
+                                }
+                            },
                 help = HELP_HL_MODE,
                 modifier = Modifier.railRank(2),
                 width = chipWidth
@@ -124,8 +129,13 @@ internal fun ViewfinderQuickRail(
                     active = spotActive,
                     enabled = enabled,
                     description = "Metering ${quick.metering.label}" +
-                        (if (spotActive) ", overridden by spot" else "") + ". Tap for ${next.label}.",
+                        (if (spotActive) ", overridden by spot" else "") + ". Tap to choose.",
                     tag = CaptureTestTags.RAIL_METERING,
+                            choices = {
+                        RawrMetering.entries.map { m ->
+                            ChoiceItem(m.railLabel(), "", m == quick.metering, "metering_${m.name}") { onEvent(CaptureQuickEvent.SetMetering(m)) }
+                        }
+                    },
                 help = HELP_METERING,
                     modifier = Modifier.railRank(2),
                     width = chipWidth
@@ -202,10 +212,13 @@ private fun RailChip(
     modifier: Modifier = Modifier,
     /** Rawr 17U fork: a double tap puts the chip back to its default, as the NIGHT / DRIVE row's keys do. */
     onDoubleClick: (() -> Unit)? = null,
+    /** Rawr 17U fork: the chip's values to pick from; a tap opens them (Choices.kt) instead of [onClick]. */
+    choices: (() -> List<ChoiceItem>)? = null,
     onClick: () -> Unit
 ) {
     val haptics = LocalCaptureHaptics.current
     val showHelp = rememberControlHelp()
+    var choicesOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Box(
         modifier
             .width(width)
@@ -222,10 +235,12 @@ private fun RailChip(
                 onDoubleClick = onDoubleClick?.let { reset -> { haptics.selection(); reset() } }
             ) {
                 haptics.selection()
-                onClick()
+                if (choices != null) { if (openChoices(tag, label, choices())) choicesOpen = true } else onClick()
             }.semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
+        if (choices != null) ChoiceMenu(choicesOpen, { choicesOpen = false }, label, choices(),
+            com.rawr.camera.model.Orientation.Portrait)
         StripTwoLineItem(
             valueText = value,
             valueColor = if (active) CaptureColors.AccentSoft else Color.White.copy(alpha = .95f),
@@ -265,7 +280,7 @@ private const val HELP_AE =
     "Auto exposure: RAWR solves exposure in the app (with its own metering); DEVICE uses the phone's Camera2 AE."
 private const val HELP_HL =
     "Highlight reconstruction: rebuilds clipped highlights. PROP spreads colour from unclipped neighbours, " +
-        "OPP estimates the clipped channel from the others. Tap to cycle OFF / PROP / OPP; " +
+        "OPP estimates the clipped channel from the others. Tap to choose OFF / PROP / OPP; " +
         "OPP shows THR (where clipping starts) and CMP (highlight compression)."
 private const val HELP_HL_MODE =
     "Highlight mode: OFF, PROP (propagation from neighbours) or OPP (opposed channels). " +
@@ -366,9 +381,14 @@ internal fun ViewfinderQuickPanel(
                             active = spotActive && quick.rawrAeEnabled,
                             enabled = enabled && quick.rawrAeEnabled,
                             description = if (quick.rawrAeEnabled) "Metering ${quick.metering.label}" +
-                                (if (spotActive) ", overridden by spot" else "") + ". Tap for ${next.label}."
+                                (if (spotActive) ", overridden by spot" else "") + ". Tap to choose."
                             else "Metering applies to Rawr AE only.",
                             tag = CaptureTestTags.RAIL_METERING,
+                            choices = {
+                        RawrMetering.entries.map { m ->
+                            ChoiceItem(m.railLabel(), "", m == quick.metering, "metering_${m.name}") { onEvent(CaptureQuickEvent.SetMetering(m)) }
+                        }
+                    },
                             width = chipWidth,
                             help = HELP_METERING,
                             onDoubleClick = { onEvent(CaptureQuickEvent.SetMetering(RawrMetering.Matrix)) }
@@ -381,8 +401,13 @@ internal fun ViewfinderQuickPanel(
                             label = "SHUT",
                             active = quick.maxShutter != RawrMaxShutter.Auto && shutEnabled,
                             enabled = shutEnabled,
-                            description = "Slowest auto shutter ${quick.maxShutter.label}. Tap for ${nextShutter.label}.",
+                            description = "Slowest auto shutter ${quick.maxShutter.label}. Tap to choose.",
                             tag = "quick_panel_max_shutter",
+                            choices = {
+                                RawrMaxShutter.entries.map { s ->
+                                    ChoiceItem(s.railLabel(), "", s == quick.maxShutter, "max_shutter_${s.name}") { onEvent(CaptureQuickEvent.SetMaxShutter(s)) }
+                                }
+                            },
                             width = chipWidth,
                             help = HELP_SHUT,
                             onDoubleClick = { onEvent(CaptureQuickEvent.SetMaxShutter(RawrMaxShutter.Auto)) }
@@ -404,8 +429,13 @@ internal fun ViewfinderQuickPanel(
                             label = "HL",
                             active = highlight.mode != HighlightQuickMode.Off,
                             enabled = enabled,
-                            description = "Highlight reconstruction ${highlight.mode.name}. Tap for ${nextMode.name}.",
+                            description = "Highlight reconstruction ${highlight.mode.name}. Tap to choose.",
                             tag = CaptureTestTags.RAIL_HIGHLIGHT,
+                            choices = {
+                                HighlightQuickMode.entries.map { m ->
+                                    ChoiceItem(m.railLabel(), "", m == highlight.mode, "hl_mode_${m.name}") { onEvent(CaptureQuickEvent.SetHighlightMode(m)) }
+                                }
+                            },
                             width = chipWidth,
                             help = HELP_HL
                         ) { onEvent(CaptureQuickEvent.SetHighlightMode(nextMode)) }
@@ -536,8 +566,13 @@ internal fun ViewfinderQuickPanel(
                                 label = "PEAK LVL",
                                 active = peaking,
                                 enabled = true,
-                                description = "Peaking sensitivity ${levels[level].second}. Tap to cycle.",
+                                description = "Peaking sensitivity ${levels[level].second}. Tap to choose.",
                                 tag = CaptureTestTags.monitorArm("peaking_level"),
+                                choices = {
+                                    levels.mapIndexed { i, l ->
+                                        ChoiceItem(l.second, "", i == level, "peaking_level_$i") { onEvent(CaptureQuickEvent.SetPeakingSensitivity(l.first)) }
+                                    }
+                                },
                                 width = chipWidth,
                                 help = HELP_PEAK_LEVEL
                             ) { onEvent(CaptureQuickEvent.SetPeakingSensitivity(levels[(level + 1) % levels.size].first)) }
@@ -596,8 +631,17 @@ internal fun ViewfinderQuickPanel(
                             label = "WAVE MODE",
                             active = false,
                             enabled = waveOn,
-                            description = "Waveform mode ${state.waveformMode.name}. Tap to cycle.",
+                            description = "Waveform mode ${state.waveformMode.name}. Tap to choose.",
                             tag = "quick_sheet_wave_mode",
+                            choices = {
+                                com.rawr.camera.model.WaveformMode.entries.map { m ->
+                                    ChoiceItem(when (m) {
+                                        com.rawr.camera.model.WaveformMode.Luma -> "LUMA"
+                                        com.rawr.camera.model.WaveformMode.RgbOverlay -> "RGB"
+                                        com.rawr.camera.model.WaveformMode.RgbParade -> "PARADE"
+                                    }, "", m == state.waveformMode, "wave_mode_${m.name}") { dispatch(com.rawr.camera.architecture.SetWaveformMode(m)) }
+                                }
+                            },
                             width = chipWidth,
                             help = HELP_SCOPES
                         ) { dispatch(com.rawr.camera.architecture.ToggleWaveformMode) }
@@ -629,8 +673,17 @@ internal fun ViewfinderQuickPanel(
                             label = "LENS BAR",
                             active = false,
                             enabled = true,
-                            description = "Lens bar ${quick.lensBarGrouping.name}. Tap to cycle.",
+                            description = "Lens bar ${quick.lensBarGrouping.name}. Tap to choose.",
                             tag = "lens_bar_grouping_cycle",
+                            choices = {
+                                groupings.map { g ->
+                                    ChoiceItem(when (g) {
+                                        com.rawr.camera.settings.model.LensBarGrouping.Auto -> "AUTO"
+                                        com.rawr.camera.settings.model.LensBarGrouping.Grouped -> "GROUPED"
+                                        com.rawr.camera.settings.model.LensBarGrouping.Flat -> "ALL"
+                                    }, "", g == quick.lensBarGrouping, "lens_bar_grouping_${g.name}") { onEvent(CaptureQuickEvent.SetLensBarGrouping(g)) }
+                                }
+                            },
                             width = chipWidth,
                             help = HELP_VF
                         ) { onEvent(CaptureQuickEvent.SetLensBarGrouping(nextGrouping)) }
@@ -641,8 +694,13 @@ internal fun ViewfinderQuickPanel(
                             label = "BTN SIZE",
                             active = false,
                             enabled = true,
-                            description = "Lens button size ${quick.lensBarSize.label}. Tap to cycle.",
+                            description = "Lens button size ${quick.lensBarSize.label}. Tap to choose.",
                             tag = "lens_bar_size_cycle",
+                            choices = {
+                                sizes.map { s ->
+                                    ChoiceItem(s.label.uppercase(), "", s == quick.lensBarSize, "lens_bar_size_${s.name}") { onEvent(CaptureQuickEvent.SetLensBarSize(s)) }
+                                }
+                            },
                             width = chipWidth,
                             help = HELP_VF
                         ) { onEvent(CaptureQuickEvent.SetLensBarSize(nextSize)) }

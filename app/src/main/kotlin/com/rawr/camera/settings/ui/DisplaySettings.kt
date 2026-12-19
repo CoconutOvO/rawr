@@ -201,13 +201,16 @@ internal fun DisplayControlsSettings(state: SettingsUiState, dispatch: SettingsD
             // Rawr 17U fork: the tele optical zoom control's look (bar above the exposure row, or a vertical
             // wheel / dial / rocker on the viewfinder's edge, ported from the Telezoom module).
             val teleStyle = com.rawr.camera.model.TeleZoomStyle.fromId(state.values.teleZoomStyle)
-            SettingsRow(
+            // Rawr 17U fork (Dec 19): picked from its list, not stepped.
+            DropdownChoiceRow(
                 title = "Tele Zoom Control",
-                value = teleStyle.label,
+                selected = teleStyle,
+                values = com.rawr.camera.model.TeleZoomStyle.entries,
+                label = { it.label },
                 supportingText = if (original) NOT_IN_ORIGINAL else null,
                 enabled = !original,
                 testTag = SettingsTestTags.row("DisplayControls", "tele_zoom_style"),
-                onClick = { dispatch.invoke(SetTeleZoomStyle(teleStyle.next().id)) }
+                onSelect = { dispatch.invoke(SetTeleZoomStyle(it.id)) }
             )
             SettingDivider()
             SettingsSwitchRow(

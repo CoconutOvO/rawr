@@ -69,6 +69,20 @@ object NightSettings {
         timeFlow.value = savedTime(plan)
     }
 
+    /** Rawr 17U fork: PLAN / EFFECT picked from its list. */
+    fun setPlan(plan: NightPlan) {
+        if (plan !in NightPlan.of(familyFlow.value)) return
+        planFlow.value = plan
+        timeFlow.value = savedTime(plan)
+        prefs?.edit()?.putString(planKey(familyFlow.value), plan.name)?.apply()
+    }
+
+    /** Rawr 17U fork: TIME / LENGTH picked from its list. */
+    fun setTime(seconds: Int) {
+        timeFlow.value = seconds
+        prefs?.edit()?.putInt(timeKey(planFlow.value), seconds)?.apply()
+    }
+
     fun cyclePlan() {
         val plans = NightPlan.of(familyFlow.value)
         val next = plans[(plans.indexOf(planFlow.value).coerceAtLeast(0) + 1) % plans.size]

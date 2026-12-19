@@ -148,16 +148,23 @@ internal fun CaptureButton(
     holdLabel: String? = null,
     onDoubleTap: (() -> Unit)? = null,
     doubleTapLabel: String? = null,
+    /** Rawr 17U fork: the key's values to pick from; a tap opens them (Choices.kt) instead of [onClick]. */
+    choices: (() -> List<ChoiceItem>)? = null,
+    choicesTitle: String = "",
     content: @Composable BoxScope.() -> Unit
 ) {
     val haptics = LocalCaptureHaptics.current
+    var choicesOpen by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val tapAction: () -> Unit = if (choices != null) {
+        { if (openChoices(tag, choicesTitle, choices())) choicesOpen = true }
+    } else onClick
     // A double tap is a second tap inside the system window, not a gesture the first tap waits for: waiting would delay
     // every single tap by that window. The double-tap actions set a state, so running them after the first tap's
     // effect lands in the same place.
     val doubleTapWindowNs = LocalViewConfiguration.current.doubleTapTimeoutMillis * 1_000_000L
     val lastTap = remember { longArrayOf(0L) }
     val click = if (onDoubleTap == null) {
-        { haptics.selection(); onClick() }
+        { haptics.selection(); tapAction() }
     } else {
         {
             val now = System.nanoTime()
@@ -168,7 +175,7 @@ internal fun CaptureButton(
             } else {
                 lastTap[0] = now
                 haptics.selection()
-                onClick()
+                tapAction()
             }
         }
     }
@@ -197,9 +204,12 @@ internal fun CaptureButton(
                 })
             }
         },
-        contentAlignment = Alignment.Center,
-        content = content
-    )
+        contentAlignment = Alignment.Center
+    ) {
+        if (choices != null) ChoiceMenu(choicesOpen, { choicesOpen = false }, choicesTitle, choices(),
+            com.rawr.camera.model.Orientation.Portrait)
+        content()
+    }
 }
 
 internal val CaptureLabelStyle = TextStyle(

@@ -34,8 +34,8 @@ import kotlinx.coroutines.delay
 
 /**
  * Rawr 17U fork: RACK FOCUS, in video with MF. A and B keep two focus positions (a tap on each stores where the
- * focus is now); the third key glides the focus to the other one, smoothly (a long press changes
- * the time: 1, 2, 4, 6 or 10 s). Works while recording. The points are forgotten when the lens changes.
+ * focus is now); the third key glides the focus to the other one, smoothly (a long press opens the times to pick:
+ * 1, 2, 4, 6 or 10 s). Works while recording. The points are forgotten when the lens changes.
  */
 internal object RackFocusState {
     var a by mutableStateOf<Float?>(null)
@@ -81,6 +81,10 @@ internal fun RackFocusBar(state: CaptureUiState, dispatch: CaptureDispatch, modi
         RackFocusState.run = null
     }
     if (!shown) return
+    var timesOpen by androidx.compose.runtime.remember { mutableStateOf(false) }
+    val rackTimes = {
+        Durations.map { s -> ChoiceItem("${s}s", "Glide", s == RackFocusState.seconds, "rack_time_$s") { RackFocusState.seconds = s } }
+    }
     val now = state.focus.mfNormalized
     val a = RackFocusState.a
     val b = RackFocusState.b
@@ -105,8 +109,10 @@ internal fun RackFocusBar(state: CaptureUiState, dispatch: CaptureDispatch, modi
                 },
                 onLongClick = {
                     haptics.longPress()
-                    RackFocusState.seconds = Durations[(Durations.indexOf(RackFocusState.seconds) + 1) % Durations.size]
+                    // Dec 19: the times open to pick from (Choices.kt), not stepped.
+                    if (openChoices("rack_time", "RACK", rackTimes())) timesOpen = true
                 })
+            ChoiceMenu(timesOpen, { timesOpen = false }, "RACK", rackTimes(), state.orientation)
         }
     }
 }

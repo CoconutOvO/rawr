@@ -15,6 +15,7 @@ import com.rawr.camera.architecture.CaptureQuickEvent
 import com.rawr.camera.architecture.ToggleScope
 import com.rawr.camera.fixtures.CaptureFixtures
 import com.rawr.camera.fixtures.InMemoryCaptureScreenController
+import com.rawr.camera.model.videoFpsChoices
 import com.rawr.camera.model.CaptureElement
 import com.rawr.camera.model.CaptureMode
 import com.rawr.camera.model.ControlArrangement
@@ -800,10 +801,16 @@ class CaptureLayoutTest {
         assertEquals(multiframeCenter, resolution.fetchSemanticsNode().boundsInRoot.center)
         assertEquals(filmCenter, fps.fetchSemanticsNode().boundsInRoot.center)
         val fpsBefore = controller.state.value.videoFps
+        // Rawr 17U fork (Dec 19): FPS and RES open their values to pick from (Choices.kt).
         fps.performClick()
-        // Rawr 17U fork: the next rate the lens runs (CycleVideoFps steps through videoFpsChoices), not Ed's 24.
+        val fpsTarget = controller.state.value.videoFpsChoices().first { it != fpsBefore }
+        compose.onNodeWithTag("video_fps_$fpsTarget").performClick()
         assertTrue(controller.state.value.videoFps != fpsBefore)
-        repeat(2) { resolution.performClick() }
+        val resolutionTarget = com.rawr.camera.video.VideoResolutionMode.entries.let { r ->
+            r[(controller.state.value.videoResolution.ordinal + 2) % r.size]
+        }
+        resolution.performClick()
+        compose.onNodeWithTag("video_res_${resolutionTarget.name}").performClick()
         assertEquals(photo, viewfinder.fetchSemanticsNode().boundsInRoot)
         assertEquals(before, rail.fetchSemanticsNode().boundsInRoot)
         assertEquals(monitorBounds, exposureMonitor.fetchSemanticsNode().boundsInRoot)
@@ -858,7 +865,9 @@ class CaptureLayoutTest {
         val grid = compose.onNodeWithTag(CaptureTestTags.element(CaptureElement.Grid))
         val before = controller.state.value.grid
         grid.assertIsDisplayed().performClick()
-        assertEquals(GridMode.entries[(before.ordinal + 1) % GridMode.entries.size], controller.state.value.grid)
+        val gridTarget = GridMode.entries[(before.ordinal + 1) % GridMode.entries.size]
+        compose.onNodeWithTag("grid_${gridTarget.name}").performClick()
+        assertEquals(gridTarget, controller.state.value.grid)
         // Video keeps its own arrangement.
         compose.onNodeWithTag(CaptureTestTags.captureMode("Video")).performClick()
         compose.onNodeWithTag(CaptureTestTags.element(CaptureElement.Grid)).assertDoesNotExist()
@@ -912,6 +921,7 @@ class CaptureLayoutTest {
         compose.mainClock.advanceTimeBy(300)
         compose.onNodeWithTag(CaptureTestTags.TOP_DRAWER).assertDoesNotExist()
         compose.onNodeWithTag(CaptureTestTags.element(CaptureElement.Highlights)).assertIsDisplayed().performClick()
+        compose.onNodeWithTag("hl_mode_Propagation").performClick()
         assertEquals(HighlightQuickMode.Propagation, quickState.highlight.mode)
 
         compose.onNodeWithTag(CaptureTestTags.TOP_DRAWER_OPEN).performClick()
@@ -954,6 +964,7 @@ class CaptureLayoutTest {
         showCapture()
         val dr = compose.onNodeWithTag(CaptureTestTags.element(CaptureElement.DynamicRange))
         dr.performClick()
+        compose.onNodeWithTag("dynamic_range_Natural").performClick()
         assertEquals(AutoKeyExposure.Natural, quickState.dynamicRange)
         dr.performTouchInput { longClick() }
         compose.onNodeWithTag(CaptureTestTags.TOP_DRAWER).assertIsDisplayed()

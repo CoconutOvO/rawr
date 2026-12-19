@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rawr.camera.architecture.CancelSelfTimer
 import com.rawr.camera.architecture.CaptureDispatch
-import com.rawr.camera.architecture.CycleOutputFormat
 import com.rawr.camera.model.CaptureMode
 import com.rawr.camera.model.CaptureUiState
 import com.rawr.camera.settings.model.SelfTimer
@@ -80,16 +79,26 @@ internal fun EdCaptureTopBar(
                 // A DNG-only (200 MP) lens pins the button to DNG; the saved choice returns on other lenses.
                 val dngOnly = state.capabilities.dngOnly
                 val format = com.rawr.camera.model.CaptureOutputFormat.from(state.dngEnabled, state.jpegEnabled, dngOnly)
+                // Rawr 17U fork (Dec 19): the formats open to pick from (Choices.kt), not stepped.
+                var fileOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                if (fileOpen) ChoiceMenu(true, { fileOpen = false }, "FILE", com.rawr.camera.model.CaptureOutputFormat.entries.map { f ->
+                    ChoiceItem(when (f) {
+                        com.rawr.camera.model.CaptureOutputFormat.DngAndJpeg -> "BOTH"
+                        com.rawr.camera.model.CaptureOutputFormat.Jpeg -> "JPEG"
+                        com.rawr.camera.model.CaptureOutputFormat.Dng -> "DNG"
+                    }, if (f == com.rawr.camera.model.CaptureOutputFormat.DngAndJpeg) "DNG + JPEG" else "", f == format,
+                        "file_${f.name}") { dispatch(com.rawr.camera.architecture.SetOutputFormat(f)) }
+                }, state.orientation)
                 TextButton(
                     onClick = {
                         haptics.selection()
-                        dispatch(CycleOutputFormat)
+                        fileOpen = true
                     },
                     enabled = controlsEnabled && !dngOnly,
                     modifier = Modifier.size(48.dp).testTag(CaptureTestTags.TOPBAR_JPEG)
                         .semantics {
                             contentDescription = if (dngOnly) "Output format: DNG only on this lens"
-                            else "Output format: ${format.label}. Tap to cycle formats"
+                            else "Output format: ${format.label}. Tap to choose"
                         },
                     contentPadding = PaddingValues(0.dp)
                 ) {

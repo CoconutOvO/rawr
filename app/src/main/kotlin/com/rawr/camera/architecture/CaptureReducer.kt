@@ -131,6 +131,9 @@ object CaptureReducer {
         is SetVideoAspect -> if (state.captureMode == CaptureMode.Video) state.copy(videoAspect = action.value) else state
         ToggleVideoLog -> if (state.captureMode == CaptureMode.Video) state.copy(videoLogEnabled = !state.videoLogEnabled) else state
 
+        is SetVideoResolution -> state.copy(videoResolution = action.value)
+        is SetVideoFps -> if (action.fps in state.videoFpsChoices()) state.copy(videoFps = action.fps) else state
+
         CycleVideoFps -> {
             // Rawr 17U fork: only the rates the lens runs (CameraCapabilities.videoFpsMax), from the one shown.
             val choices = state.videoFpsChoices()

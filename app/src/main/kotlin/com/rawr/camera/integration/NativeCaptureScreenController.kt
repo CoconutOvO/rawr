@@ -135,7 +135,8 @@ class NativeCaptureScreenController(
 
     override fun dispatch(action: CaptureAction) {
         if (videoLocked() && (action is SetCaptureMode || action is ToggleVideoLog || action is SetVideoAspect ||
-                action is CycleVideoResolution || action is CycleVideoFps)) return
+                action is CycleVideoResolution || action is CycleVideoFps ||
+                action is com.rawr.camera.architecture.SetVideoResolution || action is com.rawr.camera.architecture.SetVideoFps)) return
         if ((action is ScrubTone || action is ScrubRenderExposure || action is SetAgxControl ||
                 action is SetRenderExposureTenths) &&
             state.value.captureMode == CaptureMode.Video && state.value.videoLogEnabled) return
@@ -149,7 +150,8 @@ class NativeCaptureScreenController(
                     syncOverlayArming()
                 }
                 selfTimer.reconcile()
-                if (action is SetCaptureMode || action is CycleVideoFps || action is RestoreCapturePreferences) {
+                if (action is SetCaptureMode || action is CycleVideoFps || action is com.rawr.camera.architecture.SetVideoFps ||
+                    action is RestoreCapturePreferences) {
                     val current = state.value
                     coordinator.setVideoMode(current.captureMode == CaptureMode.Video, current.videoFps)
                 }
@@ -345,7 +347,8 @@ class NativeCaptureScreenController(
         is ToggleOverlayArmed, is ToggleFalseColor, is ToggleScope -> true
         ToggleFilmSim, ToggleMultiframe -> true
         is SetCaptureLayout, is SetCaptureGrid -> true
-        is SetCaptureMode, CycleVideoResolution, CycleVideoFps, ToggleVideoLog, is SetVideoAspect, is SetPhotoAspect, is SetTeleZoomMm -> true
+        is SetCaptureMode, CycleVideoResolution, CycleVideoFps, is com.rawr.camera.architecture.SetVideoResolution,
+        is com.rawr.camera.architecture.SetVideoFps, ToggleVideoLog, is SetVideoAspect, is SetPhotoAspect, is SetTeleZoomMm -> true
         CycleSelfTimer, is SetCaptureSelfTimer -> true
         else -> false
     }

@@ -45,6 +45,9 @@ import com.rawr.camera.model.FocusMode
 import com.rawr.camera.model.GridMode
 import com.rawr.camera.model.HighlightQuickMode
 import com.rawr.camera.model.ViewfinderQuickState
+import com.rawr.camera.model.effectiveVideoFps
+import com.rawr.camera.model.videoFpsChoices
+import com.rawr.camera.ui.ChoiceItem
 import com.rawr.camera.model.WhiteBalanceMode
 import com.rawr.camera.settings.model.AutoKeyExposure
 import com.rawr.camera.settings.model.CaptureSharpeningLevel
@@ -146,7 +149,16 @@ internal fun ElementButton(element: CaptureElement, context: ElementContext, mod
                 enabled = modes.isNotEmpty(),
                 onClick = { if (modes.isNotEmpty()) choose(modes[(modes.indexOf(current) + 1) % modes.size]) },
                 onHold = if (ExposureMode.Manual in modes) ({ choose(ExposureMode.Manual) }) else null,
-                holdLabel = "Manual exposure"
+                holdLabel = "Manual exposure",
+                choices = if (modes.isEmpty()) null else ({
+                    modes.map { m -> ChoiceItem(m.shortLabel, when (m) {
+                        ExposureMode.Auto -> "Auto"
+                        ExposureMode.Manual -> "Manual"
+                        ExposureMode.ShutterPriority -> "Shutter"
+                        ExposureMode.IsoPriority -> "ISO"
+                    }, m == current, "exposure_mode_${m.name}") { choose(m) } }
+                }),
+                choicesTitle = "MODE"
             ) {
                 CaptureText(
                     current.shortLabel, Color.White, state.orientation, overPreview = context.overPreview,
@@ -252,7 +264,15 @@ internal fun ElementButton(element: CaptureElement, context: ElementContext, mod
                 description = "Video resolution $resolution",
                 enabled = !context.videoLocked,
                 modifier = modifier,
-                onClick = { dispatch(CycleVideoResolution) }
+                onClick = { dispatch(CycleVideoResolution) },
+                choices = {
+                    com.rawr.camera.video.VideoResolutionMode.entries.map { r ->
+                        ChoiceItem(r.label, "", r == state.videoResolution, "video_res_${r.name}") {
+                            dispatch(com.rawr.camera.architecture.SetVideoResolution(r))
+                        }
+                    }
+                },
+                choicesTitle = "RES"
             ) {
                 CaptureText(
                     resolution, if (context.videoLocked) context.mutedLabel else LabelColor, state.orientation,
@@ -265,7 +285,15 @@ internal fun ElementButton(element: CaptureElement, context: ElementContext, mod
             description = "Video frame rate ${state.videoFps} fps",
             enabled = !context.videoLocked,
             modifier = modifier,
-            onClick = { dispatch(CycleVideoFps) }
+            onClick = { dispatch(CycleVideoFps) },
+            choices = {
+                state.videoFpsChoices().map { f ->
+                    ChoiceItem("$f", "FPS", f == state.effectiveVideoFps(), "video_fps_$f") {
+                        dispatch(com.rawr.camera.architecture.SetVideoFps(f))
+                    }
+                }
+            },
+            choicesTitle = "FPS"
         ) {
             CaptureText(
                 "${state.videoFps} FPS", if (context.videoLocked) context.mutedLabel else LabelColor,
@@ -288,7 +316,14 @@ internal fun ElementButton(element: CaptureElement, context: ElementContext, mod
                 active = spot, enabled = quick.rawrAeEnabled && !quick.locked,
                 description = if (!quick.rawrAeEnabled) "Metering, used by Rawr auto exposure only"
                 else "Metering ${quick.metering.label}" + (if (spot) ", overridden by spot" else "") + ". Tap for ${next.label}.",
-                onHold = context.openPage(DrawerPage.Exposure), holdLabel = "Exposure controls"
+                onHold = context.openPage(DrawerPage.Exposure), holdLabel = "Exposure controls",
+                choices = {
+                    RawrMetering.entries.map { m ->
+                        ChoiceItem(m.shortLabel(), m.label, m == quick.metering, "metering_${m.name}") {
+                            context.onQuickEvent(CaptureQuickEvent.SetMetering(m))
+                        }
+                    }
+                }
             ) { context.onQuickEvent(CaptureQuickEvent.SetMetering(next)) }
         }
         CaptureElement.Highlights -> {
@@ -303,7 +338,16 @@ internal fun ElementButton(element: CaptureElement, context: ElementContext, mod
                 },
                 active = mode != HighlightQuickMode.Off, enabled = !quick.locked,
                 description = "Highlight reconstruction ${mode.name}. Tap for ${next.name}.",
-                onHold = context.openPage(DrawerPage.Image), holdLabel = "Image controls"
+                onHold = context.openPage(DrawerPage.Image), holdLabel = "Image controls",
+                choices = {
+                    HighlightQuickMode.entries.map { m ->
+                        ChoiceItem(when (m) {
+                            HighlightQuickMode.Off -> "OFF"
+                            HighlightQuickMode.Propagation -> "PROP"
+                            HighlightQuickMode.Opposed -> "OPP"
+                        }, "", m == mode, "hl_mode_${m.name}") { context.onQuickEvent(CaptureQuickEvent.SetHighlightMode(m)) }
+                    }
+                }
             ) { context.onQuickEvent(CaptureQuickEvent.SetHighlightMode(next)) }
         }
         CaptureElement.DynamicRange -> {
@@ -319,7 +363,17 @@ internal fun ElementButton(element: CaptureElement, context: ElementContext, mod
                 },
                 active = level != AutoKeyExposure.Off, enabled = !quick.locked,
                 description = "Dynamic range ${level.label}. Tap for ${next.label}.",
-                onHold = context.openPage(DrawerPage.Image), holdLabel = "Image controls"
+                onHold = context.openPage(DrawerPage.Image), holdLabel = "Image controls",
+                choices = {
+                    AutoKeyExposure.entries.map { l ->
+                        ChoiceItem(when (l) {
+                            AutoKeyExposure.Off -> "OFF"
+                            AutoKeyExposure.Natural -> "LOW"
+                            AutoKeyExposure.Medium -> "MED"
+                            AutoKeyExposure.Strong -> "HIGH"
+                        }, "", l == level, "dynamic_range_${l.name}") { context.onQuickEvent(CaptureQuickEvent.SetDynamicRange(l)) }
+                    }
+                }
             ) { context.onQuickEvent(CaptureQuickEvent.SetDynamicRange(next)) }
         }
         CaptureElement.Sharpening -> {
@@ -337,7 +391,18 @@ internal fun ElementButton(element: CaptureElement, context: ElementContext, mod
                 },
                 active = current != null, enabled = !quick.locked,
                 description = "Capture sharpening ${current?.label ?: "Off"}. Tap for ${next?.label ?: "Off"}.",
-                onHold = context.openPage(DrawerPage.Image), holdLabel = "Image controls"
+                onHold = context.openPage(DrawerPage.Image), holdLabel = "Image controls",
+                choices = {
+                    levels.map { l ->
+                        ChoiceItem(when (l) {
+                            null -> "OFF"
+                            CaptureSharpeningLevel.Low -> "LOW"
+                            CaptureSharpeningLevel.Medium -> "MED"
+                            CaptureSharpeningLevel.Sharp -> "HIGH"
+                            CaptureSharpeningLevel.Sharpest -> "MAX"
+                        }, "", l == current, "sharpening_${l?.name ?: "Off"}") { context.onQuickEvent(CaptureQuickEvent.SetCaptureSharpening(l)) }
+                    }
+                }
             ) { context.onQuickEvent(CaptureQuickEvent.SetCaptureSharpening(next)) }
         }
         CaptureElement.Mem -> {
@@ -366,7 +431,17 @@ internal fun ElementButton(element: CaptureElement, context: ElementContext, mod
                     GridMode.Cross -> "+"
                 },
                 active = state.grid != GridMode.Off, enabled = true,
-                description = "Grid ${state.grid.name}. Tap for ${next.name}."
+                description = "Grid ${state.grid.name}. Tap to choose.",
+                choices = {
+                    GridMode.entries.map { g ->
+                        ChoiceItem(when (g) {
+                            GridMode.Off -> "OFF"
+                            GridMode.Thirds -> "3×3"
+                            GridMode.FourByFour -> "4×4"
+                            GridMode.Cross -> "+"
+                        }, "", g == state.grid, "grid_${g.name}") { dispatch(SetCaptureGrid(g)) }
+                    }
+                }
             ) { dispatch(SetCaptureGrid(next)) }
         }
         CaptureElement.LevelMeter -> SettingElement(
@@ -407,6 +482,8 @@ private fun SettingElement(
     role: Role = Role.Button,
     onHold: (() -> Unit)? = null,
     holdLabel: String? = null,
+    /** Rawr 17U fork: the values to pick from (a tap opens them, Choices.kt) instead of [onClick]. */
+    choices: (() -> List<ChoiceItem>)? = null,
     onClick: () -> Unit
 ) {
     CaptureButton(
@@ -418,7 +495,9 @@ private fun SettingElement(
         role = role,
         onClick = onClick,
         onHold = onHold,
-        holdLabel = holdLabel
+        holdLabel = holdLabel,
+        choices = choices,
+        choicesTitle = caption
     ) {
         ElementLabel(context, caption, value, active, enabled)
     }

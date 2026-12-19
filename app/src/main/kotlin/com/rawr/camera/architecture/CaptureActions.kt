@@ -75,6 +75,10 @@ val VIDEO_FPS_CHOICES = listOf(24, 30, 60)
 
 data object CycleVideoFps : PresentationCaptureAction
 
+/** Rawr 17U fork (Dec 19): RES and FPS picked from their lists (Choices.kt), not stepped. */
+data class SetVideoResolution(val value: com.rawr.camera.video.VideoResolutionMode) : PresentationCaptureAction
+data class SetVideoFps(val fps: Int) : PresentationCaptureAction
+
 data object ToggleVideoLog : PresentationCaptureAction
 
 data class SetVideoAspect(val value: com.rawr.camera.video.VideoAspect) : PresentationCaptureAction

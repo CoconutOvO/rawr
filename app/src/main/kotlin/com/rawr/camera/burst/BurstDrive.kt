@@ -114,6 +114,21 @@ object BurstDrive {
         e?.apply()
     }
 
+    // Rawr 17U fork (Dec 19): each row value picked from its list (the row's keys open them, Choices.kt).
+    private fun pick(flow: MutableStateFlow<Int>, key: String, value: Int) {
+        if (runFlow.value != null) return
+        flow.value = value
+        prefs?.edit()?.putInt(key, value)?.apply()
+    }
+    fun setFrames(v: Int) = pick(framesFlow, "frames", v)
+    fun setFps(v: Int) = pick(fpsFlow, "fps", v)
+    fun setInterval(v: Int) = pick(intervalFlow, "interval", v)
+    fun setIntervalFrames(v: Int) = pick(intervalFramesFlow, "interval_frames", v)
+    fun setBracketFrames(v: Int) = pick(bracketFramesFlow, "bracket_frames", v)
+    fun setBracketStep(v: Int) = pick(bracketStepFlow, "bracket_step", v)
+    fun setBracketShift(v: Int) = pick(bracketShiftFlow, "bracket_shift", v)
+    fun setBracketHdr(i: Int) { pick(bracketHdrModeFlow, "bracket_hdr_mode", i); lastFlow.value = "" }
+
     fun cycleBracketShift() {
         if (runFlow.value != null) return
         val next = BRACKET_SHIFTS[(BRACKET_SHIFTS.indexOf(bracketShiftFlow.value).coerceAtLeast(0) + 1) % BRACKET_SHIFTS.size]

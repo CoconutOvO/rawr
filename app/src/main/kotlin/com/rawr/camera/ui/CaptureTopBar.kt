@@ -41,15 +41,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rawr.camera.architecture.CancelSelfTimer
 import com.rawr.camera.architecture.CaptureDispatch
-import com.rawr.camera.architecture.CycleOutputFormat
-import com.rawr.camera.architecture.CycleVideoFps
-import com.rawr.camera.architecture.CycleVideoResolution
 import com.rawr.camera.architecture.ToggleMonitorPanel
 import com.rawr.camera.architecture.ToggleWhiteBalancePanel
 import com.rawr.camera.model.CaptureMode
 import com.rawr.camera.model.CaptureUiState
 import com.rawr.camera.model.WhiteBalanceMode
 import com.rawr.camera.model.effectiveVideoFps
+import com.rawr.camera.model.videoFpsChoices
 import com.rawr.camera.settings.model.SelfTimer
 import com.rawr.camera.video.VideoResolutionMode
 
@@ -139,39 +137,62 @@ internal fun CaptureTopBar(
                 val rawCodec =
                     com.rawr.camera.video.VideoCodecSettings.codec == com.rawr.camera.video.VideoCodecSettings.Codec.Raw
                 val shownResolution = if (rawCodec) VideoResolutionMode.OPEN_GATE else state.videoResolution
-                VideoTopBarChoice(
-                    icon = shownResolution.topBarIcon(),
-                    label = shownResolution.topBarLabel(),
-                    testTag = CaptureTestTags.TOPBAR_VIDEO_RESOLUTION,
-                    dockLabel = "RES",
-                    description = if (rawCodec) "RAW video records Open Gate."
-                    else "Video resolution ${state.videoResolution.label}. Tap to change.",
-                    enabled = !videoLocked && !rawCodec,
-                    orientation = o,
-                    rotateLabel = false,
-                    onClick = {
-                        haptics.selection()
-                        dispatch(CycleVideoResolution)
+                // Rawr 17U fork (Dec 19): RES's values open to pick from (Choices.kt).
+                var resOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                val resChoices = {
+                    VideoResolutionMode.entries.map { r ->
+                        ChoiceItem(r.topBarLabel(), "", r == state.videoResolution, "video_res_${r.name}") {
+                            dispatch(com.rawr.camera.architecture.SetVideoResolution(r))
+                        }
                     }
-                )
+                }
+                Box {
+                    VideoTopBarChoice(
+                        icon = shownResolution.topBarIcon(),
+                        label = shownResolution.topBarLabel(),
+                        testTag = CaptureTestTags.TOPBAR_VIDEO_RESOLUTION,
+                        dockLabel = "RES",
+                        description = if (rawCodec) "RAW video records Open Gate."
+                        else "Video resolution ${state.videoResolution.label}. Tap to choose.",
+                        enabled = !videoLocked && !rawCodec,
+                        orientation = o,
+                        rotateLabel = false,
+                        onClick = {
+                            haptics.selection()
+                            if (openChoices("video_res", "RES", resChoices())) resOpen = true
+                        }
+                    )
+                    ChoiceMenu(resOpen, { resOpen = false }, "RES", resChoices(), o)
+                }
             }
             cell("aspect") {
                 VideoAspectTopBarChoice(state = state, dispatch = dispatch, enabled = !videoLocked, turned = turned)
             }
             cell("fps") {
-                VideoTopBarChoice(
-                    icon = Icons.Outlined.SlowMotionVideo,
-                    label = "${state.effectiveVideoFps()}",
-                    testTag = CaptureTestTags.TOPBAR_VIDEO_FPS,
-                    dockLabel = "FPS",
-                    description = "Video frame rate ${state.effectiveVideoFps()} fps. Tap to change.",
-                    enabled = !videoLocked,
-                    orientation = o,
-                    onClick = {
-                        haptics.selection()
-                        dispatch(CycleVideoFps)
+                var fpsOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                val fpsChoices = {
+                    state.videoFpsChoices().map { f ->
+                        ChoiceItem("$f", "FPS", f == state.effectiveVideoFps(), "video_fps_$f") {
+                            dispatch(com.rawr.camera.architecture.SetVideoFps(f))
+                        }
                     }
-                )
+                }
+                Box {
+                    VideoTopBarChoice(
+                        icon = Icons.Outlined.SlowMotionVideo,
+                        label = "${state.effectiveVideoFps()}",
+                        testTag = CaptureTestTags.TOPBAR_VIDEO_FPS,
+                        dockLabel = "FPS",
+                        description = "Video frame rate ${state.effectiveVideoFps()} fps. Tap to choose.",
+                        enabled = !videoLocked,
+                        orientation = o,
+                        onClick = {
+                            haptics.selection()
+                            if (openChoices("video_fps", "FPS", fpsChoices())) fpsOpen = true
+                        }
+                    )
+                    ChoiceMenu(fpsOpen, { fpsOpen = false }, "FPS", fpsChoices(), o)
+                }
             }
             cell("log") {
                 TextButton(
@@ -263,16 +284,29 @@ internal fun CaptureTopBar(
                 // A DNG-only (200 MP) lens pins the button to DNG; the saved choice returns on other lenses.
                 val dngOnly = state.capabilities.dngOnly
                 val format = com.rawr.camera.model.CaptureOutputFormat.from(state.dngEnabled, state.jpegEnabled, dngOnly)
+                // Rawr 17U fork (Dec 19): FILE's formats open to pick from (Choices.kt).
+                var fileOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                val fileChoices = {
+                    com.rawr.camera.model.CaptureOutputFormat.entries.map { f ->
+                        ChoiceItem(when (f) {
+                            com.rawr.camera.model.CaptureOutputFormat.DngAndJpeg -> "BOTH"
+                            com.rawr.camera.model.CaptureOutputFormat.Jpeg -> "JPEG"
+                            com.rawr.camera.model.CaptureOutputFormat.Dng -> "DNG"
+                        }, if (f == com.rawr.camera.model.CaptureOutputFormat.DngAndJpeg) "DNG + JPEG" else "", f == format,
+                            "file_${f.name}") { dispatch(com.rawr.camera.architecture.SetOutputFormat(f)) }
+                    }
+                }
+                if (fileOpen) ChoiceMenu(true, { fileOpen = false }, "FILE", fileChoices(), o)
                 TextButton(
                     onClick = {
                         haptics.selection()
-                        dispatch(CycleOutputFormat)
+                        if (openChoices("file_format", "FILE", fileChoices())) fileOpen = true
                     },
                     enabled = !dngOnly,
                     modifier = Modifier.size(48.dp).testTag(CaptureTestTags.TOPBAR_JPEG)
                         .semantics {
                             contentDescription = if (dngOnly) "Output format: DNG only on this lens"
-                            else "Output format: ${format.label}. Tap to cycle formats"
+                            else "Output format: ${format.label}. Tap to choose"
                         },
                     contentPadding = PaddingValues(0.dp)
                 ) {
