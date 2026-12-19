@@ -22,6 +22,9 @@ constexpr float kGlobalShare = 0.50f;    // MOTION: half the frame changing at o
 constexpr float kGlobalFrameEv = 0.30f;  // MOTION: the whole frame this much brighter or darker is the light too
 constexpr float kFlickerEv = 0.25f;      // a cell changing this much a frame on average (a flickering LED, a TV) is out
 constexpr std::uint64_t kHoldMotionNs = 3'000'000'000ull;
+// After arming (the setting turned on, back to the viewfinder): the hand that did it and the phone settling on its support
+// are not the scene (vauto4: a shot 2 s after coming back from Settings).
+constexpr std::uint64_t kStartDelayNs = 3'000'000'000ull;
 constexpr std::uint64_t kHoldLightningNs = 1'000'000'000ull;
 
 float cellEv(float level, double exposure, float floor) {
@@ -39,6 +42,7 @@ void AutoTriggerDetector::configure(Mode mode, int sensitivity) noexcept {
 void AutoTriggerDetector::reset() noexcept {
     warmFrames_ = 0;
     havePrevious_ = false;
+    startNs_ = 0;
     pending_ = 0;
     stableFrames_ = 0;
     lastExposure_ = 0.0;
@@ -49,6 +53,8 @@ AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, dou
                                                          std::uint64_t timestampNs) noexcept {
     Result r;
     if (mode_ == Mode::Off || !(exposure > 0.0) || !(whiteAboveBlack > 0.0f)) return r;
+    if (startNs_ == 0) startNs_ = timestampNs;
+    if (timestampNs < startNs_ + kStartDelayNs) return r;
     // Below 0.3% of the range a cell is mostly read noise: it counts as that floor, so dark cells cannot fire.
     const float floor = whiteAboveBlack * 0.003f;
     const float clip = whiteAboveBlack * 0.85f;

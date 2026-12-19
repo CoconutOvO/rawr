@@ -2148,7 +2148,6 @@
  "SAVING": "ZAPIS",
  "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Papier do odbitek: papier, na którym kopiowany jest negatyw; ustala kontrast i kolor odbitki. 2383 i 2393 to kinowe filmy pozytywowe; Multigrade RC i FB to papiery czarno-białe, 2302 to czarno-biały film kopiowy.",
  "Auto Trigger": "Automatyczny spust",
- "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder.": "Sam robi zdjęcie w trybie Zdjęcie: RUCH, gdy coś porusza się w kadrze (zwierzęta, przejeżdżający samochód, skok), BŁYSKAWICA, gdy cały kadr nagle się rozjaśnia (błyskawice, fajerwerki). Trzymaj telefon nieruchomo na statywie lub podpórce. Niska, Średnia lub Wysoka określa, jak mała zmiana go uruchamia. Gdy jest włączony, w wizjerze widać znaczek.",
  "Motion · Low": "Ruch · Niska",
  "Motion · Medium": "Ruch · Średnia",
  "Motion · High": "Ruch · Wysoka",
@@ -2157,5 +2156,6 @@
  "Lightning · High": "Błyskawica · Wysoka",
  "AUTO · MOTION": "AUTO · RUCH",
  "AUTO · LIGHTNING": "AUTO · BŁYSKAWICA",
- "Black-and-white film, printed on a black-and-white paper (Multigrade RC), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Film czarno-biały, drukowany na papierze czarno-białym (Multigrade RC), wybieranym automatycznie. Polaroid 553 i Polapan Pro 100 to odbitki natychmiastowe, bez papieru. Dotknij, aby użyć, przytrzymaj, aby zobaczyć w wizjerze."
+ "Black-and-white film, printed on a black-and-white paper (Multigrade RC), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Film czarno-biały, drukowany na papierze czarno-białym (Multigrade RC), wybieranym automatycznie. Polaroid 553 i Polapan Pro 100 to odbitki natychmiastowe, bez papieru. Dotknij, aby użyć, przytrzymaj, aby zobaczyć w wizjerze.",
+ "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back.": "Sam robi zdjęcie w trybie Zdjęcie: RUCH, gdy coś porusza się w kadrze (zwierzęta, przejeżdżający samochód, skok), BŁYSKAWICA, gdy cały kadr nagle się rozjaśnia (błyskawice, fajerwerki). Trzymaj telefon nieruchomo na statywie lub podpórce. Niska, Średnia lub Wysoka określa, jak mała zmiana go uruchamia. Gdy jest włączony, w wizjerze widać znaczek. Zaczyna obserwować 3 s po włączeniu lub powrocie do wizjera."
 }

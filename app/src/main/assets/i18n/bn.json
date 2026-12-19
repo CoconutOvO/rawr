@@ -2518,7 +2518,6 @@
  "SAVING": "সেভ হচ্ছে",
  "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "প্রিন্ট পেপার: যে কাগজে নেগেটিভ প্রিন্ট হয়; এটি প্রিন্টের কনট্রাস্ট ও রং ঠিক করে। 2383 ও 2393 সিনেমা প্রিন্ট ফিল্ম; Multigrade RC ও FB সাদা-কালো কাগজ, 2302 একটি সাদা-কালো প্রিন্ট ফিল্ম।",
  "Auto Trigger": "স্বয়ংক্রিয় ট্রিগার",
- "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder.": "ফটো মোডে নিজে থেকেই ছবি তোলে: মোশন — যখন ফ্রেমে কিছু নড়ে (প্রাণী, পাশ দিয়ে যাওয়া গাড়ি, লাফ), লাইটনিং — যখন পুরো ফ্রেম হঠাৎ উজ্জ্বল হয় (বজ্রপাত, আতশবাজি)। ফোনটি ট্রাইপড বা কোনো ঠেকনায় স্থির রাখুন। নিম্ন, মাঝারি বা উচ্চ বলে কত ছোট পরিবর্তনে এটি চালু হবে। চালু থাকলে ভিউফাইন্ডারে একটি ব্যাজ দেখা যায়।",
  "Motion · Low": "মোশন · নিম্ন",
  "Motion · Medium": "মোশন · মাঝারি",
  "Motion · High": "মোশন · উচ্চ",
@@ -2527,5 +2526,6 @@
  "Lightning · High": "লাইটনিং · উচ্চ",
  "AUTO · MOTION": "অটো · মোশন",
  "AUTO · LIGHTNING": "অটো · লাইটনিং",
- "Black-and-white film, printed on a black-and-white paper (Multigrade RC), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "সাদা-কালো ফিল্ম, স্বয়ংক্রিয়ভাবে বেছে নেওয়া একটি সাদা-কালো কাগজে প্রিন্ট হয় (Multigrade RC)। Polaroid 553 ও Polapan Pro 100 তাৎক্ষণিক প্রিন্ট, কোনো কাগজ নেই। ব্যবহার করতে ট্যাপ করুন, ভিউফাইন্ডারে দেখতে চেপে ধরে রাখুন।"
+ "Black-and-white film, printed on a black-and-white paper (Multigrade RC), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "সাদা-কালো ফিল্ম, স্বয়ংক্রিয়ভাবে বেছে নেওয়া একটি সাদা-কালো কাগজে প্রিন্ট হয় (Multigrade RC)। Polaroid 553 ও Polapan Pro 100 তাৎক্ষণিক প্রিন্ট, কোনো কাগজ নেই। ব্যবহার করতে ট্যাপ করুন, ভিউফাইন্ডারে দেখতে চেপে ধরে রাখুন।",
+ "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back.": "ফটো মোডে নিজে থেকেই ছবি তোলে: মোশন — যখন ফ্রেমে কিছু নড়ে (প্রাণী, পাশ দিয়ে যাওয়া গাড়ি, লাফ), লাইটনিং — যখন পুরো ফ্রেম হঠাৎ উজ্জ্বল হয় (বজ্রপাত, আতশবাজি)। ফোনটি ট্রাইপড বা কোনো ঠেকনায় স্থির রাখুন। নিম্ন, মাঝারি বা উচ্চ বলে কত ছোট পরিবর্তনে এটি চালু হবে। চালু থাকলে ভিউফাইন্ডারে একটি ব্যাজ দেখা যায়। চালু করার বা ভিউফাইন্ডারে ফেরার ৩ সেকেন্ড পরে নজর রাখা শুরু করে।"
 }

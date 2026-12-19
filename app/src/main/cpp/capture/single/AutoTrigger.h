@@ -50,6 +50,7 @@ class AutoTriggerDetector {
     int warmFrames_ = 0;
     int pending_ = 0;              // consecutive frames past the threshold
     bool havePrevious_ = false;
+    std::uint64_t startNs_ = 0;    // the first frame seen after arming; nothing is watched for kStartDelayNs
     double lastExposure_ = 0.0;
     int stableFrames_ = 0;         // frames since the exposure last moved by more than 0.1 EV
     std::uint64_t holdUntilNs_ = 0;
