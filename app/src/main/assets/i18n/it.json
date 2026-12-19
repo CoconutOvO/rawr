@@ -2146,7 +2146,6 @@
  "Elapsed: the time since the run started. The trails so far show on the picture; tap the shutter to stop and save them.": "Trascorso: il tempo dall'inizio della serie. Le scie finora appaiono sull'immagine; tocca l'otturatore per fermare e salvarle.",
  "ELAPSED": "TRASCORSO",
  "SAVING": "SALVATAGGIO",
- "Black-and-white film, printed on a black-and-white paper (Multigrade, or 2302 for Double-X), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Pellicola in bianco e nero, stampata su una carta in bianco e nero (Multigrade, o 2302 per la Double-X), scelta automaticamente. Polaroid 553 e Polapan Pro 100 sono stampe istantanee, senza carta. Tocca per usarla, tieni premuto per vederla nel mirino.",
  "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Carta da stampa: la carta su cui è stampato il negativo; imposta contrasto e colore della stampa. 2383 e 2393 sono pellicole da stampa cinema; Multigrade RC e FB sono carte in bianco e nero, 2302 una pellicola da stampa in bianco e nero.",
  "Auto Trigger": "Scatto automatico",
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder.": "Scatta da solo in modalità Foto: MOVIMENTO quando qualcosa si muove nell'inquadratura (animali, un'auto che passa, un salto), FULMINE quando tutta l'inquadratura si illumina all'improvviso (fulmini, fuochi d'artificio). Tieni il telefono fermo su un treppiede o un appoggio. Bassa, Media o Alta indica il cambiamento minimo che lo fa scattare. Finché è attivo, nel mirino compare un'etichetta.",
@@ -2157,5 +2156,6 @@
  "Lightning · Medium": "Fulmine · Media",
  "Lightning · High": "Fulmine · Alta",
  "AUTO · MOTION": "AUTO · MOVIMENTO",
- "AUTO · LIGHTNING": "AUTO · FULMINE"
+ "AUTO · LIGHTNING": "AUTO · FULMINE",
+ "Black-and-white film, printed on a black-and-white paper (Multigrade RC), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Pellicola in bianco e nero, stampata su una carta in bianco e nero (Multigrade RC), scelta automaticamente. Polaroid 553 e Polapan Pro 100 sono stampe istantanee, senza carta. Tocca per usarla, tieni premuto per vederla nel mirino."
 }

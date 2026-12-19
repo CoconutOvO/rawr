@@ -33,7 +33,6 @@ _LEGACY_FILM_ORDER = (
     "agfa_optima_ii_100",
     "agfa_portrait_xps_160",
     "kodak_kodachrome_25",
-    "polaroid_polacolor_559",
     "kodak_tri_x_400",
     "kodak_tri_x_400_push2",
     "kodak_t_max_100",

@@ -2146,7 +2146,6 @@
  "Elapsed: the time since the run started. The trails so far show on the picture; tap the shutter to stop and save them.": "Прошло: время с начала серии. Следы на данный момент видны на изображении; нажмите спуск, чтобы остановить и сохранить их.",
  "ELAPSED": "ПРОШЛО",
  "SAVING": "СОХРАНЕНИЕ",
- "Black-and-white film, printed on a black-and-white paper (Multigrade, or 2302 for Double-X), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Чёрно-белая плёнка, печатается на чёрно-белой бумаге (Multigrade или 2302 для Double-X), выбираемой автоматически. Polaroid 553 и Polapan Pro 100 — моментальные снимки, без бумаги. Нажмите, чтобы выбрать, удерживайте для просмотра в видоискателе.",
  "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Фотобумага: бумага, на которой печатается негатив; задаёт контраст и цвет отпечатка. 2383 и 2393 — кинопозитивные плёнки; Multigrade RC и FB — чёрно-белые бумаги, 2302 — чёрно-белая позитивная плёнка.",
  "Auto Trigger": "Автоспуск по событию",
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder.": "Сам делает снимок в режиме Фото: ДВИЖЕНИЕ — когда что-то движется в кадре (животные, проезжающая машина, прыжок), МОЛНИЯ — когда весь кадр внезапно становится ярче (молнии, фейерверк). Держите телефон неподвижно на штативе или опоре. Низкая, Средняя или Высокая — насколько малое изменение его срабатывает. Пока он включён, в видоискателе виден значок.",
@@ -2157,5 +2156,6 @@
  "Lightning · Medium": "Молния · Средняя",
  "Lightning · High": "Молния · Высокая",
  "AUTO · MOTION": "АВТО · ДВИЖЕНИЕ",
- "AUTO · LIGHTNING": "АВТО · МОЛНИЯ"
+ "AUTO · LIGHTNING": "АВТО · МОЛНИЯ",
+ "Black-and-white film, printed on a black-and-white paper (Multigrade RC), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Чёрно-белая плёнка, печатается на чёрно-белой бумаге (Multigrade RC), выбираемой автоматически. Polaroid 553 и Polapan Pro 100 — моментальные снимки, без бумаги. Нажмите, чтобы выбрать, удерживайте для просмотра в видоискателе."
 }

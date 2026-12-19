@@ -7,7 +7,7 @@ sheets in spektrafilm's profile format and are licensed CC BY-SA 4.0, as spektra
 They are used unmodified.
 
 Films: Konica Centuria Super 100 and 1600, Konica Impresa 50, Agfa Optima II 100,
-Agfa Portrait XPS 160, Kodak Kodachrome 25, Polaroid Polacolor 559, Kodak Tri-X 400
+Agfa Portrait XPS 160, Kodak Kodachrome 25, Kodak Tri-X 400
 (and pushed two stops), T-Max 100, T-Max P3200, Double-X 5222, Ilford HP5 Plus, FP4 Plus,
 Pan F Plus, Delta 100, 400 and 3200, Ortho Plus, Fujifilm Neopan 100 Acros II,
 Neopan 1600, Agfa APX 25, 100 and 400, Polaroid 553, Polaroid Polapan Pro 100.

@@ -135,8 +135,8 @@ Aedan Diez's `spektrafilm-ofx`, which builds on Andrea Volpato's `spektrafilm`:
 |---|---|
 | `app/src/main/assets/spektrafilm/SpektraHanatos2025Spectra.f32` | `d615aaedaf269d07b14a351c0c9d54dc7c1df55e9da5f96246e4a737e0fe320f` |
 | `app/src/main/assets/spektrafilm/SpektraOutputGamutCompression.f32` | `d633700344a0e47f6729e14d20418b7048695ea22fecc59dc30f23f66f3956f6` |
-| `native/spektrafilm/generated/SpektraGeneratedProfileCurves.cpp` | `efcf766711ece90dc27f40272662421e70dc72395ae60de0a24a604fc55e95a8` |
-| `native/spektrafilm/generated/SpektraGeneratedProfileCounts.h` | `7ae3ad6387e48a66e5566bd9a2197303ad1841a1ab9d3eb83f85a5d40dd94120` |
+| `native/spektrafilm/generated/SpektraGeneratedProfileCurves.cpp` | `da8dfe775a1a7f94fc39b81fa9e7429f70c71cc1ad4b2a039c257d5b3b9c5e8d` |
+| `native/spektrafilm/generated/SpektraGeneratedProfileCounts.h` | `bcfcf93c80b1d991fea27309e33b29a1de45f7fc3dc6b9da09bc7212577c55ab` |
 
 These hashes were reproduced by running `tools/generate_profile_curves.py` at
 commit `86476af` with the FLX Film Lab additions (`native/spektrafilm/tools/flx/README.md`), consuming `Resources/data/profiles/*.json` and

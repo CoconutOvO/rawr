@@ -2146,7 +2146,6 @@
  "Elapsed: the time since the run started. The trails so far show on the picture; tap the shutter to stop and save them.": "Vergangen: die Zeit seit Beginn der Serie. Die Spuren bisher erscheinen im Bild; tippe den Auslöser, um zu stoppen und sie zu speichern.",
  "ELAPSED": "ZEIT",
  "SAVING": "SPEICHERT",
- "Black-and-white film, printed on a black-and-white paper (Multigrade, or 2302 for Double-X), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Schwarzweißfilm, auf ein Schwarzweißpapier vergrößert (Multigrade, oder 2302 für Double-X), das automatisch gewählt wird. Polaroid 553 und Polapan Pro 100 sind Sofortbilder, ohne Papier. Tippen zum Verwenden, halten für die Vorschau im Sucher.",
  "Print paper: the paper the negative is printed on; it sets the print's contrast and colour. 2383 and 2393 are cinema print films; Multigrade RC and FB are black-and-white papers, 2302 a black-and-white print film.": "Fotopapier: das Papier, auf das das Negativ kopiert wird; es bestimmt Kontrast und Farbe des Abzugs. 2383 und 2393 sind Kinokopierfilme; Multigrade RC und FB sind Schwarzweißpapiere, 2302 ein Schwarzweiß-Kopierfilm.",
  "Auto Trigger": "Auto-Auslöser",
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder.": "Löst im Fotomodus von selbst aus: BEWEGUNG, wenn sich etwas im Bild bewegt (Tiere, ein vorbeifahrendes Auto, ein Sprung), BLITZ, wenn das ganze Bild plötzlich heller wird (Blitze, Feuerwerk). Halten Sie das Telefon auf einem Stativ oder einer Auflage ruhig. Niedrig, Mittel oder Hoch gibt an, wie kleine Änderungen auslösen. Solange es an ist, zeigt der Sucher ein Abzeichen.",
@@ -2157,5 +2156,6 @@
  "Lightning · Medium": "Blitz · Mittel",
  "Lightning · High": "Blitz · Hoch",
  "AUTO · MOTION": "AUTO · BEWEGUNG",
- "AUTO · LIGHTNING": "AUTO · BLITZ"
+ "AUTO · LIGHTNING": "AUTO · BLITZ",
+ "Black-and-white film, printed on a black-and-white paper (Multigrade RC), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Schwarzweißfilm, auf ein Schwarzweißpapier vergrößert (Multigrade RC), das automatisch gewählt wird. Polaroid 553 und Polapan Pro 100 sind Sofortbilder, ohne Papier. Tippen zum Verwenden, halten für die Vorschau im Sucher."
 }

@@ -625,7 +625,7 @@ object FilmStocks {
         "Ektachrome 100", "Kodachrome 64", "Velvia 100", "Provia 100F",
         // Rawr 17U fork: stocks from FLX Film Lab (Felix Jablonka, CC BY-SA 4.0), built from the makers' data sheets.
         "Centuria 100", "Centuria 1600", "Impresa 50", "Optima II 100", "Portrait XPS 160",
-        "Kodachrome 25", "Polacolor 559",
+        "Kodachrome 25",
         "Tri-X 400", "Tri-X 400 +2", "T-Max 100", "T-Max P3200", "Double-X 5222",
         "HP5 Plus 400", "FP4 Plus 125", "Pan F Plus 50", "Delta 100", "Delta 400", "Delta 3200", "Ortho Plus 80",
         "Acros 100 II", "Neopan 1600", "APX 25", "APX 100", "APX 400",
@@ -640,13 +640,12 @@ object FilmStocks {
     val spectralMethods: List<String> = listOf("Hanatos 2025", "Mallett 2019", "Hanatos 2026")
     // Reversal (positive) stocks: Ektachrome 100, Kodachrome 64, Velvia 100,
     // Provia 100F. Must match profile `type` fields (checked in review).
-    val positiveFilmIndices: Set<Int> = setOf(16, 17, 18, 19, 25, 26, 44, 45)
+    val positiveFilmIndices: Set<Int> = setOf(16, 17, 18, 19, 25, 43, 44)
     // Rawr 17U fork: black-and-white films (Polaroid 553 and Polapan Pro 100 are instant positives) and
-    // the black-and-white papers they print on: Multigrade RC, Multigrade FB, and 2302 for Double-X.
-    val bwFilmIndices: Set<Int> = (27..45).toSet()
+    // the black-and-white papers they print on (Multigrade RC, Multigrade FB, and 2302 by hand).
+    val bwFilmIndices: Set<Int> = (26..44).toSet()
     val bwPaperIndices: Set<Int> = setOf(8, 9, 10)
     const val BW_DEFAULT_PAPER = 8
-    const val DOUBLE_X_FILM = 31
     const val PRINT_2302_PAPER = 10
     const val COLOR_DEFAULT_PAPER = 4
     val processes: List<String> = listOf("Print simulation", "Scan negative")
