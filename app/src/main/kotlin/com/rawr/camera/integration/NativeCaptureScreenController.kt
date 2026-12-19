@@ -300,6 +300,8 @@ class NativeCaptureScreenController(
             }
 
             is ActivateSpotAe -> {
+                android.util.Log.i("RawrTap", "SPOT_AE_ACTIVATE x=${action.point.x} y=${action.point.y} " +
+                    "mode=${state.value.exposureControl.mode} wasActive=${state.value.spotAe.active}")
                 if (state.value.exposureControl.mode == ExposureMode.Auto) {
                     update { CaptureTransitions.beginSpotAe(it, action.point) }
                     coordinator.setSpotAeTarget(true, action.point.x, action.point.y)

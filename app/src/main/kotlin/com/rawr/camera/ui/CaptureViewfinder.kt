@@ -242,6 +242,10 @@ internal fun CaptureViewfinder(
                         }.pointerInput(state.orientation, state.exposureControl.mode, state.whiteBalancePickArmed) {
                             detectTapGestures(
                                 onTap = { offset ->
+                                    // Rawr 17U fork (Dec 19, vlook2: a Spot tap that did not move the AE circle): each
+                                    // tap logged, so a test round shows what it did.
+                                    android.util.Log.i("RawrTap", "VIEWFINDER_TAP x=${offset.x.toInt()} y=${offset.y.toInt()} " +
+                                        "panelOpen=$quickPanelOpen spot=$latestSpotMeter wbPick=${state.whiteBalancePickArmed}")
                                     if (quickPanelOpen) {
                                         quickPanelOpen = false  // a tap outside the panel only closes it
                                         return@detectTapGestures
