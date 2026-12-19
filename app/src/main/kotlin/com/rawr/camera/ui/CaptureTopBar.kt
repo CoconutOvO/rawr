@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.sp
 import com.rawr.camera.architecture.CancelSelfTimer
 import com.rawr.camera.architecture.CaptureDispatch
 import com.rawr.camera.architecture.CycleOutputFormat
-import com.rawr.camera.architecture.CycleSelfTimer
 import com.rawr.camera.architecture.CycleVideoFps
 import com.rawr.camera.architecture.CycleVideoResolution
 import com.rawr.camera.architecture.ToggleMonitorPanel
@@ -798,21 +797,30 @@ private fun SelfTimerTopBarChoice(
     val haptics = LocalCaptureHaptics.current
     val remaining = state.selfTimerRemainingMs
     val counting = remaining != null
+    // Rawr 17U fork: the button opens the menu of the self-timer and AUTO TRIGGER (ShutterTimerMenu.kt); AUTO on
+    // shows as AUTO while no timer is set. A countdown still cancels with a tap.
+    val autoOn = AutoTriggerControl.setting != 0 && state.captureMode == com.rawr.camera.model.CaptureMode.Photo
+    var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val label = if (counting) {
         "${((remaining + 999) / 1000).toInt().coerceAtLeast(1)}s"
+    } else if (state.selfTimer == SelfTimer.Off && autoOn) {
+        "AUTO"
     } else {
         state.selfTimer.shortLabel
     }
-    val armed = counting || state.selfTimer != SelfTimer.Off
+    val armed = counting || state.selfTimer != SelfTimer.Off || autoOn
     val description = if (counting) {
         "Self timer counting down $label. Tap to cancel."
     } else {
-        "Self timer ${state.selfTimer.label}. Tap to change."
+        "Self timer ${state.selfTimer.label}. Tap to choose the timer or Auto Trigger."
     }
+    Box {
+    ShutterTimerMenu(menuOpen, { menuOpen = false }, state, dispatch)
     TextButton(
         onClick = {
             haptics.selection()
-            dispatch(if (counting) CancelSelfTimer else CycleSelfTimer)
+            if (counting) dispatch(CancelSelfTimer)
+            else if (openShutterTimerMenu(state, dispatch)) menuOpen = true
         },
         modifier = Modifier.size(48.dp).testTag(CaptureTestTags.TOPBAR_SELF_TIMER)
             .semantics { contentDescription = description },
@@ -837,6 +845,7 @@ private fun SelfTimerTopBarChoice(
                 maxLines = 1
             )
         }
+    }
     }
 }
 

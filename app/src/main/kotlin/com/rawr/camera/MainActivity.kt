@@ -212,8 +212,10 @@ class MainActivity : ComponentActivity() {
             com.rawr.camera.night.NightSettings.modeOn.collect { refreshAutoTrigger() }
         }
         lifecycleScope.launch {
+            com.rawr.camera.ui.AutoTriggerControl.onSet = { id -> captureViewModel.setAutoTrigger(id) }
             captureViewModel.autoTriggerSetting.collect {
                 autoTriggerId = it
+                com.rawr.camera.ui.AutoTriggerControl.setting = it
                 refreshAutoTrigger()
             }
         }

@@ -2160,5 +2160,7 @@
  "Spot": "Точковий",
  "Meters a small spot where you tap to focus (in A). Drag the AE circle to meter elsewhere": "Вимірює невелику точку там, де ви торкаєтеся для фокусування (в A). Перетягніть коло AE, щоб вимірювати в іншому місці",
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "Сам робить знімок у режимі Фото: РУХ — коли щось рухається в кадрі (тварини, авто, що проїжджає, стрибок), БЛИСКАВКА — коли весь кадр раптово світлішає (блискавки, феєрверк). Тримайте телефон нерухомо на штативі або опорі. Низька, Середня чи Висока — наскільки мала зміна його спрацьовує. Поки він увімкнений, у видошукачі видно значок. Починає стежити через 3 с після увімкнення або повернення до видошукача. Не працює в Night.",
- "AUTO · OFF IN NIGHT": "AUTO · ВИМК. У NIGHT"
+ "AUTO · OFF IN NIGHT": "AUTO · ВИМК. У NIGHT",
+ "Timer": "Таймер",
+ "TIMER · AUTO": "ТАЙМЕР · AUTO"
 }

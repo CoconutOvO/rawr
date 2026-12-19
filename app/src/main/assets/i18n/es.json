@@ -2160,5 +2160,7 @@
  "Spot": "Puntual",
  "Meters a small spot where you tap to focus (in A). Drag the AE circle to meter elsewhere": "Mide un punto pequeño donde tocas para enfocar (en A). Arrastra el círculo AE para medir en otro sitio",
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "Hace la foto solo en el modo Foto: MOVIMIENTO cuando algo se mueve en el encuadre (animales, un coche que pasa, un salto), RAYO cuando todo el encuadre se ilumina de golpe (rayos, fuegos artificiales). Mantén el teléfono quieto en un trípode o apoyo. Baja, Media o Alta indica el cambio mínimo que lo dispara. Mientras está activo, aparece un indicador en el visor. Empieza a vigilar 3 s después de activarlo o de volver al visor. No funciona en Night.",
- "AUTO · OFF IN NIGHT": "AUTO · APAGADO EN NIGHT"
+ "AUTO · OFF IN NIGHT": "AUTO · APAGADO EN NIGHT",
+ "Timer": "Temporizador",
+ "TIMER · AUTO": "TEMPORIZADOR · AUTO"
 }

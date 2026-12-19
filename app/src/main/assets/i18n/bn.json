@@ -2530,5 +2530,7 @@
  "Spot": "স্পট",
  "Meters a small spot where you tap to focus (in A). Drag the AE circle to meter elsewhere": "ফোকাস করতে যেখানে ট্যাপ করেন সেখানে একটি ছোট বিন্দু মাপে (A-তে)। অন্য জায়গায় মাপতে AE বৃত্তটি টেনে নিন",
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "ফটো মোডে নিজে থেকেই ছবি তোলে: মোশন — যখন ফ্রেমে কিছু নড়ে (প্রাণী, পাশ দিয়ে যাওয়া গাড়ি, লাফ), লাইটনিং — যখন পুরো ফ্রেম হঠাৎ উজ্জ্বল হয় (বজ্রপাত, আতশবাজি)। ফোনটি ট্রাইপড বা কোনো ঠেকনায় স্থির রাখুন। নিম্ন, মাঝারি বা উচ্চ বলে কত ছোট পরিবর্তনে এটি চালু হবে। চালু থাকলে ভিউফাইন্ডারে একটি ব্যাজ দেখা যায়। চালু করার বা ভিউফাইন্ডারে ফেরার ৩ সেকেন্ড পরে নজর রাখা শুরু করে। Night মোডে কাজ করে না।",
- "AUTO · OFF IN NIGHT": "AUTO · NIGHT-এ বন্ধ"
+ "AUTO · OFF IN NIGHT": "AUTO · NIGHT-এ বন্ধ",
+ "Timer": "টাইমার",
+ "TIMER · AUTO": "টাইমার · AUTO"
 }

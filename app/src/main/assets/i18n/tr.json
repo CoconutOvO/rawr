@@ -2530,5 +2530,7 @@
  "Spot": "Nokta",
  "Meters a small spot where you tap to focus (in A). Drag the AE circle to meter elsewhere": "Odaklamak için dokunduğunuz yerde küçük bir noktayı ölçer (A'da). Başka yeri ölçmek için AE dairesini sürükleyin",
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "Fotoğraf modunda fotoğrafı kendisi çeker: HAREKET, kadrede bir şey hareket ettiğinde (hayvanlar, geçen bir araba, bir zıplama), YILDIRIM, tüm kadre aniden aydınlandığında (yıldırım, havai fişek). Telefonu bir tripod veya destek üzerinde sabit tutun. Düşük, Orta veya Yüksek, onu ne kadar küçük bir değişikliğin tetiklediğini belirler. Açıkken vizörde bir rozet görünür. Açıldıktan veya vizöre dönüldükten 3 sn sonra izlemeye başlar. Night modunda çalışmaz.",
- "AUTO · OFF IN NIGHT": "AUTO · NIGHT'TA KAPALI"
+ "AUTO · OFF IN NIGHT": "AUTO · NIGHT'TA KAPALI",
+ "Timer": "Zamanlayıcı",
+ "TIMER · AUTO": "ZAMANLAYICI · AUTO"
 }

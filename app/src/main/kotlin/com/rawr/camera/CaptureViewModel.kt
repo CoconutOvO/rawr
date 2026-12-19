@@ -114,6 +114,11 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
     val autoTriggerSetting: kotlinx.coroutines.flow.Flow<Int> =
         settingsEditor.values.map { it.autoTrigger }.distinctUntilChanged()
 
+    /** Rawr 17U fork: AUTO TRIGGER picked from the TIMER button's menu (ShutterTimerMenu.kt). */
+    fun setAutoTrigger(id: Int) {
+        settingsEditor.update { it.copy(autoTrigger = id.coerceIn(0, 6)) }
+    }
+
     /** Settings > Photo > Capture > Watch Remote: MainActivity starts and stops the watch remote from this. */
     val watchRemoteEnabled: kotlinx.coroutines.flow.Flow<Boolean> =
         settingsEditor.values.map { it.watchRemote }.distinctUntilChanged()

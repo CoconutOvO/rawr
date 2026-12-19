@@ -2160,5 +2160,7 @@
  "Spot": "Spot",
  "Meters a small spot where you tap to focus (in A). Drag the AE circle to meter elsewhere": "Misst einen kleinen Punkt dort, wo du zum Fokussieren tippst (in A). Ziehe den AE-Kreis, um woanders zu messen",
  "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "Löst im Fotomodus von selbst aus: BEWEGUNG, wenn sich etwas im Bild bewegt (Tiere, ein vorbeifahrendes Auto, ein Sprung), BLITZ, wenn das ganze Bild plötzlich heller wird (Blitze, Feuerwerk). Halten Sie das Telefon auf einem Stativ oder einer Auflage ruhig. Niedrig, Mittel oder Hoch gibt an, wie kleine Änderungen auslösen. Solange es an ist, zeigt der Sucher ein Abzeichen. Er beginnt 3 s nach dem Einschalten oder der Rückkehr zum Sucher zu beobachten. Nicht im Night-Modus.",
- "AUTO · OFF IN NIGHT": "AUTO · AUS IM NIGHT"
+ "AUTO · OFF IN NIGHT": "AUTO · AUS IM NIGHT",
+ "Timer": "Selbstauslöser",
+ "TIMER · AUTO": "SELBSTAUSLÖSER · AUTO"
 }

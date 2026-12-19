@@ -1,6 +1,7 @@
 package com.rawr.camera.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +42,8 @@ internal fun AutoTriggerBadge(modifier: Modifier) {
                 .padding(bottom = 12.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .background(CaptureColors.Accent.copy(alpha = .75f))
+                // A tap on the badge turns AUTO TRIGGER off.
+                .clickable { AutoTriggerControl.onSet(0) }
                 .padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
