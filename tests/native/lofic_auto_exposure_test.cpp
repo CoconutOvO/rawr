@@ -325,6 +325,14 @@ int testStillQueueAndConsecutiveFollow() {
         CHECK(pair->timestampNs - stamp(frame - 1) == interval);
         CHECK(pair->iso == 150 + frame && pair->exposureNs == 2'000'000 + 5'000 * frame);
     }
+    // follow(0) must clear wanting even when request() timed out before the first pair arrived.
+    grab.follow(0);
+    CHECK(!grab.wanted());
+    grab.follow(4);
+    grab.request();
+    CHECK(grab.wanted());
+    grab.follow(0);
+    CHECK(!grab.wanted());
     grab.setActive(false);
     return 0;
 }

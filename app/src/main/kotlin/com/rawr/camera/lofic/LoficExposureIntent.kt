@@ -80,5 +80,9 @@ internal class LoficExposureIntent private constructor(private val values: LongA
 
         fun hasMatchedExposure(info: IntArray, times: LongArray): Boolean =
             info.size >= 4 && info[3] == 1 && info[2] > 0 && times.size >= 2 && times[1] > 0L
+
+        /** Multi-frame noise stacks keep collecting frames even when gyro swing is unavailable (e.g. fast shutters). */
+        fun shouldContinueBurst(wantedFrames: Int, hasGyroSwing: Boolean): Boolean =
+            wantedFrames > 1 || hasGyroSwing
     }
 }

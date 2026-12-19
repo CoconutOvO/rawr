@@ -218,6 +218,11 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
     // A tapped spot meters with the default highlight handling.
     auto meterPolicy = context.spotActive ? ae::MeterPolicy{} : ae::meterPolicyFor(context.config.metering);
     lae::adjustLoficMeterPolicy(meterPolicy, settings, scaleEv, loficPhoto);
+    // A still grab or shutter override is temporary. Pause before reading the live meter so frames
+    // during a multi-frame capture never reset loficAe_, drive the filter, or overwrite the repeating request.
+    if (loficPhoto && (rawrcam::imaging::LoficGrab::instance().captureExposure().first > 0 ||
+                       rawrcam::imaging::LoficGrab::instance().wanted()))
+        return;
     const bool live = loficPhoto && !context.spotActive && rawrcam::imaging::LoficGrab::liveAeEnabled();
     const int64_t monoNow = loficPhoto ? steadyClockNowNs() : 0;
     auto meter = live ? rawrcam::imaging::LoficGrab::instance().latestMeterSample(monoNow) : std::nullopt;
@@ -237,8 +242,6 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
     const bool responsiveVideo = context.video && rawrcam::geometry::stabilizerTuning().videoAeResponsive;
     auto filterPolicy = ae::filterPolicyForSpeed(context.video && !responsiveVideo ? 0 : context.config.speed);
     filterPolicy.sensorLeadsDarkening = responsiveVideo;
-    // A shutter override is temporary. Its frames must not drive the live exposure filter.
-    if (loficPhoto && rawrcam::imaging::LoficGrab::instance().captureExposure().first > 0) return;
     if (const auto step = rawrAe_.update(f, settings, context.userEv, meterPolicy, filterPolicy)) {
         int64_t normalNs = 0;
         if (loficPhoto && !context.spotActive && settings.mode != ae::Mode::ShutterPriority) {

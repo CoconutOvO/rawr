@@ -171,7 +171,7 @@ internal object LoficSaver {
         var count = 0
             private set
 
-        /** False when the gyroscope does not cover the frame (nothing to choose by). */
+        /** False only for single-frame selection when gyro is unavailable (multi-frame stacks still need all frames). */
         fun add(pair: Array<Any>): Boolean {
             val stamp = (pair[3] as LongArray)[0]
             val exposure = (pair[3] as LongArray)[1]
@@ -192,7 +192,7 @@ internal object LoficSaver {
             if (wanted > 1) {
                 if (count == 0) LoficNative.stackBegin((pair[2] as IntArray)[0], (pair[2] as IntArray)[1])
                 val now = LoficNative.stackAdd(pair[0] as ByteArray, pair[1] as ByteArray)
-                if (now <= held) return swing != null  // not taken (size, memory): it is not part of the stack
+                if (now <= held) return true  // not taken (size, memory): keep collecting remaining frames
                 held = now
             }
             if (best == null || (px != null && px < bestPx)) {
@@ -201,7 +201,7 @@ internal object LoficSaver {
                 if (px != null) bestPx = px
             }
             count++
-            return swing != null
+            return LoficExposureIntent.shouldContinueBurst(wanted, swing != null)
         }
 
         /** The frames after the last one taken are being kept ([LoficNative.follow]). */
@@ -227,7 +227,7 @@ internal object LoficSaver {
             val e = (pair[3] as LongArray)[1]
             val i = (pair[2] as IntArray)[2]
             // The camera's AE may move between frames: only frames at the first one's exposure stack with it.
-            if (e < shortestAcceptedShutter || kotlin.math.abs(e - t) > t / 25 ||
+            if (e < shortestAcceptedShutter || kotlin.math.abs(e - t) > maxOf(5_000L, t / 25) ||
                 kotlin.math.abs(i - iso) > maxOf(2, iso / 20)) continue
             if (!burst.add(pair)) break
         }
@@ -340,9 +340,17 @@ internal object LoficSaver {
             kotlin.math.abs(t1 - t0) <= maxOf(5_000L, t1 / 25)
         val isoClose = kotlin.math.abs(iso1 - iso0) <= maxOf(2, iso1 / 20) && iso0 in intent.isoMin..intent.isoMax
         if (!shortClipped && shutterClose && isoClose) {
-            // The viewfinder already satisfies the requested exposure. Keep consecutive frames.
+            // The viewfinder already satisfies the requested exposure. Lock it while collecting the stack so
+            // an in-flight live-AE step cannot move subsequent frames out of tolerance.
             val extra = extraEvFor(t0, iso0)
-            if (burst.add(first) && frames > 1) moreFrames(burst, first, 3_000_000_000L, shortestAcceptedShutter)
+            if (burst.add(first) && frames > 1) {
+                LoficNative.setCaptureExposure(t0, iso0)
+                try {
+                    moreFrames(burst, first, 3_000_000_000L, shortestAcceptedShutter)
+                } finally {
+                    LoficNative.setCaptureExposure(0, 0)
+                }
+            }
             Log.i(TAG, ("$line kept ${burst.describe()} took=${(System.nanoTime() - start) / 1_000_000}ms " +
                 "extraEv=%.2f").format(Locale.ROOT, extra))
             return burst.shot(extra)

@@ -168,7 +168,7 @@ void LoficGrab::request() {
 void LoficGrab::follow(uint32_t depth) {
     std::lock_guard<std::mutex> lock(mutex);
     followDepth = std::min<size_t>(depth, kFollowMax);
-    if (followDepth == 0 && following) {
+    if (followDepth == 0) {
         following = false;
         wanting = false;
         longs.clear();

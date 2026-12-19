@@ -83,25 +83,46 @@ internal object LoficMotion : SensorEventListener {
      */
     @Synchronized
     fun swing(fromNs: Long, toNs: Long): Double? {
-        if (!listening || count < 3 || toNs <= fromNs) return null
+        if (!listening) return null
+        return swingOver(stampNs, rate, head, count, fromNs, toNs)
+    }
+
+    internal fun swingOver(
+        stamps: LongArray,
+        rates: Array<FloatArray>,
+        head: Int,
+        count: Int,
+        fromNs: Long,
+        toNs: Long
+    ): Double? {
+        val size = stamps.size
+        if (count < 3 || toNs <= fromNs || size == 0) return null
         val edge = 12_000_000L
-        val oldest = stampNs[(head + SIZE - count) % SIZE]
-        val newest = stampNs[(head + SIZE - 1) % SIZE]
+        val oldest = stamps[(head + size - count) % size]
+        val newest = stamps[(head + size - 1) % size]
         if (oldest > fromNs + edge || newest < toNs - edge) return null
         val angle = DoubleArray(3)
         val low = DoubleArray(3)
         val high = DoubleArray(3)
         var previous = 0L
         var used = 0
+        val midNs = fromNs + (toNs - fromNs) / 2L
+        var nearestIdx = -1
+        var nearestDist = Long.MAX_VALUE
         for (i in count downTo 1) {  // oldest first
-            val at = (head + SIZE - i) % SIZE
-            val stamp = stampNs[at]
+            val at = (head + size - i) % size
+            val stamp = stamps[at]
+            val dist = kotlin.math.abs(stamp - midNs)
+            if (dist < nearestDist) {
+                nearestDist = dist
+                nearestIdx = at
+            }
             if (stamp < fromNs) continue
             if (stamp > toNs) break
             if (previous != 0L) {
                 val dt = (stamp - previous) * 1e-9
                 for (c in 0..2) {
-                    angle[c] += rate[c][at] * dt
+                    angle[c] += rates[c][at] * dt
                     if (angle[c] < low[c]) low[c] = angle[c]
                     if (angle[c] > high[c]) high[c] = angle[c]
                 }
@@ -109,7 +130,16 @@ internal object LoficMotion : SensorEventListener {
             previous = stamp
             used++
         }
-        if (used < 2) return null
+        if (used < 2) {
+            // Short exposures (<5 ms at 200 Hz gyro) contain 0 or 1 interior sample: estimate angular travel
+            // from the nearest covering sample rather than failing swing measurement.
+            if (nearestIdx < 0 || nearestDist > edge) return null
+            val dt = (toNs - fromNs) * 1e-9
+            val rx = rates[0][nearestIdx].toDouble()
+            val ry = rates[1][nearestIdx].toDouble()
+            val rz = rates[2][nearestIdx].toDouble()
+            return sqrt(rx * rx + ry * ry + rz * rz) * dt
+        }
         var extent2 = 0.0
         for (c in 0..2) extent2 += (high[c] - low[c]) * (high[c] - low[c])
         return sqrt(extent2)

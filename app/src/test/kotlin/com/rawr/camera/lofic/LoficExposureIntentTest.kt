@@ -148,4 +148,27 @@ class LoficExposureIntentTest {
         assertFalse(accepts(1, iso = 0))
         assertFalse(accepts(1, exposure = 0L))
     }
+
+    @Test fun multiFrameStackContinuesWithoutGyroAndShortExposuresMeasureSwing() {
+        assertTrue(LoficExposureIntent.shouldContinueBurst(4, hasGyroSwing = false))
+        assertTrue(LoficExposureIntent.shouldContinueBurst(4, hasGyroSwing = true))
+        assertFalse(LoficExposureIntent.shouldContinueBurst(1, hasGyroSwing = false))
+        assertTrue(LoficExposureIntent.shouldContinueBurst(1, hasGyroSwing = true))
+
+        // 200 Hz (5 ms) gyroscope samples around 1.0 s with constant 0.2 rad/s turn rate on X.
+        val n = 10
+        val stamps = LongArray(n) { 1_000_000_000L + it * 5_000_000L }
+        val rates = arrayOf(FloatArray(n) { 0.2f }, FloatArray(n), FloatArray(n))
+        // Short exposure (4.555 ms, < 5 ms gyro period -> 0 interior samples) must still return a real swing.
+        val shortSwing = requireNotNull(LoficMotion.swingOver(stamps, rates, 0, n, 1_010_200_000L, 1_014_755_000L))
+        assertEquals(0.2 * 0.004555, shortSwing, 1e-6)
+        // Very fast daylight shutter (0.5 ms) also returns a real swing.
+        val fastSwing = requireNotNull(LoficMotion.swingOver(stamps, rates, 0, n, 1_020_100_000L, 1_020_600_000L))
+        assertEquals(0.2 * 0.0005, fastSwing, 1e-6)
+        // Longer exposure (20 ms, 4 interior samples) integrates across samples.
+        val longSwing = requireNotNull(LoficMotion.swingOver(stamps, rates, 0, n, 1_005_000_000L, 1_025_000_000L))
+        assertEquals(0.2 * 0.020, longSwing, 1e-6)
+        // Exposure completely outside the recorded gyro window still returns null.
+        assertNull(LoficMotion.swingOver(stamps, rates, 0, n, 2_000_000_000L, 2_005_000_000L))
+    }
 }
