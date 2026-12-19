@@ -1,8 +1,9 @@
-// Rawr 17U fork: copied whole from apos-fandango's Rawr X14U (rawr-xiaomi14u dae05a19, Dec 18).
+// Rawr 17U fork: copied whole from apos-fandango's Rawr X14U (rawr-xiaomi14u x14u-2026.12.19).
 // Star trails: a running combine (see include/rawr/astro_stack/Trails.h).
 #include "rawr/astro_stack/Trails.h"
 
 #include <algorithm>
+#include <bitset>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -143,6 +144,7 @@ double edgeEnergy(const std::vector<float>& img, std::uint32_t w, std::uint32_t 
 // A turn about (cx, cy) by angle a, in full-resolution pixels.
 struct Turn {
     double a = 0, cx = 0, cy = 0, tx = 0, ty = 0;  // pure shift (tx, ty) when the angle is ~0
+    double ex = 0, ey = 0;                         // a shift added after the turn (the stars' correction)
     bool pure = true;
     // Where the point p goes after the share s of the turn.
     void apply(double s, double x, double y, double& ox, double& oy) const { at(s).apply(x, y, ox, oy); }
@@ -165,6 +167,8 @@ struct Turn {
             r.cx = cx;
             r.cy = cy;
         }
+        r.tx += s * ex;
+        r.ty += s * ey;
         return r;
     }
 };
@@ -299,6 +303,21 @@ struct TrailsStack::State {
     double lastTx = 0, lastTy = 0, lastK = 0, lastR = 0;
     // Sharpness of the recent frames.
     std::deque<float> sharpHist;
+    std::deque<double> zoomHist, rollHist;  // recent frames' zoom and roll (they change slowly)
+    double zoomApplied = 0;            // the zoom the frames are moved by (rate-limited)
+    double rollApplied = 0;            // the roll the frames are moved by (rate-limited, Dec 19)
+    // Dec 19 (user: steps still in the trails; the log showed the ground's offset jumping up to 1 px and back on frames
+    // where fewer tiles agreed): the recent measured offsets (the median of 3 is used) and, per tile, the last 10
+    // frames' outcome (bit set: didn't match or disagreed with the fit), so tiles that keep disagreeing (branches)
+    // stop counting.
+    std::deque<double> offHistX, offHistY;
+    std::vector<std::uint16_t> tileMiss;
+    std::size_t tilesOut = 0;          // tiles left out this frame for disagreeing too often
+    double lastGain = 1;               // how far this frame's offset followed its measurement (0.2 … 1)
+    double measTx = 0, measTy = 0;     // this frame's offset as measured (before the median and the gain)
+    std::deque<double> skyDx, skyDy;   // recent frames' sky step at the picture's centre (per frame)
+    std::uint32_t starFixed = 0;       // frames whose trails were put where the stars said
+    double pendFixX = 0, pendFixY = 0; // the pending frame's correction by the stars
     // Light that moves with the sky only (Dec 18, user: hot pixels and plane / satellite trails): a frame's light is
     // added once the next frame is in, kept where its neighbours (turned with the sky) also have light.
     std::vector<float> prevY;          // the used frame before the pending one, white balanced, aligned
@@ -308,7 +327,7 @@ struct TrailsStack::State {
     Turn prevTurn;                     // the sky's turn from prevY to pendY
     bool prevTurnOk = false;
     float pendSigmaL = 1;
-    std::vector<std::uint8_t> warm;    // per pixel (sensor): frames in which it stood 2.5 sigma over its neighbours' mean
+    std::vector<std::uint8_t> warm;    // per pixel (sensor): frames in which it stood 2.5 sigma over its neighbours' median
     std::uint32_t pending = 0;         // frames left out since the last used one
     // Counters.
     std::uint32_t dropped = 0, filled = 0, moved = 0;
@@ -537,12 +556,14 @@ double TrailsStack::add(const std::uint16_t* frame) {
                     // Warm pixels (Dec 18: red / green dashes once frames are moved): over its neighbours' mean by
                     // 2.5 sigma, frame after frame (noise: ~1% of frames; a passing star: 1-3 frames of a run).
                     {
-                        float mean8 = 0;
+                        // Against the neighbours' median: a hot partner two pixels away doesn't hide this one.
+                        float nb8[8];
+                        int k8 = 0;
                         for (int dy = -2; dy <= 2; dy += 2)
                             for (int dx = -2; dx <= 2; dx += 2)
-                                if (dx || dy) mean8 += val(x + dx, y + dy);
-                        mean8 *= 0.125f;
-                        const float ex = vv - mean8;
+                                if (dx || dy) nb8[k8++] = val(x + dx, y + dy);
+                        std::nth_element(nb8, nb8 + 4, nb8 + 8);
+                        const float ex = vv - nb8[4];
                         if (ex > 2.5f * sigma && x >= 3 && y >= 3 && x + 3 < W && y + 3 < H) {
                             // Real detail (a lit edge, a lamp) is seen by the different-colour neighbours too.
                             float follow = 0;
@@ -558,6 +579,10 @@ double TrailsStack::add(const std::uint16_t* frame) {
                             if (follow < 0.4f * ex) {
                                 std::uint8_t& w = s.warm[std::size_t(y) * W + x];
                                 if (w < 255) ++w;
+                                // Far over the median, alone: hidden at once in the first frames (a pair two pixels
+                                // apart beats the brightest-neighbour test below, and the two first frames vouched for
+                                // each other in the light check: the user's green dot).
+                                if (ex > hotRise) loneNow[std::size_t(y) * W + x] = 1;
                             }
                         }
                     }
@@ -593,7 +618,7 @@ double TrailsStack::add(const std::uint16_t* frame) {
         std::vector<std::size_t> hide;
         for (std::size_t p = 0; p < P; ++p) {
             const std::uint32_t warmNeed = std::max<std::uint32_t>(3u, std::uint32_t(std::ceil(0.4f * float(seen))));
-            const bool hot = s.n == 0 ? loneNow[p] != 0 : (s.lone[p] >= need || s.warm[p] >= warmNeed);
+            const bool hot = (s.n < 3 && loneNow[p] != 0) || (s.n > 0 && (s.lone[p] >= need || s.warm[p] >= warmNeed));
             if (!hot) continue;
             hide.push_back(p);
             const std::uint32_t x = std::uint32_t(p % W), y = std::uint32_t(p / W);
@@ -607,7 +632,9 @@ double TrailsStack::add(const std::uint16_t* frame) {
         for (std::size_t p : hide) hidden[p] = 1;
         for (std::size_t p : hide) {
             const int x = int(p % W), y = int(p / W);
-            double acc = 0;
+            // The median of the same-colour neighbours not hidden (a flickering partner two pixels away, not hidden
+            // this frame, pulled a mean up: the user's green dot, Dec 18).
+            float nb[8];
             int cnt = 0;
             for (int dy = -2; dy <= 2; dy += 2)
                 for (int dx = -2; dx <= 2; dx += 2) {
@@ -615,10 +642,12 @@ double TrailsStack::add(const std::uint16_t* frame) {
                     if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= int(W) || ny >= int(H)) continue;
                     const std::size_t q = std::size_t(ny) * W + std::size_t(nx);
                     if (hidden[q]) continue;
-                    acc += v[q];
-                    ++cnt;
+                    nb[cnt++] = v[q];
                 }
-            if (cnt) v[p] = float(acc / cnt);
+            if (cnt) {
+                std::nth_element(nb, nb + cnt / 2, nb + cnt);
+                v[p] = nb[cnt / 2];
+            }
         }
     }
 
@@ -683,7 +712,26 @@ double TrailsStack::add(const std::uint16_t* frame) {
             s.last.shiftFound = s.ground;
         } else if (s.ground) {
             std::vector<double> qx, qy, tx, ty;  // tile centres (full resolution) and their offsets
+            std::vector<std::size_t> tid;        // each offset's tile
             std::vector<float> detailRatio;
+            if (s.tileMiss.size() != s.tilesQ.size()) s.tileMiss.assign(s.tilesQ.size(), 0);
+            // Tiles that disagreed in 4 or more of the last 10 frames sit out: at most a third of them, those that
+            // disagreed most (Dec 19: uncapped, up to 19 of 32 sat out on the user's run, and the few left agreeing
+            // with each other passed for a strong fit).
+            std::vector<std::uint8_t> out(s.tilesQ.size(), 0);
+            {
+                std::vector<std::pair<std::size_t, std::size_t>> misses;  // (count, tile)
+                for (std::size_t ti = 0; ti < s.tilesQ.size(); ++ti) {
+                    const std::size_t c = std::bitset<10>(s.tileMiss[ti] & 0x3FFu).count();
+                    if (c >= 4) misses.emplace_back(c, ti);
+                }
+                std::sort(misses.begin(), misses.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+                const std::size_t cap = s.tilesQ.size() / 3;
+                if (misses.size() > cap) misses.resize(cap);
+                for (const auto& m : misses) out[m.second] = 1;
+                s.tilesOut = misses.size();
+            }
+            std::vector<std::uint8_t> matched(s.tilesQ.size(), 0);
             for (std::size_t ti = 0; ti < s.tilesQ.size(); ++ti) {
                 const Tile& t = s.tilesQ[ti];
                 float ox, oy;
@@ -699,12 +747,22 @@ double TrailsStack::add(const std::uint16_t* frame) {
                                                 s.tileDetail[ti]));
                 tx.push_back(2.0 * hx);
                 ty.push_back(2.0 * hy);
+                tid.push_back(ti);
+                matched[ti] = 1;
             }
-            if (tx.size() >= 3) {
+            std::size_t inPlay = 0;  // matched tiles not sitting out
+            for (std::size_t i = 0; i < tid.size(); ++i) inPlay += out[tid[i]] ? 0 : 1;
+            if (inPlay >= 3) {
                 // Offset first (median), then zoom and turn when the tiles spread wide enough to tell, least squares on
                 // the tiles that agree; tiles more than 0.75 px off the fit are left out (a tree in the wind, a cloud).
-                std::vector<float> fx(tx.begin(), tx.end()), fy(ty.begin(), ty.end());
+                std::vector<float> fx, fy;
+                for (std::size_t i = 0; i < tx.size(); ++i)
+                    if (!out[tid[i]]) {
+                        fx.push_back(float(tx[i]));
+                        fy.push_back(float(ty[i]));
+                    }
                 double bx = median(fx), by = median(fy), k = 0, r = 0;
+                bool fitKR = false;  // the last pass measured zoom and roll (tiles spread wide enough)
                 std::vector<std::uint8_t> use(tx.size(), 0);
                 double minX = 1e30, maxX = -1e30, minY = 1e30, maxY = -1e30;
                 for (int pass = 0; pass < 3; ++pass) {
@@ -714,7 +772,7 @@ double TrailsStack::add(const std::uint16_t* frame) {
                     for (std::size_t i = 0; i < tx.size(); ++i) {
                         const double rx = qx[i] - cxF, ry = qy[i] - cyF;
                         const double ex = bx + k * rx - r * ry - tx[i], ey = by + k * ry + r * rx - ty[i];
-                        use[i] = (std::fabs(ex) < 0.75 && std::fabs(ey) < 0.75) ? 1 : 0;
+                        use[i] = (!out[tid[i]] && std::fabs(ex) < 0.75 && std::fabs(ey) < 0.75) ? 1 : 0;
                         if (use[i]) {
                             ++agree;
                             minX = std::min(minX, qx[i]);
@@ -760,17 +818,97 @@ double TrailsStack::add(const std::uint16_t* frame) {
                     by = A[1][4] / A[1][1];
                     k = wide ? std::clamp(A[2][4] / A[2][2], -0.003, 0.003) : 0.0;
                     r = wide ? std::clamp(A[3][4] / A[3][3], -0.003, 0.003) : 0.0;
+                    fitKR = wide;
                 }
                 std::size_t agree = 0;
                 for (std::uint8_t u : use) agree += u;
                 if (detailRatio.size() >= 3) s.last.sharpness = median(detailRatio);
-                if (agree >= 3 && agree * 2 >= tx.size()) {
-                    mTx = bx;
-                    mTy = by;
-                    mK = k;
-                    mR = r;
+                // Dec 18 (user: steps all along the trails): needing half the tiles to agree failed on frames where
+                // trees swayed, the last move was kept while the camera crept on, and the next good frame jumped
+                // (~1-1.4 px). A quarter (the house, the horizon) is enough. Zoom and roll change slowly (focus
+                // breathing, sag).
+                // Each tile's outcome against this fit (tiles sitting out too: one that calms down comes back).
+                {
+                    std::vector<std::uint8_t> ok(s.tilesQ.size(), 0);
+                    for (std::size_t i = 0; i < tx.size(); ++i) {
+                        const double rx = qx[i] - cxF, ry = qy[i] - cyF;
+                        const double ex = bx + k * rx - r * ry - tx[i], ey = by + k * ry + r * rx - ty[i];
+                        ok[tid[i]] = (std::fabs(ex) < 0.75 && std::fabs(ey) < 0.75) ? 1 : 0;
+                    }
+                    for (std::size_t ti = 0; ti < s.tilesQ.size(); ++ti)
+                        s.tileMiss[ti] = std::uint16_t(((s.tileMiss[ti] << 1) | (matched[ti] && ok[ti] ? 0u : 1u)) & 0x3FFu);
+                }
+                if (agree >= 3 && agree * 4 >= inPlay) {
+                    // Dec 19 (user's corner steps): a fit over tiles too close together has no zoom or roll; it used to
+                    // go in as 0, and the roll flipped between ~-0.00045 and 0 (1.1-1.6 px at the corners). Such a frame
+                    // keeps the last ones.
+                    if (fitKR) {
+                        s.zoomHist.push_back(k);
+                        s.rollHist.push_back(r);
+                        if (s.zoomHist.size() > 3) s.zoomHist.pop_front();
+                        if (s.rollHist.size() > 3) s.rollHist.pop_front();
+                    }
+                    // The median of the last 3: one odd frame left out, a real change followed within two (a median
+                    // of 9 switched over late and at once: 2 px at the corner, frame 30 of the user's run; raw values
+                    // scatter only ~0.1 px at the corners).
+                    auto med = [](const std::deque<double>& d) {
+                        std::vector<double> v(d.begin(), d.end());
+                        std::nth_element(v.begin(), v.begin() + std::ptrdiff_t(v.size() / 2), v.end());
+                        return v[v.size() / 2];
+                    };
+                    // The zoom is focus breathing as the phone cools: ~0.08% over 35 min on the user's run (~0.0004% a
+                    // frame). Measured on the ground along the bottom, trees swaying at its ends read as zoom: frame to
+                    // frame it jumped up to 0.045% (over 1 px at the top corners: the steps that stayed, Dec 18 21:16).
+                    // The zoom applied follows the measurement by at most 0.002% a frame.
+                    const double kTarget = s.zoomHist.empty() ? s.zoomApplied : med(s.zoomHist);
+                    const double kS = s.zoomApplied + std::clamp(kTarget - s.zoomApplied, -2e-5, 2e-5);
+                    s.zoomApplied = kS;
+                    // The roll (Dec 19): when the last 3 measured agree (within 5e-5 rad, ~0.1 px at the corners) it
+                    // is real (a knock that turned the phone) and is taken at once; else it moves by at most 2e-5 rad
+                    // a frame (0.05 px at the corners), so a stray reading can't kink the corners.
+                    const double rTarget = s.rollHist.empty() ? s.rollApplied : med(s.rollHist);
+                    const bool rollSteady = s.rollHist.size() == 3 &&
+                        *std::max_element(s.rollHist.begin(), s.rollHist.end()) -
+                            *std::min_element(s.rollHist.begin(), s.rollHist.end()) < 5e-5;
+                    const double rS = rollSteady ? rTarget : s.rollApplied + std::clamp(rTarget - s.rollApplied, -2e-5, 2e-5);
+                    s.rollApplied = rS;
+                    // The offset at the centre refitted with the smoothed zoom / roll (mean over the agreeing tiles).
+                    double sx = 0, sy = 0;
+                    for (std::size_t i = 0; i < tx.size(); ++i)
+                        if (use[i]) {
+                            const double rx = qx[i] - cxF, ry = qy[i] - cyF;
+                            sx += tx[i] - (kS * rx - rS * ry);
+                            sy += ty[i] - (kS * ry + rS * rx);
+                        }
+                    // Dec 19: a strong fit (90% or more of the tiles in play agree) is taken as measured (a knock is
+                    // followed at once). A weaker one (the user's frames 122-186: ~20 of 25, the offset jumping up to
+                    // 1 px and back) goes through the median of the last 3 and is followed by a share that falls with
+                    // the agreement, down to a fifth at 60% or fewer: a weak fit can't jump the trails, slow sag is
+                    // still followed.
+                    s.measTx = sx / double(agree);
+                    s.measTy = sy / double(agree);
+                    s.offHistX.push_back(s.measTx);
+                    s.offHistY.push_back(s.measTy);
+                    if (s.offHistX.size() > 3) {
+                        s.offHistX.pop_front();
+                        s.offHistY.pop_front();
+                    }
+                    // Agreement over the reference's tiles not sitting out, found or not (Dec 19: frame 124 of the
+                    // user's run found 22 of 32, all agreeing on a 1.7 px jump the stars only partly showed).
+                    const double frac = double(agree) / double(std::max<std::size_t>(s.tilesQ.size() - s.tilesOut, 1));
+                    const bool strong = frac >= 0.9 || s.offHistX.size() < 3;
+                    const double gain = strong ? 1.0 : std::clamp((frac - 0.6) / 0.3, 0.2, 1.0);
+                    const double tX = strong ? s.measTx : med(s.offHistX);
+                    const double tY = strong ? s.measTy : med(s.offHistY);
+                    mTx = s.lastTx + gain * (tX - s.lastTx);
+                    mTy = s.lastTy + gain * (tY - s.lastTy);
+                    s.lastGain = gain;
+                    mK = kS;
+                    mR = rS;
                     s.last.shiftFound = true;
                 }
+                s.last.tiles = std::uint32_t(tx.size());
+                s.last.agree = std::uint32_t(agree);
             }
         }
     }
@@ -778,6 +916,15 @@ double TrailsStack::add(const std::uint16_t* frame) {
     s.last.dy = float(mTy);
     s.last.zoom = float(mK);
     s.last.turn = float(mR);
+    if (s.log) {
+        char line[220];
+        std::snprintf(line, sizeof line,
+                      "TRAILS_FRAME i=%u found=%d tiles=%u agree=%u out=%zu dx=%.2f dy=%.2f meas=%.2f,%.2f g=%.2f zoom=%.4f%% "
+                      "roll=%.5f sharp=%.3f",
+                      s.n + s.dropped, s.last.shiftFound ? 1 : 0, s.last.tiles, s.last.agree, s.tilesOut, mTx, mTy,
+                      s.measTx, s.measTy, s.lastGain, mK * 100.0, mR, double(s.last.sharpness));
+        s.log(line);
+    }
     const float dx = float(mTx), dy = float(mTy);
     // The move at a full-resolution point.
     auto moveAt = [&](double x, double y, double& ox, double& oy) {
@@ -920,15 +1067,85 @@ double TrailsStack::add(const std::uint16_t* frame) {
     }
 
     // The sky's turn from the pending frame to this one (m steps: frames left out in between).
+    // Stars of this frame as moved by the ground (the sky's turn is measured between these, before any correction).
     const std::vector<float> curStars = starsOf(YY, W, H, s.T);
     Turn turn;
     bool turnOk = false;
     std::size_t turnTiles = 0;
     const std::uint32_t m = s.pending + 1;
     if (s.hasPend) turnOk = estimateTurn(s.pendStars, curStars, W2, H2, m, sigmaL, turn, turnTiles);
+    // The stars check the ground (Dec 18, user: steps all along the trails; the log showed the ground's move jumping
+    // 0.5-1 px between frames mid-run): after the ground's move the stars should have stepped as the sky turns, the
+    // same as in the recent frames. This frame's error e = the step's difference from the recent median plus the
+    // pending frame's own correction (both were moved by the ground). Over 0.3 px: the ground misled (trees in a
+    // gust, a light changing) and this frame's trails are put where the stars say; the average (house, trees) keeps
+    // the ground's move.
+    std::vector<float> Yfixed;
+    double fixX = 0, fixY = 0;
+    if (turnOk && turnTiles >= 12) {
+        const double midX = 0.5 * double(W), midY = 0.5 * double(H);
+        double ox, oy;
+        turn.apply(1.0, midX, midY, ox, oy);
+        const double stepX = (ox - midX) / m, stepY = (oy - midY) / m;  // ground-moved to ground-moved, per frame
+        if (s.skyDx.size() >= 4 && c.align) {
+            std::vector<double> hx(s.skyDx.begin(), s.skyDx.end()), hy(s.skyDy.begin(), s.skyDy.end());
+            std::nth_element(hx.begin(), hx.begin() + std::ptrdiff_t(hx.size() / 2), hx.end());
+            std::nth_element(hy.begin(), hy.begin() + std::ptrdiff_t(hy.size() / 2), hy.end());
+            // A jump of the stars over 0.3 px starts a correction; corrections fade back to the ground's move by
+            // 15% a frame (the ground stays the long-term reference: a correction from noise mustn't stay, and a
+            // jump undone gradually leaves no step).
+            double ix = (stepX - hx[hx.size() / 2]) * m, iy = (stepY - hy[hy.size() / 2]) * m;
+            if (std::hypot(ix, iy) < 0.3) ix = iy = 0;
+            const double keep = std::pow(0.85, double(m));
+            fixX = keep * s.pendFixX + ix;
+            fixY = keep * s.pendFixY + iy;
+            if (std::hypot(fixX, fixY) < 0.05) fixX = fixY = 0;
+        }
+        // The sky's own step joins the history: the measured one less the two frames' corrections.
+        s.skyDx.push_back(stepX - (fixX - s.pendFixX) / m);
+        s.skyDy.push_back(stepY - (fixY - s.pendFixY) / m);
+        if (s.skyDx.size() > 9) {
+            s.skyDx.pop_front();
+            s.skyDy.pop_front();
+        }
+        if (fixX != 0 || fixY != 0) {
+            // This frame's stars are fix too far along: sample them from there.
+            Yfixed.resize(P);
+            parallelRows(H, s.T, [&](std::uint32_t a, std::uint32_t b) {
+                for (std::uint32_t y = a; y < b; ++y)
+                    for (std::uint32_t x = 0; x < W; ++x)
+                        Yfixed[std::size_t(y) * W + x] = bilinear(YY.data(), W, H, float(x + fixX), float(y + fixY));
+            });
+            ++s.starFixed;
+            s.last.starFixX = float(fixX);
+            s.last.starFixY = float(fixY);
+            if (s.log) {
+                char line[160];
+                std::snprintf(line, sizeof line, "TRAILS_STARFIX i=%u by=%.2f,%.2f tiles=%zu", s.n + s.dropped, fixX, fixY,
+                              turnTiles);
+                s.log(line);
+            }
+        }
+        // The turn from the pending frame as it went into the trails to this one as it will.
+        turn.ex += s.pendFixX - fixX;
+        turn.ey += s.pendFixY - fixY;
+        if (s.log) {
+            char line[200];
+            std::snprintf(line, sizeof line, "TRAILS_STARCHECK i=%u ok=1 tiles=%zu step=%.2f,%.2f fix=%.2f,%.2f",
+                          s.n + s.dropped, turnTiles, stepX, stepY, fixX, fixY);
+            s.log(line);
+        }
+    } else if (s.log && s.hasPend) {
+        // Dec 19: why a frame went unchecked (too few stars matched: haze, cloud, a dim frame).
+        char line[160];
+        std::snprintf(line, sizeof line, "TRAILS_STARCHECK i=%u ok=0 found=%d tiles=%zu", s.n + s.dropped, turnOk ? 1 : 0,
+                      turnTiles);
+        s.log(line);
+    }
+    const std::vector<float>& YT = Yfixed.empty() ? YY : Yfixed;  // this frame for the trails
     if (s.hasPend) {
         // The pending frame into the trails, kept where its neighbours have light too.
-        State::commitInto(s.cleanPending(&YY, turnOk ? &turn : nullptr), s.ymax, s.maxL, W, H2, W2, s.T);
+        State::commitInto(s.cleanPending(&YT, turnOk ? &turn : nullptr), s.ymax, s.maxL, W, H2, W2, s.T);
         // Frames left out between the two: rebuilt along the turn, the darker of the two neighbours (a plane or meteor
         // in one of them isn't copied).
         if (s.pending > 0 && turnOk && c.fillGaps > 0 && s.pending <= c.fillGaps) {
@@ -944,7 +1161,7 @@ double TrailsStack::add(const std::uint16_t* frame) {
                             ta.apply(x, y, ax, ay);
                             tb.apply(x, y, bx, by);
                             const float va = bilinear(s.pendY.data(), W, H, float(ax), float(ay));
-                            const float vb = bilinear(YY.data(), W, H, float(bx), float(by));
+                            const float vb = bilinear(YT.data(), W, H, float(bx), float(by));
                             fill[std::size_t(y) * W + x] = std::min(va, vb);
                         }
                 });
@@ -964,7 +1181,9 @@ double TrailsStack::add(const std::uint16_t* frame) {
         s.prevTurn = turn;
         s.prevTurnOk = turnOk;
     }
-    s.pendY = YY;
+    s.pendY = YT;
+    s.pendFixX = fixX;
+    s.pendFixY = fixY;
     s.pendStars = curStars;
     s.pendSigmaL = sigmaL;
     s.hasPend = true;
@@ -1086,17 +1305,19 @@ TrailsResult TrailsStack::render() const {
             for (std::uint32_t x = 2; x + 2 < W; ++x) {
                 const std::size_t p = std::size_t(y) * W + x;
                 if (!bad[p]) continue;
-                double acc = 0;
+                float nb[8];
                 int cnt = 0;
                 for (int dy = -2; dy <= 2; dy += 2)
                     for (int dx = -2; dx <= 2; dx += 2) {
                         if (!dx && !dy) continue;
                         const std::size_t q = std::size_t(int(y) + dy) * W + std::size_t(int(x) + dx);
                         if (bad[q]) continue;
-                        acc += out[q];
-                        ++cnt;
+                        nb[cnt++] = out[q];
                     }
-                if (cnt) out[p] = float(acc / cnt);
+                if (cnt) {
+                    std::nth_element(nb, nb + cnt / 2, nb + cnt);
+                    out[p] = nb[cnt / 2];
+                }
             }
     }
     TrailsResult r;
@@ -1110,6 +1331,7 @@ TrailsResult TrailsStack::render() const {
     r.moved = s.moved;
     r.maxShift = s.maxShift;
     r.ground = s.ground;
+    r.starFixed = s.starFixed;
     r.cfa.resize(P);
     const auto fullScale = std::uint16_t(std::clamp(std::lround(s.cfg.white * s.cfg.outputScale), 0L, 65535L));
     std::uint32_t clippedOut = 0;
@@ -1129,9 +1351,9 @@ TrailsResult TrailsStack::render() const {
     if (s.log) {
         char line[320];
         std::snprintf(line, sizeof line,
-                      "TRAILS_RENDER frames=%u dropped=%u filled=%u moved=%u maxShift=%.2f ground=%d hot=%u trailGroups=%u "
+                      "TRAILS_RENDER frames=%u dropped=%u filled=%u moved=%u starFixed=%u maxShift=%.2f ground=%d hot=%u trailGroups=%u "
                       "clippedOut=%u noise=%.2f k=%.2f ms=%.0f",
-                      r.frames, r.dropped, r.filled, r.moved, double(r.maxShift), r.ground ? 1 : 0, r.hotPixels,
+                      r.frames, r.dropped, r.filled, r.moved, r.starFixed, double(r.maxShift), r.ground ? 1 : 0, r.hotPixels,
                       r.trailGroups, r.clippedOut, double(r.noise), double(r.thresholdSigma), r.ms);
         s.log(line);
     }
