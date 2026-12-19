@@ -65,6 +65,8 @@ class NativeCaptureScreenController(
         /** DRIVE on DOUBLE: the first photo's ghost width; a set's photo given up after this long. */
         const val COMBINE_PREVIEW_WIDTH = 960
         const val COMBINE_FRAME_MARGIN_MS = 10_000L
+        /** A press during a lens switch waits this long at most for the new lens's first exposure. */
+        const val PRESS_WAIT_FOR_LENS_MS = 3_000L
     }
 
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -328,7 +330,22 @@ class NativeCaptureScreenController(
             }
 
             TriggerCapture -> {
-                selfTimer.trigger()
+                // Rawr 17U fork (Dec 19, vrel35): a press while the camera switches lenses (no exposure from the new
+                // lens yet) was taken on the closing camera and lost without a word: 1x -> 50MP Q, the shutter
+                // pressed 0.3 s after, no photo. It now waits for the new lens's first exposure (up to 3 s), then goes.
+                if (state.value.exposureApplied.shutter == null) {
+                    scope.launch {
+                        val started = android.os.SystemClock.uptimeMillis()
+                        while (state.value.exposureApplied.shutter == null &&
+                            android.os.SystemClock.uptimeMillis() - started < PRESS_WAIT_FOR_LENS_MS) delay(30L)
+                        android.util.Log.i("RawrCamCapture", "CAPTURE_PRESS_DEFERRED waitedMs=" +
+                            "${android.os.SystemClock.uptimeMillis() - started} ready=${state.value.exposureApplied.shutter != null} " +
+                            "lens=${state.value.selectedLensId}")
+                        selfTimer.trigger()
+                    }
+                } else {
+                    selfTimer.trigger()
+                }
             }
 
             is SetFlashMode -> {
