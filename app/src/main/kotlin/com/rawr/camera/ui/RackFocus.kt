@@ -1,6 +1,7 @@
 package com.rawr.camera.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,16 +118,19 @@ private fun RackKey(label: String, lit: Boolean, tag: String, onClick: () -> Uni
         label,
         color = if (lit) CaptureColors.Accent else Color.White,
         fontFamily = CaptureMono,
-        fontSize = 11.sp,
+        fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         textAlign = TextAlign.Center,
         style = ViewfinderTextStyle,
+        // Drawn like the app's other keys (the AF key, the parameter chips): a dark rounded key with an outline,
+        // so it reads as a key over any picture (Dec 19: as bare text it was lost over a dark corner).
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color.Black.copy(alpha = .55f))
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xE61E1E1E))
+            .border(1.dp, if (lit) CaptureColors.Accent else CaptureColors.Outline, RoundedCornerShape(10.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .widthIn(min = 44.dp)
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .widthIn(min = 56.dp)
+            .padding(horizontal = 10.dp, vertical = 10.dp)
             .testTag(tag)
     )
 }
