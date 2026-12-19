@@ -242,7 +242,7 @@ Encoder settings apply to the next recording.
   - **Responsive video exposure:** Rawr AE in video follows your AE speed, darkens at once when the scene
     brightens (highlights no longer blow out during the fade) and settles the tone curve with the exposure.
 
-## Viewfinder & controls
+## Display & Control
 *Display, controls (zoom, focus, remote), style*
 
 The page itself is titled **Display & Control**.

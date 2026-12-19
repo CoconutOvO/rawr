@@ -86,7 +86,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
 - **Photo aspect ratios:** 3:2 (35 mm), 5:4, 1:1, 16:9, 2.39:1 Scope and XPan 65:24, from the picker in
   the top bar. The JPEG and its gain map are cropped, the DNG stays full; 3:2 and 16:9 fill the screen width
   in the viewfinder, like 16:9 video. *(Already in Rawr: Ed's #201.)*
-- **Digital zoom:** pinch the viewfinder for up to 16x on the lens in use (Settings > Viewfinder & controls > Pinch to
+- **Digital zoom:** pinch the viewfinder for up to 16x on the lens in use (Settings > Display & Control > Pinch to
   zoom), each lens with its own zoom. The JPEG is the zoomed area (its Ultra HDR gain map resized without false
   colour in clipped highlights, after apos-fandango's fix in his Rawr X14U); the DNG stays the whole frame with the zoom in its
   EXIF. In HEVC and APV video the zoom set before recording is recorded (not in RAW video, not with gyro
@@ -213,7 +213,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   readouts `DCG`, `DSG`, `DAG` (14-bit, with a per-lens ISO cap).
 - **Tele optical zoom from 75 to 100 mm:** the periscope moves to any focal length in between (one tele
   button, named by the zoom the optics are at, 3.2x to 4.3x), from a **TELE** cell in the exposure row. Settings
-  > Viewfinder & controls > Tele Zoom Control picks the control: **Bar** (presets and a FOCAL tape above the exposure row),
+  > Display & Control > Tele Zoom Control picks the control: **Bar** (presets and a FOCAL tape above the exposure row),
   **Tape** (the FOCAL tape alone) or
   **Wheel**, **Dial** or **Rocker** on the viewfinder's edge, reused from the
   [Telezoom](https://github.com/utalpt/x17u-telezoom) module; **Tele Zoom Always On** keeps it on screen while
@@ -239,15 +239,15 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   the lenses and the tele's optics (75-100 mm) to 16x digital on the tele, changing lens on the way (the picture
   jumps a little there), and on in HEVC / APV recordings on the lens in use (gyro stabilisation applies while at
   1x; zoomed in, the lens OIS takes over).
-  Asked for by rayfon. Settings > Viewfinder & controls > Photography Kit (also on the settings home; both only
+  Asked for by rayfon. Settings > Display & Control > Photography Kit (also on the settings home; both only
   while a grip is attached) chooses what the dial, lever, red button and half press do (the lever can also step
   lenses or move only the tele's optics). Without USB permission the shutter and lever work as keys.
 - **Leitzphone ring:** the ring around the camera of the 17 Ultra Leitzphone zooms like the stock camera, focuses
-  manually or sets EV, shutter, ISO or the tele's optics (Settings > Viewfinder & controls > Focus ring, only on
+  manually or sets EV, shutter, ISO or the tele's optics (Settings > Display & Control > Focus ring, only on
   phones that have it), with speed and direction settings (reversed by default). The ring's reading comes from the fork author's Tele
   Zoom (utalpt/x17u-telezoom). Asked for by Psychofedex.
 - Each lens can keep its own frame count, look, tone and film.
-- **Tap focus holds for** (Settings > Viewfinder & controls): 2, 4, 6, 10, 20 or 30 s, or until the next tap, before
+- **Tap focus holds for** (Settings > Display & Control): 2, 4, 6, 10, 20 or 30 s, or until the next tap, before
   continuous AF takes over again (4 s, as before, by default). From apos-fandango's Rawr X14U (dd8556fa).
 - **AF-L holds the lens by distance** once it has focused, where the camera reports a calibrated focus distance
   (some Xiaomi cameras drop an AF lock after a few seconds and refocus). From apos-fandango's Rawr X14U (f0b4127a,
@@ -353,7 +353,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   balance and AF. In Original it is Ed's own MEM (his #225, built on this one): a MEM page for the drawers and a MEM key
   for the tray, on the same five places, which are saved with the other settings and go into a backup. Not in Classic.
   *(Already in Rawr: Ed's #225.)*
-- **Tap again for the next variant** (Settings > Viewfinder & controls, off by default; iG0Lka_ru's request, as
+- **Tap again for the next variant** (Settings > Display & Control, off by default; iG0Lka_ru's request, as
   Oppo's camera does): a tap on the lens in use steps through its variants instead of opening the list (the double
   tap option does it with two taps; one or the other).
 - **Full screen** (Settings > Display & Control, on by default): the status bar hidden on the capture screen.
@@ -365,7 +365,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
 - **Classic capture screen (Original until .29), values under the picture and a panel beside it held sideways:** in portrait the exposure
   values are labelled tiles under the picture, each opening its value tape in place of the lens row, and FILM, LOOK
   and WB open in the room of those tiles and the lens row; held sideways the controls stay under the picture
-  with their labels turned (Settings > Viewfinder & controls > Keep the bottom layout in landscape, on by default;
+  with their labels turned (Settings > Display & Control > Keep the bottom layout in landscape, on by default;
   asked for by KavasCr on Telegram), or, with that off, form one panel beside the picture, laid out upright for either side, with the sheets over the picture, a camera switch on the lens row and,
   in Open Gate video, a large time code with the recording time left; the controls stay while recording Open Gate;
   the video codec at a tap in the top bar, from a list (HEVC, HDR10, DV, APV, RAW; a long press opens Settings > Video > Codec); an optional double tap on the lens in use for its next
@@ -389,16 +389,16 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   recording, the start tone played before the microphone opens. Asked for by @iG0Lka_ru. On phones whose system
   asks for the sound (some regions require it), **Follow System Shutter Rule** decides whether that wins over
   the switch (on by default); found and written by Steve.
-- **Voice Shutter** (Settings > Viewfinder & controls, off by default): say "Capture", "Cheese" or "Say cheese" to take a photo in
+- **Voice Shutter** (Settings > Display & Control, off by default): say "Capture", "Cheese" or "Say cheese" to take a photo in
   Photo mode. An offline recognizer (Vosk's small English model, Apache-2.0) runs on the phone, only while the
   viewfinder is open; nothing is recorded or sent. Only the exact word fires (look-alikes such as "cheers" do
   not), so the pronunciation matters: "Capture" and "Say cheese" are the more reliable ones. Written by Steve.
 - **Watch Remote** (Settings > Display & Control, off by default): the viewfinder on a paired Wear OS watch, which
   takes photos, through **Rawr Remote**, the watch app (`rawr17u-remote-wear-<version>.apk` on the release,
   installed on the watch). Written by Steve.
-- **Settings by intent:** Photo, Look, RAW development, Video, Viewfinder & controls, Lenses, System, About, with a
+- **Settings by intent:** Photo, Look, RAW development, Video, Display & Control, Lenses, System, About, with a
   **search** whose index is generated at build time from the settings pages (a result opens its page with
-  the setting highlighted). The controls for photo and video are under Viewfinder & controls, Storage and Backup &
+  the setting highlighted). The controls for photo and video are under Display & Control, Storage and Backup &
   restore under System, the Renderer under RAW development; About, with Credits, on the home. The lens editor keeps
   the basics on the lens page and the sensor tuning under Advanced. *(Already in Rawr: Ed's #199 and #203, the
   search.)*

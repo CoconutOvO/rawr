@@ -615,7 +615,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // Rawr 17U fork: the Leitzphone's ring (integration/LeitzRing.kt), read while the viewfinder is in front. Its
-    // counts become what Settings > Viewfinder & controls > Focus ring chooses: the stock-camera zoom (Normal: about a
+    // counts become what Settings > Display & Control > Focus ring chooses: the stock-camera zoom (Normal: about a
     // turn from 0.6x to 4.3x), manual focus (Normal: a turn across the whole range), EV / shutter / ISO (Normal: 12
     // steps a turn) or the tele's optics (Normal: half a turn from 75 to 100 mm).
     private var ringListener: android.hardware.SensorEventListener? = null
@@ -795,7 +795,7 @@ class MainActivity : ComponentActivity() {
 
     // Rawr 17U fork: the grip read over USB (GripUsbReader, ported from apos-fandango's Rawr X14U). The red button
     // records (in Photo it switches to Video first, a second press records) and the shutter shoots like volume down.
-    // What each control does is chosen in Settings > Viewfinder & controls > Photography Kit (GripSettings). By default the dial
+    // What each control does is chosen in Settings > Display & Control > Photography Kit (GripSettings). By default the dial
     // moves EV one step (1/3 EV) per click, right is +, and the lever zooms the tele's optics (a step, then repeats
     // while held, as the key events do); off the tele, or pushed wide at 75 mm, each press steps the lens bar one lens
     // (0.6 / 1x / tele, the variant each was last left on). Without USB permission the grip stays on the key events

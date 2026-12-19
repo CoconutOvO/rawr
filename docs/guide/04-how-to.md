@@ -34,7 +34,7 @@ Short recipes for common situations. Each one uses only what parts 2 and 3 descr
 
 ## Use a DCP colour profile
 1. Tap **DCP**: in Studio and Minimal it is in the Fn row; in Classic it is in the top bar, between WB and VIEW
-   (with **Settings > Viewfinder & controls > DCP Quick Select** on). It lists the lens's profiles.
+   (with **Settings > Display & Control > DCP Quick Select** on). It lists the lens's profiles.
 2. Pick one, or the camera's own colour (DEFAULT). The key shows the profile in use; a long press opens the lens
    settings.
 

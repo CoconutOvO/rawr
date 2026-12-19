@@ -5,7 +5,7 @@ The capture screen is where you take photos and videos. This part goes through i
 ## 2.1 The four screens
 
 Rawr 17U has four capture screens. You pick one on the first-start card and can change it any time in
-**Settings > Viewfinder & controls > Layout**, the same page that holds the colours and the style of the keys.
+**Settings > Display & Control > Layout**, the same page that holds the colours and the style of the keys.
 
 | Screen | In short | Best for |
 |---|---|---|
@@ -50,7 +50,7 @@ Minimal is the idea and drawing of iG0Lka_ru (Telegram).
 ### Backing over the picture (Studio and Minimal)
 
 With 16:9 video, and 3:2 or 16:9 photos, the picture runs under the values, the lenses and the shutter. A dark
-backing keeps them readable: **Settings > Viewfinder & controls > Layout > Controls over the picture >
+backing keeps them readable: **Settings > Display & Control > Layout > Controls over the picture >
 Backing**, from 0% (fully transparent) to 100% (black), 55% by default.
 
 ## 2.2 Arranging the keys: EDIT and MEM
@@ -107,9 +107,9 @@ A value you have set yourself is shown in the theme's colour; one the camera is 
 - **AF:** the focus distance. Drag for manual focus (right or up is farther); double tap for autofocus again.
 - **TELE** (the tele): its optical zoom, 75 to 100 mm (3.2x to 4.3x); the tele's lens key shows the zoom the
   optics are at. How it is set (a bar, a tape, or a wheel, dial or rocker at the picture's edge) is chosen in
-  **Settings > Viewfinder & controls > Tele Zoom Control**.
+  **Settings > Display & Control > Tele Zoom Control**.
 
-If you prefer that a tap does not open the ruler, turn off **Settings > Viewfinder & controls > Tap opens slider
+If you prefer that a tap does not open the ruler, turn off **Settings > Display & Control > Tap opens slider
 bar**; the drag and the double tap keep working.
 
 ## 2.4 The lenses and their variants
@@ -122,7 +122,7 @@ Under each key's name is the **variant** in use: the same camera run in another 
 
 - **A tap on another lens** switches to it, on the variant you last used there.
 - **A tap on the lens in use** lists its variants over the bottom of the picture; tap one to switch.
-- **Settings > Viewfinder & controls > Tap again for the next variant** (off by default): a tap on the lens in
+- **Settings > Display & Control > Tap again for the next variant** (off by default): a tap on the lens in
   use steps to its next variant instead of opening the list.
 
 ### The variants (Xiaomi 17 Ultra)
@@ -258,7 +258,7 @@ What helps you judge the picture is in **VIEW** (Fn row), **SCOPE** and **PEAKIN
   clipping in red.
 - **PEAKING:** OFF, FOCUS (while you focus by hand) or ALWAYS (also in autofocus, to see what is in focus), and
   how strong it is (PEAK LVL: LOW, NORMAL or HIGH).
-- **Level meter** and **Light meter** (lux, EV, colour temperature, flicker): **Settings > Viewfinder & controls**.
+- **Level meter** and **Light meter** (lux, EV, colour temperature, flicker): **Settings > Display & Control**.
 - A swipe down on the top third of the picture opens the **top sheet**: exposure mode and metering, highlights,
   detail and the frames per lens, and the monitoring and viewfinder panels.
 
