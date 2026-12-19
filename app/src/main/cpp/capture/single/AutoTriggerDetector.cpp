@@ -20,7 +20,7 @@ constexpr int kStableFrames = 8;         // frames of unchanged exposure before 
 constexpr float kBackgroundFollow = 0.08f;
 constexpr float kGlobalShare = 0.50f;    // MOTION: half the frame changing at once is the light, not something moving
 constexpr float kGlobalFrameEv = 0.30f;  // MOTION: the whole frame this much brighter or darker is the light too
-constexpr float kFlickerEv = 0.20f;      // a cell wandering this much on its own (a flickering LED, a TV) is left out
+constexpr float kFlickerEv = 0.25f;      // a cell changing this much a frame on average (a flickering LED, a TV) is out
 constexpr std::uint64_t kHoldMotionNs = 3'000'000'000ull;
 constexpr std::uint64_t kHoldLightningNs = 1'000'000'000ull;
 
@@ -38,6 +38,7 @@ void AutoTriggerDetector::configure(Mode mode, int sensitivity) noexcept {
 
 void AutoTriggerDetector::reset() noexcept {
     warmFrames_ = 0;
+    havePrevious_ = false;
     pending_ = 0;
     stableFrames_ = 0;
     lastExposure_ = 0.0;
@@ -48,8 +49,8 @@ AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, dou
                                                          std::uint64_t timestampNs) noexcept {
     Result r;
     if (mode_ == Mode::Off || !(exposure > 0.0) || !(whiteAboveBlack > 0.0f)) return r;
-    // Below 1% of the range a cell is mostly read noise: it counts as that floor, so dark cells cannot fire.
-    const float floor = whiteAboveBlack * 0.01f;
+    // Below 0.3% of the range a cell is mostly read noise: it counts as that floor, so dark cells cannot fire.
+    const float floor = whiteAboveBlack * 0.003f;
     const float clip = whiteAboveBlack * 0.85f;
     Grid ev{};
     double sum = 0.0;
@@ -58,6 +59,13 @@ AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, dou
         sum += std::clamp(levels[i], floor, clip);
     }
     const float frame = cellEv(float(sum / kCells), exposure, floor);
+    // Each cell's change since the last frame: a flickering LED or a TV swings by an EV or more from frame to
+    // frame, sensor noise by a few hundredths.
+    Grid step{};
+    for (int i = 0; i < kCells; ++i) step[i] = std::fabs(ev[i] - previous_[i]);
+    const bool havePrevious = havePrevious_;
+    previous_ = ev;
+    havePrevious_ = true;
     // The auto exposure settling (after a shot, after a light change) moves the clipped and the near-black cells
     // differently from the rest: nothing is compared until the exposure has held still for a while.
     const bool exposureMoved = lastExposure_ > 0.0 && std::fabs(std::log2(exposure / lastExposure_)) > 0.1;
@@ -76,10 +84,9 @@ AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, dou
     if (warmFrames_ < kWarmFrames) {
         const float follow = warmFrames_ == 0 ? 1.0f : 0.25f;
         for (int i = 0; i < kCells; ++i) {
-            // The largest frame-to-frame wander seen while the background builds: a flickering LED or a TV
-            // swings far more than sensor noise.
+            // The mean frame-to-frame change while the background builds.
             if (warmFrames_ == 0) deviation_[i] = 0.0f;
-            else deviation_[i] = std::max(deviation_[i], std::fabs(ev[i] - background_[i]));
+            else if (havePrevious) deviation_[i] += (step[i] - deviation_[i]) / float(warmFrames_);
             background_[i] += follow * (ev[i] - background_[i]);
             const bool inRange = levels[i] > 2.0f * floor && levels[i] < clip;
             usable_[i] = (warmFrames_ == 0 ? true : usable_[i]) && inRange;
@@ -96,7 +103,7 @@ AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, dou
         const float d = std::fabs(ev[i] - background_[i]);
         r.maxCellEv = std::max(r.maxCellEv, d);
         // Past the sensitivity's step and well past the cell's own wander (noise, a flickering screen).
-        if (d >= std::max(t.cellEv, 3.0f * deviation_[i])) ++r.changedCells;
+        if (d >= std::max(t.cellEv, 4.0f * deviation_[i])) ++r.changedCells;
     }
     r.frameEv = frame - frameBackground_;
     r.usableCells = usable;
@@ -122,10 +129,8 @@ AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, dou
     }
     if (!over) {
         for (int i = 0; i < kCells; ++i) {
-            // A cell that starts flickering later is left out too (its wander only grows here; it is learnt again
-            // with the background after each shot).
-            const float d = std::fabs(ev[i] - background_[i]);
-            if (d < t.cellEv) deviation_[i] = std::max(deviation_[i] * 0.995f, d);
+            // The mean frame-to-frame change keeps following (a cell that starts flickering later is left out).
+            deviation_[i] += kBackgroundFollow * (step[i] - deviation_[i]);
             background_[i] += kBackgroundFollow * (ev[i] - background_[i]);
         }
         frameBackground_ += kBackgroundFollow * (frame - frameBackground_);

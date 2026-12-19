@@ -43,11 +43,13 @@ class AutoTriggerDetector {
     Mode mode_ = Mode::Off;
     int sensitivity_ = 1;
     Grid background_{};
-    Grid deviation_{};             // each cell's own frame-to-frame wander (EV), learnt while nothing fires
+    Grid deviation_{};             // each cell's mean frame-to-frame wander (EV), learnt while nothing fires
+    Grid previous_{};              // last frame's cell levels (EV)
     std::array<bool, kCells> usable_{};  // neither near black nor near clipping in the background
     float frameBackground_ = 0.0f;
     int warmFrames_ = 0;
     int pending_ = 0;              // consecutive frames past the threshold
+    bool havePrevious_ = false;
     double lastExposure_ = 0.0;
     int stableFrames_ = 0;         // frames since the exposure last moved by more than 0.1 EV
     std::uint64_t holdUntilNs_ = 0;
