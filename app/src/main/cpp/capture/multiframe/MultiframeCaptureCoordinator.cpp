@@ -1,4 +1,5 @@
 #include "capture/multiframe/MultiframeCaptureCoordinator.h"
+#include "capture/single/AutoTrigger.h"
 
 #include <android/log.h>
 #include <unistd.h>
@@ -279,6 +280,24 @@ uint32_t MultiframeCaptureCoordinator::prepareExperimentalMultiframeOnShutter(ui
         pending->referenceIndex = frozen->referenceIndex;
         pending->referenceMetadata = frozen->referenceMetadata;
         pending->referenceColor = frozen->referenceColor;
+        // Rawr 17U fork: AUTO TRIGGER on LIGHTNING - the base is the frame that fired (or the first after it; the
+        // newest when it is not in the ring yet), not the middle one from before the flash.
+        if (!pending->refs.empty()) {
+            const std::uint64_t anchor =
+                rawrcam::capture::AutoTrigger::instance().takeLightningAnchor(pending->refs.back().timestampNs);
+            if (anchor != 0) {
+                std::uint32_t index = static_cast<std::uint32_t>(pending->refs.size() - 1u);
+                for (std::uint32_t i = 0; i < pending->refs.size(); ++i)
+                    if (pending->refs[i].timestampNs >= anchor) { index = i; break; }
+                pending->referenceIndex = index;
+                pending->referenceMetadata = pending->metadata[index];
+                pending->referenceColor = pending->colors[index];
+                pending->anchorTimestampNs = anchor;
+                LOGI("MULTIFRAME_BASEFRAME mode=lightning-anchor selected=%u/%zu anchorTs=%llu baseTs=%llu", index,
+                     pending->refs.size(), static_cast<unsigned long long>(anchor),
+                     static_cast<unsigned long long>(pending->refs[index].timestampNs));
+            }
+        }
         const uint32_t frameCount = static_cast<uint32_t>(pending->frames.size());
         const std::uint64_t referenceId = pending->refs[pending->referenceIndex].frameId;
         pendingMultiframeCapture_ = std::move(pending);

@@ -27,7 +27,16 @@ void AutoTrigger::arm(int mode, int sensitivity) {
                              : (mode == 1 ? AutoTriggerDetector::Mode::Motion : AutoTriggerDetector::Mode::Off);
     detector_.configure(m, sensitivity);
     armed_.store(m != AutoTriggerDetector::Mode::Off, std::memory_order_relaxed);
+    mode_.store(mode, std::memory_order_relaxed);
+    lightningAnchorNs_.store(0, std::memory_order_relaxed);
     AT_LOGI("AUTO_TRIGGER_ARM mode=%d sensitivity=%d", mode, sensitivity);
+}
+
+std::uint64_t AutoTrigger::takeLightningAnchor(std::uint64_t newestFrameNs) noexcept {
+    const std::uint64_t anchor = lightningAnchorNs_.exchange(0, std::memory_order_acq_rel);
+    if (anchor == 0) return 0;
+    if (newestFrameNs > anchor && newestFrameNs - anchor > 2'000'000'000ull) return 0;
+    return anchor;
 }
 
 void AutoTrigger::disarm() {
@@ -45,6 +54,7 @@ void AutoTrigger::observeFrame(AImage* image, AHardwareBuffer* ahb, int acquireF
     if (!armed()) return;
     const auto r = detector_.observe(*grid, double(exposureTimeNs) * double(sensitivity), white - black, timestampNs);
     if (r.fired) {
+        if (mode_.load(std::memory_order_relaxed) == 2) lightningAnchorNs_.store(timestampNs, std::memory_order_release);
         count_.fetch_add(1, std::memory_order_relaxed);
         char cells[160];
         int at = 0;

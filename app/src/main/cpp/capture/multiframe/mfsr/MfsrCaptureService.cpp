@@ -504,7 +504,8 @@ void MfsrCaptureService::spoolLoop() {
             // age. Rexture merges around it; in HDR+ Quality it is also what stands alone where a frame is gated out of a
             // moving tile. CPU-held frames (full-size bursts) have nothing on the GPU to score. Any failure keeps the
             // frozen middle reference.
-            if (!burst.cpuFrame && !burst.acquiredJournal &&
+            // Rawr 17U fork: not when AUTO TRIGGER on LIGHTNING fixed the base on the flash (anchorTimestampNs).
+            if (!burst.cpuFrame && !burst.acquiredJournal && burst.anchorTimestampNs == 0 &&
                 burst.frames.size() >= 2u && burst.frames.size() <= 32u && burst.metadata.size() == burst.frames.size() &&
                 burst.colors.size() == burst.frames.size()) {
                 try {

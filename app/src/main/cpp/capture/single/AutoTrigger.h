@@ -71,6 +71,11 @@ class AutoTrigger {
     void disarm();
     bool armed() const noexcept { return armed_.load(std::memory_order_relaxed); }
     std::uint32_t triggerCount() const noexcept { return count_.load(std::memory_order_relaxed); }
+    // LIGHTNING: the timestamp of the frame that fired (0 = none), taken once by the next merged still, which builds on
+    // that frame instead of the ring's middle one: the flash is only in the newest frames, and merged around an
+    // earlier frame it was dropped as not matching (vlight2, Dec 19: four photos of the dark room). Older than 2 s:
+    // dropped.
+    std::uint64_t takeLightningAnchor(std::uint64_t newestFrameNs) noexcept;
     // One viewfinder RAW frame (called from the frame submit path while armed).
     void observeFrame(AImage* image, AHardwareBuffer* ahb, int acquireFenceFd, float black, float white,
                       std::int64_t exposureTimeNs, std::int32_t sensitivity, std::uint64_t timestampNs);
@@ -78,6 +83,8 @@ class AutoTrigger {
    private:
     std::atomic<bool> armed_{false};
     std::atomic<std::uint32_t> count_{0};
+    std::atomic<int> mode_{0};
+    std::atomic<std::uint64_t> lightningAnchorNs_{0};
     std::mutex mutex_;
     AutoTriggerDetector detector_;
     std::uint64_t lastStatsLogNs_ = 0;

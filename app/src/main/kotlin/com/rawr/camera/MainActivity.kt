@@ -153,6 +153,9 @@ class MainActivity : ComponentActivity() {
                 val count = coordinator.autoTriggerCount()
                 if (count != seen) {
                     seen = count
+                    // LIGHTNING: a moment for the flash frame to reach the frame ring, so the still can build on it
+                    // (native AutoTrigger::takeLightningAnchor; at the dispatch it may not be ready yet).
+                    if (setting.nativeMode == 2) delay(120)
                     if (started) {
                         captureViewModel.controller.dispatch(TriggerCapture)
                         com.rawr.camera.ui.AutoTriggerBadgeState.shots++
