@@ -583,6 +583,8 @@ void SessionEngine::settleLensSwitchDropsLocked() {
     if (total > *lensSwitchDropBase_) lensSwitchDrops_ += total - *lensSwitchDropBase_;
     lensSwitchDropBase_.reset();
 }
+std::string SessionEngine::nightProbe() const { return pipelineCallbacks_.nightProbe(); }
+
 
 std::string SessionEngine::videoStats() {
     std::lock_guard<std::mutex> lock(mu_);

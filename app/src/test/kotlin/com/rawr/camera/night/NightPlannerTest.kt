@@ -124,4 +124,26 @@ class NightPlannerTest {
         // vstar1 (Dec 18): a dark room metered at 1/17 s ISO 3188 takes ISO 800, not 125.
         assertEquals(800, NightPlanner.plan(NightPlan.StarTrails, 0, 1.67, 1.0 / 17, 3188).iso)
     }
+
+    @Test fun starTrailsProbeLowersIsoForABrightSky() {
+        val shot = NightShot(NightPlan.StarTrails, 10.0, 800, 60)
+        // A dark sky (2% of clip at 10 s ISO 800): the plan stays.
+        val dark = NightPlanner.trailsForProbe(shot, 10.0, 800.0, kotlin.math.log2(0.02))
+        assertEquals(shot, dark.first)
+        // A city sky (Dec 19): 3% of clip at the viewfinder's 1/16 s ISO 7394 is ~53% at 10 s ISO 800.
+        val (city, level) = NightPlanner.trailsForProbe(shot, 0.0607, 7394.0, kotlin.math.log2(0.03))
+        assertEquals(100, city.iso)
+        assertEquals(6.0, city.frameShutterS, 1e-9)
+        assertEquals(100, city.frames)  // the same 10 min of exposure
+        assertTrue(level <= NightPlanner.STAR_TRAILS_SKY_TARGET)
+        assertEquals(false, city.tooBright)
+        // Less over: the ISO comes down, the 10 s frame stays.
+        val (twilight, _) = NightPlanner.trailsForProbe(shot, 10.0, 800.0, kotlin.math.log2(0.2))
+        assertEquals(10.0, twilight.frameShutterS, 1e-9)
+        assertEquals(200, twilight.iso)
+        // No reading: the plan stays.
+        assertEquals(shot, NightPlanner.trailsForProbe(shot, 0.0, 0.0, Double.NaN).first)
+        // The run's real length: 60 x 10 s took 11.8 min.
+        assertEquals(708.0, NightPlanner.trailsWallS(shot), 1e-6)
+    }
 }

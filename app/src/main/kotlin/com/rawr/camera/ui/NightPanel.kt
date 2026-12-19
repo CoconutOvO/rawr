@@ -143,7 +143,12 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
                 valueColor = Color(0xFFFFB347))
             else NightChip(
                 shot?.let { NightPlanner.shotLabel(it) } ?: "—",
-                shot?.let { "ISO ${it.iso} · ${if (it.frames <= 0) "∞" else NightPlanner.durationLabel(it.totalS)}" } ?: "METERING",
+                shot?.let { "ISO ${it.iso} · ${when {
+                    it.frames <= 0 -> "∞"
+                    // STAR TRAILS: the real length (frames plus the time between them), not just the exposures.
+                    it.plan == NightPlan.StarTrails -> "~" + NightPlanner.durationLabel(NightPlanner.trailsWallS(it))
+                    else -> NightPlanner.durationLabel(it.totalS)
+                }}" } ?: "METERING",
                 false, o, "night_shot", width = 92.dp
             )
             if (shot?.handheld == true) NightChip("HANDHELD", "HOLD STILL", false, o, "night_steady", width = 78.dp,
@@ -167,7 +172,11 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
                 },
                 "FRAME", true, o, "night_frame"
             )
-            NightChip(NightPlanner.durationLabel(elapsedS), "ELAPSED", false, o, "night_elapsed")
+            // Rawr 17U fork (Dec 19): with the run's real length next to it ("3:20 / ~11:48"), as TIME counts exposures.
+            NightChip(
+                if (r.shot.frames > 0) NightPlanner.durationLabel(elapsedS) + " / ~" +
+                    NightPlanner.durationLabel(NightPlanner.trailsWallS(r.shot)) else NightPlanner.durationLabel(elapsedS),
+                "ELAPSED", false, o, "night_elapsed", width = if (r.shot.frames > 0) 92.dp else 64.dp)
             NightChip(NightPlanner.shotLabel(r.shot), "ISO ${r.shot.iso}", false, o, "night_shot", width = 92.dp)
         } else {
             val s = r.shot

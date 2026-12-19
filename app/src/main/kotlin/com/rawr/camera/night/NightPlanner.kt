@@ -110,6 +110,17 @@ object NightPlanner {
     /** ISO 800 at most (his moonlit test: the sky at 1.5% of clip); a brighter sky gets less, down to 100. */
     const val STAR_TRAILS_ISO = 800
     const val STAR_TRAILS_ISO_MIN = 100
+    /**
+     * The probe at the press (from apos-fandango's Rawr X14U, Dec 9 / Dec 17, his trailsForProbe): the sky's median
+     * kept at 5% of clip at most (his clear nights 2-3%), and too bright when even the shortest frame at ISO 100 is
+     * over half of clip. Rawr 17U fork, Dec 19 test: a city sky planned at ISO 800 came out grey with the walls white.
+     */
+    const val STAR_TRAILS_SKY_TARGET = 0.05
+    const val STAR_TRAILS_TOO_BRIGHT = 0.5
+    /** Rawr 17U fork (Dec 19 test, 60 x 10 s in 11.8 min): what each frame takes past its exposure (saved, next asked). */
+    const val STAR_TRAILS_FRAME_GAP_S = 1.8
+    /** The run's real length: the frames plus the time between them (0 = until stopped). */
+    fun trailsWallS(shot: NightShot): Double = shot.frames * (shot.frameShutterS + STAR_TRAILS_FRAME_GAP_S)
 
     /** The TIME / LENGTH choices for a plan (seconds; Night's 0 = Auto). */
     fun times(plan: NightPlan): List<Int> = when (plan) {
@@ -230,6 +241,33 @@ object NightPlanner {
         -0.5 * naturalNightKeyEv(ev100) + if (meterAtLimit) METER_LIMIT_LIFT_EV else 0.0
 
     const val METER_LIMIT_LIFT_EV = 2.0
+
+    /**
+     * STAR TRAILS after the probe (from apos-fandango's Rawr X14U, Dec 17, his trailsForProbe): [probeKeyRelEv] is a
+     * viewfinder frame's scene median (log2 luma relative to its clip) at [probeShutterS] x [probeIso]. Its level in the
+     * planned frame follows from the exposure ratio; over [target] the ISO comes down first (to [STAR_TRAILS_ISO_MIN]),
+     * then the frame, and the frames fill the same TIME. A dark sky keeps the plan. Returns the shot and the level.
+     */
+    fun trailsForProbe(
+        shot: NightShot,
+        probeShutterS: Double,
+        probeIso: Double,
+        probeKeyRelEv: Double,
+        target: Double = STAR_TRAILS_SKY_TARGET,
+    ): Pair<NightShot, Double> {
+        if (probeShutterS <= 0.0 || probeIso <= 0.0 || !probeKeyRelEv.isFinite()) return shot to Double.NaN
+        val predicted = Math.pow(2.0, probeKeyRelEv) * shot.frameShutterS * shot.iso / (probeShutterS * probeIso)
+        if (predicted <= target) return shot to predicted
+        val want = shot.frameShutterS * shot.iso * target / predicted
+        val iso = ISOS.filter { it in STAR_TRAILS_ISO_MIN..shot.iso }.lastOrNull { want / it >= shot.frameShutterS }
+            ?: STAR_TRAILS_ISO_MIN
+        val shutter = if (want / iso >= shot.frameShutterS) shot.frameShutterS
+            else SHUTTERS.lastOrNull { it <= want / iso } ?: SHUTTERS.first()
+        val time = shot.frames * shot.frameShutterS
+        val frames = if (shot.frames > 0) (time / shutter).roundToInt().coerceAtLeast(1) else 0
+        val level = predicted * (shutter * iso) / (shot.frameShutterS * shot.iso)
+        return NightShot(NightPlan.StarTrails, shutter, iso, frames, tooBright = level > STAR_TRAILS_TOO_BRIGHT) to level
+    }
 
     private fun nearestIso(want: Double, min: Int, max: Int): Int =
         ISOS.filter { it in min..max }.minBy { abs(ln(it / want.coerceAtLeast(1.0))) }

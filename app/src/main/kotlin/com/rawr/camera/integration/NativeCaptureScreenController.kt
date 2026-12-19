@@ -659,14 +659,15 @@ class NativeCaptureScreenController(
         val priorIso = p.isoValues[current.exposureControl.requestedIsoId]
         if (shot.plan == com.rawr.camera.night.NightPlan.StarTrails) {
             nightJob = scope.launch {
-                com.rawr.camera.night.NightRun.arm(shot, android.os.SystemClock.uptimeMillis())
+                val probed = trailsProbe(shot)
+                com.rawr.camera.night.NightRun.arm(probed, android.os.SystemClock.uptimeMillis())
                 com.rawr.camera.night.NightRun.takeShot()  // no Night merge: the run takes single frames
                 try {
                     coordinator.setExposureMode(ExposureMode.Manual.ordinal)
-                    coordinator.setManualExposureTimeNs((shot.frameShutterS * 1e9).toLong())
-                    coordinator.setManualSensitivity(shot.iso)
+                    coordinator.setManualExposureTimeNs((probed.frameShutterS * 1e9).toLong())
+                    coordinator.setManualSensitivity(probed.iso)
                     delay(NIGHT_SETTLE_MS)
-                    runTrails(shot, token)
+                    runTrails(probed, token)
                 } finally {
                     withContext(NonCancellable) {
                         coordinator.setExposureMode(priorMode.ordinal)
@@ -709,6 +710,46 @@ class NativeCaptureScreenController(
                     com.rawr.camera.night.NightRun.clear()
                 }
             }
+        }
+    }
+
+    /**
+     * STAR TRAILS' probe at the press (from apos-fandango's Rawr X14U, Dec 9 / Dec 17, his astroProbe): waits (up to
+     * 2 s) for two viewfinder frames, reads the second's scene median and replans with it (NightPlanner.trailsForProbe:
+     * a bright sky gets a lower ISO, then shorter frames). Here the frames are the viewfinder's own AE exposure, not a
+     * Night one: the level is scaled by the exposure ratio. The plan as it was when no reading comes.
+     */
+    private suspend fun trailsProbe(shot: com.rawr.camera.night.NightShot): com.rawr.camera.night.NightShot {
+        coordinator.setNightProbeActive(true)
+        try {
+            val started = android.os.SystemClock.uptimeMillis()
+            var seen = 0
+            var last: org.json.JSONObject? = null
+            var lastKey = Double.NaN
+            while (android.os.SystemClock.uptimeMillis() - started < 2_000L) {
+                delay(100L)
+                val j = runCatching { org.json.JSONObject(coordinator.nightProbe()) }.getOrNull() ?: continue
+                if (!j.optBoolean("valid")) continue
+                val key = j.optDouble("keyEv")
+                if (key == lastKey) continue  // the same frame again
+                lastKey = key
+                last = j
+                if (++seen >= 2) break
+            }
+            val j = last ?: run {
+                android.util.Log.i("RawrNight", "NIGHT_PROBE none (no viewfinder frame): plan kept")
+                return shot
+            }
+            val keyRel = j.optDouble("keyEv") - j.optDouble("clipEv")
+            val (out, level) = com.rawr.camera.night.NightPlanner.trailsForProbe(
+                shot, j.optDouble("shutterNs") / 1e9, j.optDouble("iso"), keyRel)
+            android.util.Log.i("RawrNight", "NIGHT_PROBE shutter=${j.optDouble("shutterNs") / 1e9}s iso=${j.optDouble("iso")} " +
+                "key=${"%.2f".format(java.util.Locale.ROOT, keyRel)}EV p90=${"%.2f".format(java.util.Locale.ROOT, j.optDouble("p90Ev") - j.optDouble("clipEv"))}EV " +
+                "frames=$seen level=${"%.4f".format(java.util.Locale.ROOT, level)} -> ${out.frames} x ${out.frameShutterS}s " +
+                "iso${out.iso} tooBright=${out.tooBright}${if (out == shot) " (kept)" else ""}")
+            return out
+        } finally {
+            coordinator.setNightProbeActive(false)
         }
     }
 

@@ -43,6 +43,10 @@ void setVideoStabCrop(EngineHandle h, uint32_t sixtyFourths) noexcept {
     if (h) engine(h)->setVideoStabCrop(sixtyFourths);
 }
 std::string videoStats(EngineHandle h) { return h ? engine(h)->videoStats() : std::string("{}"); }
+void setNightProbeActive(EngineHandle h, bool on) {
+    if (h) engine(h)->setNightProbeActive(on);
+}
+std::string nightProbe(EngineHandle h) { return h ? engine(h)->nightProbe() : std::string("{\"valid\":false}"); }
 void setVideoImageSettings(EngineHandle h, const rawrcam::video::VideoProcessingConfig& config) noexcept {
     if (h) engine(h)->setVideoImageSettings(config);
 }
