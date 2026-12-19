@@ -34,8 +34,8 @@ import kotlinx.coroutines.delay
 
 /**
  * Rawr 17U fork: RACK FOCUS, in video with MF. A and B keep two focus positions (a tap on each stores where the
- * focus is now); the third key glides the focus to the other one, smoothly, over 1, 2 or 4 s (a long press changes
- * the time). Works while recording. The points are forgotten when the lens changes.
+ * focus is now); the third key glides the focus to the other one, smoothly (a long press changes
+ * the time: 1, 2, 4, 6 or 10 s). Works while recording. The points are forgotten when the lens changes.
  */
 internal object RackFocusState {
     var a by mutableStateOf<Float?>(null)
@@ -46,7 +46,7 @@ internal object RackFocusState {
     var run by mutableStateOf<Triple<Float, Float, Long>?>(null)
 }
 
-private val Durations = listOf(1, 2, 4)
+private val Durations = listOf(1, 2, 4, 6, 10)
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
