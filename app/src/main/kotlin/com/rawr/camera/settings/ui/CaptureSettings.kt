@@ -263,6 +263,7 @@ internal fun ExposureSettings(state: SettingsUiState, dispatch: SettingsDispatch
                                 "Average weighted to the centre. Bright areas pull it darker; no highlight protection"
                             RawrMetering.Average ->
                                 "Whole-frame average. Bright areas pull it darker; no highlight protection"
+                            RawrMetering.Spot -> "Meters a small spot where you tap to focus (in A). Drag the AE circle to meter elsewhere"
                             RawrMetering.Highlight -> "Keeps the brightest areas just below white; the rest may go dark"
                         }
                     }

@@ -252,6 +252,7 @@ private fun RawrMetering.railLabel(): String = when (this) {
     RawrMetering.CenterWeighted -> "CENTRE"
     RawrMetering.Average -> "AVG"
     RawrMetering.Highlight -> "HIGH"
+    RawrMetering.Spot -> "SPOT"
 }
 
 private const val HELP_METERING =

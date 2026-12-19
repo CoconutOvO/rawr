@@ -70,6 +70,8 @@ internal fun CaptureViewfinder(
     onQuickEvent: (CaptureQuickEvent) -> Unit = {}
 ) {
     val haptics = LocalCaptureHaptics.current
+    val spotMeter = SpotMeterFollowsFocus(state, quick, dispatch)
+    val latestSpotMeter by androidx.compose.runtime.rememberUpdatedState(spotMeter)
     Box(
         modifier
             .background(Color(0xFF1E1E1E))
@@ -249,6 +251,7 @@ internal fun CaptureViewfinder(
                                         haptics.selection()
                                         val point = offset.toNormalized(viewfinderSize).unzoomed(latestZoom)
                                         dispatch(if (state.whiteBalancePickArmed) PickWhiteBalanceAt(point) else FocusAt(point))
+                                        if (!state.whiteBalancePickArmed && latestSpotMeter) dispatch(ActivateSpotAe(point))
                                     }
                                 },
                                 onLongPress = { offset ->

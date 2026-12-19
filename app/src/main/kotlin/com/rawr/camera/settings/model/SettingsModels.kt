@@ -311,7 +311,12 @@ enum class RawrMetering(val label: String, val nativeId: Int) {
     Matrix("Matrix", 0),
     CenterWeighted("Centre", 1),
     Average("Average", 2),
-    Highlight("Highlight", 3)
+    Highlight("Highlight", 3),
+    /**
+     * Rawr 17U fork, from apos-fandango's Rawr X14U (b061d563, Dec 19): meters a small spot where a tap focuses (the
+     * AE circle follows each tap), in A; Matrix until the first tap, which starts at the focus point.
+     */
+    Spot("Spot", 0)
 }
 
 /** rawr auto exposure: Auto/S/I solved in the app with Camera2 AE off. On by default. */

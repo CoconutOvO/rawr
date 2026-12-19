@@ -19,6 +19,7 @@ import androidx.compose.ui.zIndex
 import com.rawr.camera.architecture.ActivateSpotAe
 import com.rawr.camera.architecture.CancelSelfTimer
 import com.rawr.camera.architecture.CaptureDispatch
+import com.rawr.camera.ui.SpotMeterFollowsFocus
 import com.rawr.camera.architecture.CloseFocusSelector
 import com.rawr.camera.architecture.FocusAt
 import com.rawr.camera.architecture.PickWhiteBalanceAt
@@ -70,6 +71,8 @@ internal fun CaptureViewfinder(
     onSwipeUp: (() -> Unit)? = null
 ) {
     val haptics = LocalCaptureHaptics.current
+    val spotMeter = SpotMeterFollowsFocus(state, quick, dispatch)
+    val latestSpotMeter by androidx.compose.runtime.rememberUpdatedState(spotMeter)
     Box(
         modifier
             .background(Color(0xFF263039))
@@ -105,6 +108,7 @@ internal fun CaptureViewfinder(
                                         haptics.selection()
                                         val point = offset.toNormalized(viewfinderSize)
                                         dispatch(if (state.whiteBalancePickArmed) PickWhiteBalanceAt(point) else FocusAt(point))
+                                        if (!state.whiteBalancePickArmed && latestSpotMeter) dispatch(ActivateSpotAe(point))
                                     }
                                 },
                                 onLongPress = { offset ->
