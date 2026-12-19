@@ -128,12 +128,16 @@ class MainActivity : ComponentActivity() {
         val idle = captureViewModel.recording.state.value.phase == com.rawr.camera.video.RecordingPhase.Idle
         val setting = com.rawr.camera.model.AutoTriggerSetting.fromId(autoTriggerId)
         val coordinator = captureViewModel.previewCoordinator
-        if (!(started && photo && idle) || setting == com.rawr.camera.model.AutoTriggerSetting.Off) {
+        // Night's long exposures and stacks are no shot for something moving: not armed there, and the badge says so.
+        val night = com.rawr.camera.night.NightSettings.modeOn.value
+        if (!(started && photo && idle && !night) || setting == com.rawr.camera.model.AutoTriggerSetting.Off) {
             autoTriggerJob?.cancel()
             autoTriggerJob = null
             if (autoTriggerArmedId != 0) coordinator.autoTriggerDisarm()
             autoTriggerArmedId = 0
-            com.rawr.camera.ui.AutoTriggerBadgeState.label = null
+            com.rawr.camera.ui.AutoTriggerBadgeState.label =
+                if (night && photo && setting != com.rawr.camera.model.AutoTriggerSetting.Off) "AUTO · OFF IN NIGHT" else null
+            com.rawr.camera.ui.AutoTriggerBadgeState.shots = 0
             return
         }
         if (autoTriggerArmedId == setting.id && autoTriggerJob?.isActive == true) return
@@ -203,6 +207,9 @@ class MainActivity : ComponentActivity() {
                 refreshVoiceShutter()
                 refreshAutoTrigger()
             }
+        }
+        lifecycleScope.launch {
+            com.rawr.camera.night.NightSettings.modeOn.collect { refreshAutoTrigger() }
         }
         lifecycleScope.launch {
             captureViewModel.autoTriggerSetting.collect {

@@ -230,16 +230,18 @@ internal fun DisplayControlsSettings(state: SettingsUiState, dispatch: SettingsD
             SettingDivider()
             // Rawr 17U fork: AUTO TRIGGER, the shutter fires when the scene moves or flashes (Photo mode).
             val autoTrigger = com.rawr.camera.model.AutoTriggerSetting.fromId(state.values.autoTrigger)
-            SettingsRow(
+            DropdownChoiceRow(
                 title = "Auto Trigger",
-                value = autoTrigger.label,
+                selected = autoTrigger,
+                values = com.rawr.camera.model.AutoTriggerSetting.entries,
+                label = { it.label },
                 supportingText = "Takes the photo by itself in Photo mode: MOTION when something moves in the frame " +
                     "(wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, " +
                     "fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a " +
                     "change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is " +
-                    "turned on or the viewfinder comes back.",
+                    "turned on or the viewfinder comes back. Not in Night.",
                 testTag = SettingsTestTags.row("DisplayControls", "auto_trigger"),
-                onClick = { dispatch.invoke(com.rawr.camera.settings.architecture.SetAutoTrigger(autoTrigger.next().id)) }
+                onSelect = { dispatch.invoke(com.rawr.camera.settings.architecture.SetAutoTrigger(it.id)) }
             )
             SettingDivider()
             // Rawr 17U fork: the Wear OS companion (the watch app is installed separately).
