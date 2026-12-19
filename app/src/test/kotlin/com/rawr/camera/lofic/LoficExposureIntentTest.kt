@@ -1,0 +1,151 @@
+package com.rawr.camera.lofic
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+class LoficExposureIntentTest {
+    private fun intent(
+        mode: Long,
+        metered: Boolean = false,
+        deferred: Long = 0L,
+        normalShutterNs: Long = 0L,
+        maxDropMilliEv: Long? = null,
+        reportedPerRequestPpm: Long = 2_000_000L,
+        isoMin: Long = 80L,
+        isoMax: Long = 500L,
+    ): LoficExposureIntent {
+        val base = longArrayOf(
+            mode, 90_000_000L, 640L, 50_000L, 100_000_000L, if (metered) 1L else 0L,
+            deferred, 200L, 33_000_000L, isoMin, isoMax, 10_000_000L, reportedPerRequestPpm, normalShutterNs
+        )
+        val raw = if (maxDropMilliEv != null) base + maxDropMilliEv else base
+        return requireNotNull(LoficExposureIntent.decode(raw))
+    }
+
+    @Test fun manualAndViewfinderMeteringDoNotGetAnAutomaticOverride() {
+        assertFalse(intent(1).shouldSolve(true))
+        assertFalse(intent(0, metered = true).shouldSolve(true))
+        assertFalse(intent(3).shouldSolve(false))
+        assertTrue(intent(0).shouldSolve(true))
+        assertTrue(intent(2, metered = true, deferred = 90_000_000L).shouldSolve(true))
+        assertNull(LoficExposureIntent.decode(LongArray(9)))
+        assertNull(LoficExposureIntent.decode(LongArray(13)))
+        assertNull(LoficExposureIntent.decode(LongArray(14) { -1 }))
+        assertNull(LoficExposureIntent.decode(LongArray(16)))
+    }
+
+    @Test fun captureRespectsShutterAndIsoCoordinates() {
+        // Auto has no explicit shutter ceiling. Allow the gyro to select 1/8 s
+        // even when the repeating preview runs at 1/30 s.
+        val defaults = requireNotNull(LoficExposureIntent.decode(longArrayOf(
+            0, 0, 0, 50_000, 1_000_000_000, 0, 0, 0, 0, 50, 797, 0, 1_000_000, 0
+        )))
+        assertTrue(defaults.shouldSolve(true))
+        assertEquals(125_000_000L, defaults.shutterLimit(125_000_000L))
+        assertEquals(LoficExposureIntent.DEFAULT_MAX_DROP_MILLI_EV, defaults.maxShutterDropMilliEv)
+        val auto = intent(0)
+        assertEquals(33_000_000L, auto.shutterLimit(125_000_000L))
+        assertEquals(10_000_000L, auto.shutterLimit(10_000_000L))
+        assertEquals(50_000L, auto.shutterLimit(1L))
+        assertEquals(100_000_000L, intent(2).shutterLimit(1_000_000L))
+        // At reportedPerRequest = 2.0, sensor analog max (797) is request ISO 399 and sensor base (50) is request ISO 25.
+        assertEquals(399, intent(3).lockedIso)
+        assertEquals(80, auto.isoMin)
+        assertEquals(399, auto.isoMax)
+        assertEquals(25, intent(0, isoMin = 10L, isoMax = 1000L, reportedPerRequestPpm = 2_000_000L).isoMin)
+        assertEquals(399, intent(0, isoMin = 10L, isoMax = 1000L, reportedPerRequestPpm = 2_000_000L).isoMax)
+        assertEquals(50, intent(0, isoMin = 10L, isoMax = 1000L, reportedPerRequestPpm = 1_000_000L).isoMin)
+        assertEquals(797, intent(0, isoMin = 10L, isoMax = 1000L, reportedPerRequestPpm = 1_000_000L).isoMax)
+        assertEquals(10_000_000L, auto.flickerNs)
+        assertEquals(320, auto.requestIso(640))
+    }
+
+    @Test fun stillShutterReferencePrefersTheNormalMeter() {
+        val auto = intent(0, normalShutterNs = 20_000_000L)
+        assertEquals(20_000_000L, auto.referenceShutterNs(2_000_000L))
+        assertEquals(20_000_000L, auto.referenceShutterNs(500_000L))
+        assertEquals(50_000L, auto.minNs)
+    }
+
+    @Test fun stillShutterReferenceFallsBackToTheFirstMatchedFrame() {
+        assertEquals(8_000_000L, intent(0).referenceShutterNs(8_000_000L))
+        assertEquals(8_000_000L, intent(3, normalShutterNs = -1L).referenceShutterNs(8_000_000L))
+        assertEquals(0L, intent(0).referenceShutterNs(0L))
+    }
+
+    @Test fun stillCanKeepOnlySmallShutterRoundingBelowTheFloor() {
+        val auto = intent(0)
+        assertEquals(4_999_001L, auto.shortestAcceptedShutter(20_000_001L, 33_000_000L))
+        assertEquals(49_500L, auto.shortestAcceptedShutter(100_000L, 33_000_000L))
+        assertEquals(2_999_000L, auto.shortestAcceptedShutter(20_000_000L, 3_000_000L))
+        assertEquals(4_999_000L, intent(3).shortestAcceptedShutter(20_000_000L, 33_000_000L))
+        assertEquals(0L, intent(2).shortestAcceptedShutter(20_000_000L, 33_000_000L))
+        // Highlight metering transmits a 5 EV floor (1/32 of reference shutter) via slot 14.
+        val highlight = intent(0, maxDropMilliEv = LoficExposureIntent.HIGHLIGHT_MAX_DROP_MILLI_EV)
+        assertEquals(LoficExposureIntent.HIGHLIGHT_MAX_DROP_MILLI_EV, highlight.maxShutterDropMilliEv)
+        assertEquals(999_000L, highlight.shortestAcceptedShutter(32_000_000L, 33_000_000L))
+    }
+
+    private fun pair(timestamp: Long, matched: Int): Array<Any> =
+        arrayOf(ByteArray(7), ByteArray(5), intArrayOf(4, 1, 100, matched), longArrayOf(timestamp, 10_000_000L))
+
+    @Test fun initialPairUsesConfirmedFollowFrameWithoutFlushingQueue() {
+        val first = pair(1L, 0)
+        val second = pair(2L, 1)
+        val waiting = listOf(first, second).iterator()
+        val selected = LoficExposureIntent.initialPair(true, { true }, { error("Follow queue reset") }) {
+            waiting.next()
+        }
+        assertSame(second, selected)
+    }
+
+    @Test fun initialPairRearmsSingleCaptureAndKeepsFirstRawPairOnMetadataFailure() {
+        val first = pair(1L, 0)
+        val second = pair(2L, 0)
+        val events = mutableListOf<String>()
+        val waiting = listOf(first, second).iterator()
+        val selected = LoficExposureIntent.initialPair(false, { true }, { events += "request" }) {
+            events += "wait"
+            waiting.next()
+        }
+        assertEquals(listOf("wait", "request", "wait"), events)
+        assertSame(first, selected)
+        assertFalse(LoficExposureIntent.hasMatchedExposure(first))
+    }
+
+    @Test fun initialPairKeepsFirstRawPairWhenFollowTimesOut() {
+        val first = pair(1L, 0)
+        val waiting = listOf(first, null).iterator()
+        val selected = LoficExposureIntent.initialPair(true, { true }, { error("Follow queue reset") }) {
+            waiting.next()
+        }
+        assertSame(first, selected)
+    }
+
+    @Test fun initialPairDoesNotRetryWhenAlreadyMatchedOrSessionClosed() {
+        val matched = pair(1L, 1)
+        val unconfirmed = pair(2L, 0)
+        fun readFirst(first: Array<Any>?, active: Boolean): Array<Any>? {
+            val waiting = listOf(first).iterator()
+            return LoficExposureIntent.initialPair(false, { active }, { error("Unexpected RAW request") }) {
+                waiting.next()
+            }
+        }
+        assertSame(matched, readFirst(matched, true))
+        assertSame(unconfirmed, readFirst(unconfirmed, false))
+        assertNull(readFirst(null, false))
+    }
+
+    @Test fun staleOrIncompleteResultsCannotSettleAnExposure() {
+        fun accepts(matched: Int, iso: Int = 100, exposure: Long = 10_000_000L) =
+            LoficExposureIntent.hasMatchedExposure(intArrayOf(4096, 3072, iso, matched), longArrayOf(1L, exposure))
+        assertTrue(accepts(1))
+        assertFalse(accepts(0))
+        assertFalse(accepts(1, iso = 0))
+        assertFalse(accepts(1, exposure = 0L))
+    }
+}

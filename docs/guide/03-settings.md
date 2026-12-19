@@ -75,6 +75,8 @@ the Xiaomi 17 Ultra.
     frame; bright areas pull it darker, no highlight protection), **Highlight** (keeps the brightest areas just
     below white; the rest may go dark) or **Spot** (a small circle where you tap to focus; drag it to meter
     elsewhere). A long press on the viewfinder meters a spot in any mode; Matrix also leans toward the focus area.
+    On **1x LOFIC** *(17 Ultra)*, Matrix, Centre, Average and Highlight use both Long and Short for exposure.
+    Spot uses the viewfinder exposure.
   - **Night Look:** how dim scenes are shown: **Natural** (they stay dark, as they look), **Bright** (only
     slightly darker than day) or **Off** (every scene at day brightness).
   - **Slowest Shutter:** in dim light the shutter never goes slower than this; ISO makes up the rest. Auto is

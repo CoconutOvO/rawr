@@ -45,6 +45,7 @@
 #include "camera/StillFocus.h"
 #include "camera/StillExposureGuard.h"
 #include "camera/ViewfinderExposure.h"
+#include "color/RawrAutoExposure.h"
 #include "geometry/OrientationTransform.h"
 #include "metadata/MetadataDiagnostics.h"
 #include "encoding/LensMetadata.h"
@@ -2792,6 +2793,7 @@ struct NativeCameraController::Impl final : CameraEventSink {
             submitRepeatingLocked();
         }
     }
+    bool flashOwnsAeLocked() const { return control.flashMode == 1 || control.flashMode == 2; }
     bool rawrAeEligibleLocked() const {
         const bool coordinateKnown =
             results.sensitivityReportedPerRequest().has_value() || !deviceSession.sensorModeOverridden();
@@ -2800,8 +2802,7 @@ struct NativeCameraController::Impl final : CameraEventSink {
                               control.exposureMode == ExposureControlMode::IsoPriority;
         // Flash (from apos-fandango's rawr-xiaomi14u) auto / on: the camera's own flash AE runs (Dec 5 log: rawr AE stayed engaged beside it and the
         // 0.5x / 3x viewfinders pumped).
-        const bool flashAe = control.flashMode == 1 || control.flashMode == 2;
-        return rawrAeConfig.enabled && rawrMode && !flashAe &&
+        return rawrAeConfig.enabled && rawrMode && !flashOwnsAeLocked() &&
                control.capabilities.manualExposureSupported && control.capabilities.sensitivityMax > 0 &&
                coordinateKnown &&
                deviceSession.request() && deviceSession.session();
@@ -2862,8 +2863,34 @@ struct NativeCameraController::Impl final : CameraEventSink {
         c.spotY = spotMetering.point().y;
         if (const auto& af = focusControls.afRegion(); af && deviceSession.cameraContext())
             c.focusArea = normalizedRegion(deviceSession.cameraContext()->geometry, *af);
-        std::lock_guard<std::mutex> published(rawrAeContextMutex);
-        rawrAePublished = c;
+        {
+            std::lock_guard<std::mutex> published(rawrAeContextMutex);
+            rawrAePublished = c;
+        }
+        if (imaging::LoficGrab::instance().active()) {
+            const bool flashAe = flashOwnsAeLocked();
+            using imaging::lofic_ae::ExposureRoute;
+            const bool liveEnabled = engaged && imaging::LoficGrab::liveAeEnabled();
+            const auto route = imaging::lofic_ae::exposureRoute(control.exposureMode == ExposureControlMode::Auto,
+                                                               liveEnabled, c.spotActive, flashAe || c.video);
+            const bool useViewfinderExposure = route == ExposureRoute::Viewfinder;
+            const bool deferShutter = useViewfinderExposure && engaged && !c.video &&
+                                      control.exposureMode == ExposureControlMode::ShutterPriority;
+            const auto deferred = deferShutter ? deferredCaptureExposureLocked() : std::nullopt;
+            const float maxShutterDropEv = engaged ? imaging::lofic_ae::maxShutterDropEvForMetering(c.config.metering)
+                                                   : imaging::lofic_ae::kDefaultMaxShutterDropEv;
+            imaging::LoficGrab::instance().setExposureIntent({
+                static_cast<int32_t>(control.exposureMode), control.requestedExposureTimeNs,
+                control.requestedSensitivity, std::max<int64_t>(20'000, caps.exposureTimeMinNs),
+                std::max<int64_t>(caps.exposureTimeMinNs, caps.exposureTimeMaxNs), useViewfinderExposure,
+                deferred ? deferred->exposureTimeNs : 0, deferred ? deferred->sensitivity : 0,
+                // Honor an explicit longest shutter. Auto keeps the gyro-based still limit,
+                // which may be longer than the repeating preview frame period.
+                c.config.enabled ? c.config.shutterMaxNs : 0,
+                c.config.enabled ? c.isoMin : sensorIsoMin, c.config.enabled ? c.isoAnalogMax : analog,
+                c.flickerPeriodNs, c.reportedPerRequest > 0.0 ? c.reportedPerRequest : 1.0,
+                route == ExposureRoute::LiveAndCapture, maxShutterDropEv, c.config.metering});
+        }
     }
     void applyRawrAeLocked() {
         // rawr S/I appear once the session's ISO coordinate is known.
@@ -2877,10 +2904,13 @@ struct NativeCameraController::Impl final : CameraEventSink {
         auto sensitivity = static_cast<int32_t>(pending & 0xFFFFFFu);
         bool want = eligible && exposure > 0 && sensitivity > 0;
         // Rawr 17U fork, LOFIC exposure at the shutter (imaging/LoficGrab setCaptureExposure): while the shutter holds
-        // one, the camera takes it with AE off (the Rawr AE path), whatever Rawr AE would do; Auto stays Auto in the UI.
+        // one, the camera takes it with AE off (the Rawr AE path), whatever Rawr AE would do; Auto/S/I stays as is in the UI.
         if (const auto lofic = imaging::LoficGrab::instance().captureExposure();
             lofic.first > 0 && lofic.second > 0 && imaging::LoficGrab::instance().active() &&
-            control.exposureMode == ExposureControlMode::Auto && !control.videoMode) {
+            (control.exposureMode == ExposureControlMode::Auto ||
+             control.exposureMode == ExposureControlMode::ShutterPriority ||
+             control.exposureMode == ExposureControlMode::IsoPriority) &&
+            !control.videoMode && !flashOwnsAeLocked()) {
             exposure = lofic.first;
             sensitivity = lofic.second;
             want = true;
