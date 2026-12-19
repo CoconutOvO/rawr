@@ -31,6 +31,12 @@ class AutoTriggerDetector {
         float maxCellEv = 0.0f;   // largest cell change (EV, either way)
         float frameEv = 0.0f;     // whole-frame change (EV, brighter > 0)
         int usableCells = 0;      // cells compared (not near black or clipping, not flickering)
+        // The first changed cells (row * 16 + column), for the log: which part of the frame fired it.
+        static constexpr int kListed = 8;
+        int listed = 0;
+        int cell[kListed]{};
+        float cellEv[kListed]{};      // its change from the background
+        float cellWander[kListed]{};  // its learnt slow wander
     };
 
     // sensitivity: 0 low, 1 medium, 2 high.
@@ -44,6 +50,8 @@ class AutoTriggerDetector {
     int sensitivity_ = 1;
     Grid background_{};
     Grid deviation_{};             // each cell's mean frame-to-frame wander (EV), learnt while nothing fires
+    Grid wander_{};                // each cell's mean distance from its background (EV): leaves, clouds, kept
+                                   // from arming on, through the re-learning after each shot
     Grid previous_{};              // last frame's cell levels (EV)
     std::array<bool, kCells> usable_{};  // neither near black nor near clipping in the background
     float frameBackground_ = 0.0f;

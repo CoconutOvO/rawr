@@ -24,6 +24,7 @@ constexpr float kFlickerEv = 0.25f;      // a cell changing this much a frame on
 constexpr std::uint64_t kHoldMotionNs = 3'000'000'000ull;
 // After arming (the setting turned on, back to the viewfinder): the hand that did it and the phone settling on its support
 // are not the scene (vauto4: a shot 2 s after coming back from Settings).
+constexpr float kWanderFollow = 0.03f;    // how fast a cell's slow wander is learnt (about 1 s)
 constexpr std::uint64_t kStartDelayNs = 3'000'000'000ull;
 constexpr std::uint64_t kHoldLightningNs = 1'000'000'000ull;
 
@@ -43,6 +44,7 @@ void AutoTriggerDetector::reset() noexcept {
     warmFrames_ = 0;
     havePrevious_ = false;
     startNs_ = 0;
+    wander_ = Grid{};
     pending_ = 0;
     stableFrames_ = 0;
     lastExposure_ = 0.0;
@@ -108,8 +110,17 @@ AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, dou
         ++usable;
         const float d = std::fabs(ev[i] - background_[i]);
         r.maxCellEv = std::max(r.maxCellEv, d);
-        // Past the sensitivity's step and well past the cell's own wander (noise, a flickering screen).
-        if (d >= std::max(t.cellEv, 4.0f * deviation_[i])) ++r.changedCells;
+        // Past the sensitivity's step and well past the cell's own wander: noise, a flickering screen (frame to
+        // frame), leaves or clouds through a window (slowly, around the background).
+        if (d >= std::max({t.cellEv, 4.0f * deviation_[i], 3.0f * wander_[i]})) {
+            ++r.changedCells;
+            if (r.listed < Result::kListed) {
+                r.cell[r.listed] = i;
+                r.cellEv[r.listed] = d;
+                r.cellWander[r.listed] = wander_[i];
+                ++r.listed;
+            }
+        }
     }
     r.frameEv = frame - frameBackground_;
     r.usableCells = usable;
@@ -137,6 +148,7 @@ AutoTriggerDetector::Result AutoTriggerDetector::observe(const Grid& levels, dou
         for (int i = 0; i < kCells; ++i) {
             // The mean frame-to-frame change keeps following (a cell that starts flickering later is left out).
             deviation_[i] += kBackgroundFollow * (step[i] - deviation_[i]);
+            if (usable_[i]) wander_[i] += kWanderFollow * (std::fabs(ev[i] - background_[i]) - wander_[i]);
             background_[i] += kBackgroundFollow * (ev[i] - background_[i]);
         }
         frameBackground_ += kBackgroundFollow * (frame - frameBackground_);

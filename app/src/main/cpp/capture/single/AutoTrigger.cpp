@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 #include <android/hardware_buffer.h>
 #include <android/log.h>
@@ -45,6 +46,13 @@ void AutoTrigger::observeFrame(AImage* image, AHardwareBuffer* ahb, int acquireF
     const auto r = detector_.observe(*grid, double(exposureTimeNs) * double(sensitivity), white - black, timestampNs);
     if (r.fired) {
         count_.fetch_add(1, std::memory_order_relaxed);
+        char cells[160];
+        int at = 0;
+        for (int k = 0; k < r.listed && at < int(sizeof(cells)) - 24; ++k)
+            at += std::snprintf(cells + at, sizeof(cells) - at, "%s%d,%d:%.2f/%.2f", k ? " " : "", r.cell[k] / 16,
+                                r.cell[k] % 16, r.cellEv[k], r.cellWander[k]);
+        cells[at] = 0;
+        AT_LOGI("AUTO_TRIGGER_CELLS row,col:changeEv/wanderEv %s", cells);
         AT_LOGI("AUTO_TRIGGER_FIRE changedCells=%d usable=%d maxCellEv=%.2f frameEv=%.2f exposureNs=%lld iso=%d ts=%llu",
                 r.changedCells, r.usableCells, r.maxCellEv, r.frameEv, (long long)exposureTimeNs, sensitivity,
                 (unsigned long long)timestampNs);
