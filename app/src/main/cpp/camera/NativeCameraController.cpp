@@ -1352,6 +1352,18 @@ struct NativeCameraController::Impl final : CameraEventSink {
                 control.manualWhiteBalanceEntryTint = restore->manualWhiteBalanceEntryTint;
                 control.focusMode = restore->focusMode;
                 control.requestedManualFocusNormalized = restore->requestedManualFocusNormalized;
+                // From apos-fandango's Rawr X14U (rawr-xiaomi14u 3e49437a, Dec 19): the AF-L distance went with the old
+                // session, so after a trip to Settings AF-L was a plain AUTO lock the driver refocused. The held
+                // distance is the user's choice: keep it, as invalidateFocusKeepingAfLock does for a failed still.
+                if (sameCameraRestart && control.focusMode == FocusControlMode::LockedAuto &&
+                    restore->afLockHoldDiopters && std::isfinite(*restore->afLockHoldDiopters) &&
+                    control.capabilities.manualFocusSupported &&
+                    control.capabilities.focusDistanceReadoutTrustworthy) {
+                    control.afLockHoldDiopters = restore->afLockHoldDiopters;
+                    control.afState = ACAMERA_CONTROL_AF_STATE_FOCUSED_LOCKED;
+                    diag("CAMERA_CONTROL_REQUEST afLockHold diopters=" + std::to_string(*control.afLockHoldDiopters) +
+                         " restored=1");
+                }
             }
             diag(std::string("CAMERA_CONTROL_INTENT_RESTORED source=") + (sameCameraRestart ? "restart" : foreignRestore ? "shared" : "lens_return") +
                  " cameraId=" + route.cameraId +
@@ -1673,7 +1685,9 @@ struct NativeCameraController::Impl final : CameraEventSink {
         fullSizeFocusDistance.reset();
         control.viewfinderFocusHold.reset();
         focusHoldFramesLeft = 0;
-        invalidateFocus(control);
+        // From apos-fandango's Rawr X14U (91ead44f, Dec 19): keep an AF-L distance through the teardown so a
+        // same-camera restart (back from Settings) can restore it.
+        invalidateFocusKeepingAfLock(control);
         captureChanged.notify_all();
         focusControls.reset(control);
         const auto retired = deviceSession.release([this](const std::string& line) { diag(line); });
@@ -1835,7 +1849,7 @@ struct NativeCameraController::Impl final : CameraEventSink {
                 captureChanged.notify_all();
                 return;
             }
-            invalidateFocus(control);
+            invalidateFocusKeepingAfLock(control);  // apos-fandango's 7faaa4f8: a failed still keeps AF-L's distance
             // A failed still must not leave the shutter ring spinning: a
             // pending cue (startMs 0, end -1) would otherwise never expire.
             if (tag == longExposureTag.load(std::memory_order_relaxed)) {
@@ -1858,7 +1872,7 @@ struct NativeCameraController::Impl final : CameraEventSink {
             longExposureTag.store(0, std::memory_order_relaxed);
             longExposureStartMs.store(-1, std::memory_order_relaxed);
             longExposureSubmitMs.store(-1, std::memory_order_relaxed);
-            invalidateFocus(control);
+            invalidateFocusKeepingAfLock(control);  // apos-fandango's 7faaa4f8
             captureChanged.notify_all();
         }
         if (callbacks.acquisitionFailed) callbacks.acquisitionFailed(generation, 0);
@@ -2138,8 +2152,11 @@ struct NativeCameraController::Impl final : CameraEventSink {
         std::lock_guard<std::mutex> lock(mutex);
         CameraControlState snapshot = control;
         snapshot.capabilities.profileError = profileError;
-        if (control.focusObservedEpoch != control.focusEpoch || control.focusObservedAtMs <= 0 ||
-            monotonicMs() - control.focusObservedAtMs > 1500)
+        // From apos-fandango's Rawr X14U (91ead44f, Dec 19): AF-L held by distance has AF off, so no AF result ever
+        // refreshes it; its state is the lock's own, never stale (the AF-L square pulsed orange while the lens held).
+        if (!control.afLockHoldDiopters &&
+            (control.focusObservedEpoch != control.focusEpoch || control.focusObservedAtMs <= 0 ||
+             monotonicMs() - control.focusObservedAtMs > 1500))
             snapshot.afState.reset();
         snapshot.videoMode = cadencePolicy.videoMode();
         snapshot.videoPreviewFps = cadencePolicy.videoFps();
@@ -2952,7 +2969,7 @@ struct NativeCameraController::Impl final : CameraEventSink {
             captureChanged.notify_all();
         }
         if (fullSizeSequence.expire(nowMs)) {
-            invalidateFocus(control);
+            invalidateFocusKeepingAfLock(control);  // apos-fandango's 7faaa4f8: an expired still keeps AF-L's distance
             captureChanged.notify_all();
             longExposureTag.store(0, std::memory_order_relaxed);
             longExposureStartMs.store(-1, std::memory_order_relaxed);
