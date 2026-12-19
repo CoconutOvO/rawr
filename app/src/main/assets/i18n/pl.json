@@ -1098,7 +1098,6 @@
  "Reset to defaults?": "Przywrócić domyślne?",
  "Reset to device default": "Przywróć domyślne urządzenia",
  "Reset: back to Rawr's default film look (no preset in use). UNDO brings the previous look back for 5 seconds.": "Reset: powrót do domyślnego looku filmu Rawr (bez presetu). COFNIJ przywraca poprzedni look przez 5 sekund.",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Reset: stuknięcie przywraca ten aparat do Auto - tryb ekspozycji, ISO, czas, EV, WB i ostrość. Inne aparaty zachowują swoje. Każdy aparat otwiera się tak, jak go zostawiono, nawet po zamknięciu aplikacji.",
  "Resolution": "Rozdzielczość",
  "Restore": "Przywróć",
  "Restores detail lost to the lens and demosaic.": "Przywraca szczegóły utracone przez obiektyw i demozaikowanie.",
@@ -2181,5 +2180,6 @@
  "Motion": "Ruch",
  "Lightning": "Błyskawica",
  "AUTO TRIGGER": "AUTO WYZWALACZ",
- "Trigger": "Wyzwalacz"
+ "Trigger": "Wyzwalacz",
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Reset: stuknięcie przywraca ten aparat do Auto - tryb ekspozycji, ISO, czas, EV, WB i ostrość. Inne aparaty zachowują swoje. Każdy aparat otwiera się tak, jak go zostawiono, nawet po zamknięciu aplikacji. - a MTR tego rzędu wraca do Matrix, SHUT do Auto."
 }

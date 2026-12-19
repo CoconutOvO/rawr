@@ -1468,7 +1468,6 @@
  "Records the gyroscope and accelerometer (about 200 Hz) into a .gcsv file named like the video. Videos in DCIM get it in Download/RAWR/Gyroflow; in a folder you picked it sits beside the video, where Gyroflow loads it by itself.": "Graba el giroscopio y el acelerómetro (unos 200 Hz) en un archivo .gcsv con el nombre del vídeo. Los vídeos en DCIM lo tienen en Download/RAWR/Gyroflow; en una carpeta elegida queda junto al vídeo, donde Gyroflow lo carga solo.",
  "Reduces purple and blue halos around bright edges by repairing nearby color while preserving brightness. Fringe detection and bright-edge protection are automatic; Strength controls how much correction is applied.": "Reduce halos morados y azules alrededor de bordes brillantes reparando el color cercano y conservando el brillo. La detección de franjas y la protección de bordes brillantes son automáticas; Intensidad controla cuánta corrección se aplica.",
  "Requests never clear a control the camera's template set (fps range, exposure, colour gains, regions); clearing them crashes this camera": "Las peticiones nunca borran un control fijado por la plantilla de la cámara (rango de fps, exposición, ganancias de color, regiones); borrarlos bloquea esta cámara",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Restablecer: tocar devuelve esta cámara a Auto - modo de exposición, ISO, obturador, EV, WB y enfoque. Las otras cámaras mantienen lo que tenían. Cada cámara se reabre como la dejaste, incluso tras cerrar la app.",
  "SCOPES": "SCOPES",
  "Scrub horizontally or vertically for manual focus, right or up is farther. Long press to lock autofocus, double tap for continuous autofocus.": "Desliza en horizontal o vertical para enfoque manual, derecha o arriba es más lejos. Pulsación larga bloquea el autoenfoque, doble toque para autoenfoque continuo.",
  "Sensor tuning (exposure range, vendor mode and keys, black & white levels, sensor layout, edge crop) and what the app sets by itself: extra streams, buffers, use cases, session and camera workarounds": "Ajuste del sensor (rango de exposición, modo y claves del fabricante, niveles de negro y blanco, disposición del sensor, recorte de bordes) y lo que la app fija sola: flujos extra, búferes, casos de uso, sesión y apaños para la cámara",
@@ -2181,5 +2180,6 @@
  "Motion": "Movimiento",
  "Lightning": "Relámpago",
  "AUTO TRIGGER": "DISPARO AUTOMÁTICO",
- "Trigger": "Disparo"
+ "Trigger": "Disparo",
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Restablecer: tocar devuelve esta cámara a Auto - modo de exposición, ISO, obturador, EV, WB y enfoque. Las otras cámaras mantienen lo que tenían. Cada cámara se reabre como la dejaste, incluso tras cerrar la app. - y el MTR de esta fila vuelve a Matrix y el SHUT a Auto."
 }

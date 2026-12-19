@@ -1068,7 +1068,6 @@
  "Reset to defaults?": "Repor os padrões?",
  "Reset to device default": "Repor o padrão do dispositivo",
  "Reset: back to Rawr's default film look (no preset in use). UNDO brings the previous look back for 5 seconds.": "Reset: volta ao look de filme padrão do Rawr (sem preset em uso). UNDO repõe o look anterior durante 5 segundos.",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Reset: um toque põe esta câmara de volta em Auto - modo de exposição, ISO, obturador, EV, WB e foco. As outras câmaras mantêm o que tinham. Cada câmara volta a abrir como a deixou, mesmo depois de fechar a app.",
  "Resolution": "Resolução",
  "Restore": "Restaurar",
  "Restores detail lost to the lens and demosaic.": "Recupera o detalhe perdido na lente e no demosaico.",
@@ -2181,5 +2180,6 @@
  "Motion": "Movimento",
  "Lightning": "Relâmpago",
  "AUTO TRIGGER": "DISPARO AUTOMÁTICO",
- "Trigger": "Disparo"
+ "Trigger": "Disparo",
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Reset: um toque põe esta câmara de volta em Auto - modo de exposição, ISO, obturador, EV, WB e foco. As outras câmaras mantêm o que tinham. Cada câmara volta a abrir como a deixou, mesmo depois de fechar a app. - e o MTR desta linha volta a Matrix e o SHUT a Auto."
 }

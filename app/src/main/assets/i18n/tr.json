@@ -1098,7 +1098,6 @@
  "Reset to defaults?": "Varsayılanlara sıfırlansın mı?",
  "Reset to device default": "Cihaz varsayılanına sıfırla",
  "Reset: back to Rawr's default film look (no preset in use). UNDO brings the previous look back for 5 seconds.": "Sıfırla: Rawr'ın varsayılan film görünümüne döner (ön ayar kullanılmaz). GERİ AL, önceki görünümü 5 saniye boyunca geri getirir.",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Sıfırla: dokunmak bu kamerayı Otomatik moda döndürür - pozlama modu, ISO, enstantane, EV, WB ve odak. Diğer kameralar kendi ayarlarını korur. Uygulama kapatıldıktan sonra bile her kamera bıraktığınız gibi açılır.",
  "Resolution": "Çözünürlük",
  "Restore": "Geri yükle",
  "Restores detail lost to the lens and demosaic.": "Lens ve mozaik çözmede kaybolan detayı geri kazandırır.",
@@ -2551,5 +2550,6 @@
  "Motion": "Hareket",
  "Lightning": "Şimşek",
  "AUTO TRIGGER": "OTOMATİK TETİK",
- "Trigger": "Tetik"
+ "Trigger": "Tetik",
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Sıfırla: dokunmak bu kamerayı Otomatik moda döndürür - pozlama modu, ISO, enstantane, EV, WB ve odak. Diğer kameralar kendi ayarlarını korur. Uygulama kapatıldıktan sonra bile her kamera bıraktığınız gibi açılır. - ve bu satırdaki MTR Matrix'e, SHUT Auto'ya döner."
 }

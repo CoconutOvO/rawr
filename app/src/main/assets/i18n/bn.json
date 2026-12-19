@@ -1396,7 +1396,6 @@
  "Reset to defaults?": "ডিফল্টে রিসেট করবেন?",
  "Reset to device default": "ডিভাইসের ডিফল্টে রিসেট করুন",
  "Reset: back to Rawr's default film look (no preset in use). UNDO brings the previous look back for 5 seconds.": "রিসেট: Rawr-এর ডিফল্ট ফিল্ম লুকে ফিরে যায় (কোনো প্রিসেট ব্যবহৃত হয় না)। UNDO আগের লুক 5 সেকেন্ডের জন্য ফিরিয়ে আনে।",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "রিসেট: ট্যাপ করলে এই ক্যামেরা অটোতে ফিরে যায় - এক্সপোজার মোড, ISO, শাটার, EV, WB ও ফোকাস। অন্য ক্যামেরাগুলো তাদের ছিল তাই রাখে। অ্যাপ বন্ধ করার পরও প্রতিটি ক্যামেরা আপনার রেখে যাওয়া অবস্থায় খোলে।",
  "Resolution": "রেজোলিউশন",
  "Restore": "পুনরুদ্ধার",
  "Restores detail lost to the lens and demosaic.": "লেন্স ও ডিমোজাইকে হারানো ডিটেইল ফিরিয়ে আনে।",
@@ -2551,5 +2550,6 @@
  "Motion": "গতি",
  "Lightning": "বিদ্যুৎ",
  "AUTO TRIGGER": "অটো ট্রিগার",
- "Trigger": "ট্রিগার"
+ "Trigger": "ট্রিগার",
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "রিসেট: ট্যাপ করলে এই ক্যামেরা অটোতে ফিরে যায় - এক্সপোজার মোড, ISO, শাটার, EV, WB ও ফোকাস। অন্য ক্যামেরাগুলো তাদের ছিল তাই রাখে। অ্যাপ বন্ধ করার পরও প্রতিটি ক্যামেরা আপনার রেখে যাওয়া অবস্থায় খোলে। - এবং এই সারির MTR Matrix-এ, SHUT Auto-তে ফেরে।"
 }

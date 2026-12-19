@@ -643,6 +643,8 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
     }
 
     @Volatile private var lastControlsBeforeReset: String? = null
+    /** Rawr 17U fork: the EXPO row's metering and slowest shutter before RESET, for its UNDO. */
+    @Volatile private var aeBeforeReset: com.rawr.camera.settings.model.RawrAeSettings? = null
 
     /** Rail edits go through settings; CaptureSettingsSync projects them onto the preview and stills. */
     fun onQuickEvent(event: CaptureQuickEvent) {
@@ -655,11 +657,21 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
         when (event) {
             is CaptureQuickEvent.ResetCameraControls -> {
                 previewCoordinator.resetCameraControls(event.allCameras) { lastControlsBeforeReset = it }
+                // Rawr 17U fork (Paulo, Dec 19: RESET left SHUT at 1/8): the EXPO row's own values go back too -
+                // metering to Matrix, the slowest auto shutter to Auto (Rawr AE stays as chosen). UNDO restores them.
+                val ae = latestSettings.rawrAe
+                aeBeforeReset = ae
+                settingsEditor.update { it.copy(rawrAe = it.rawrAe.copy(metering = com.rawr.camera.settings.model.RawrMetering.Matrix,
+                    maxShutterNs = com.rawr.camera.settings.model.RawrShutterLimit.AUTO_NS)) }
                 return
             }
             CaptureQuickEvent.UndoCameraControlsReset -> {
                 lastControlsBeforeReset?.let(previewCoordinator::undoCameraControlsReset)
                 lastControlsBeforeReset = null
+                aeBeforeReset?.let { before ->
+                    settingsEditor.update { it.copy(rawrAe = it.rawrAe.copy(metering = before.metering, maxShutterNs = before.maxShutterNs)) }
+                }
+                aeBeforeReset = null
                 return
             }
             else -> Unit

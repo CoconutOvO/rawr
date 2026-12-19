@@ -200,6 +200,8 @@ private fun RailChip(
     width: Dp,
     help: String,
     modifier: Modifier = Modifier,
+    /** Rawr 17U fork: a double tap puts the chip back to its default, as the NIGHT / DRIVE row's keys do. */
+    onDoubleClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val haptics = LocalCaptureHaptics.current
@@ -216,7 +218,8 @@ private fun RailChip(
                 enabled = enabled,
                 role = Role.Button,
                 onLongClickLabel = "Explain",
-                onLongClick = { showHelp(help) }
+                onLongClick = { showHelp(help) },
+                onDoubleClick = onDoubleClick?.let { reset -> { haptics.selection(); reset() } }
             ) {
                 haptics.selection()
                 onClick()
@@ -367,7 +370,8 @@ internal fun ViewfinderQuickPanel(
                             else "Metering applies to Rawr AE only.",
                             tag = CaptureTestTags.RAIL_METERING,
                             width = chipWidth,
-                            help = HELP_METERING
+                            help = HELP_METERING,
+                            onDoubleClick = { onEvent(CaptureQuickEvent.SetMetering(RawrMetering.Matrix)) }
                         ) { onEvent(CaptureQuickEvent.SetMetering(next)) }
                         // SHUT: Rawr AE's slowest auto shutter (photo); dimmed with Device AE or in video.
                         val shutEnabled = enabled && quick.rawrAeEnabled && !quick.isVideo
@@ -380,7 +384,8 @@ internal fun ViewfinderQuickPanel(
                             description = "Slowest auto shutter ${quick.maxShutter.label}. Tap for ${nextShutter.label}.",
                             tag = "quick_panel_max_shutter",
                             width = chipWidth,
-                            help = HELP_SHUT
+                            help = HELP_SHUT,
+                            onDoubleClick = { onEvent(CaptureQuickEvent.SetMaxShutter(RawrMaxShutter.Auto)) }
                         ) { onEvent(CaptureQuickEvent.SetMaxShutter(nextShutter)) }
                         val maxFrames = if (quick.frameLimit > 0) quick.frameLimit else 30
                         val defaultFrames = com.rawr.camera.settings.model.MultiframeTuning().maxFrames.coerceIn(1, maxFrames)
@@ -811,8 +816,9 @@ private const val HELP_OWN_MF =
     "Own multiframe: ON gives this lens its own merge settings and frame count (FR then changes only this " +
         "lens); OFF uses the shared ones. FR is capped by the lens limit (200 MP: 3)."
 private const val HELP_RESET =
-    "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus. Other cameras " +
-        "keep what they had. Every camera reopens as you left it, even after closing the app."
+    "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR " +
+        "to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even " +
+        "after closing the app."
 private const val HELP_SHUT =
     "Shutter: the slowest shutter Rawr AE picks before raising ISO. AUTO uses 1/15 s (OIS keeps it sharp); " +
         "faster limits freeze motion at higher ISO. Needs Rawr AE."

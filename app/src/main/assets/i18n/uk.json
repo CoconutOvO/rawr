@@ -1098,7 +1098,6 @@
  "Reset to defaults?": "Скинути до типових?",
  "Reset to device default": "Скинути до типових для пристрою",
  "Reset: back to Rawr's default film look (no preset in use). UNDO brings the previous look back for 5 seconds.": "Скинути: назад до типового луку плівки Rawr (без пресету). СКАСУВАТИ повертає попередній лук протягом 5 секунд.",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Скинути: дотик повертає цю камеру в Авто - режим експозиції, ISO, витримку, EV, WB і фокус. Інші камери зберігають своє. Кожна камера відкривається такою, як ви її лишили, навіть після закриття застосунку.",
  "Resolution": "Роздільність",
  "Restore": "Відновити",
  "Restores detail lost to the lens and demosaic.": "Відновлює деталі, втрачені об'єктивом і демозаїкою.",
@@ -2181,5 +2180,6 @@
  "Motion": "Рух",
  "Lightning": "Блискавка",
  "AUTO TRIGGER": "АВТОСПУСК",
- "Trigger": "Спуск"
+ "Trigger": "Спуск",
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Скинути: дотик повертає цю камеру в Авто - режим експозиції, ISO, витримку, EV, WB і фокус. Інші камери зберігають своє. Кожна камера відкривається такою, як ви її лишили, навіть після закриття застосунку. - а MTR цього рядка повертається до Matrix, SHUT до Auto."
 }

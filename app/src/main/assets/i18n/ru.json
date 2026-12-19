@@ -1098,7 +1098,6 @@
  "Reset to defaults?": "Сбросить к значениям по умолчанию?",
  "Reset to device default": "Вернуть умолчание устройства",
  "Reset: back to Rawr's default film look (no preset in use). UNDO brings the previous look back for 5 seconds.": "RESET: возврат к плёночному стилю Rawr по умолчанию (без пресета). UNDO возвращает прежний стиль на 5 секунд.",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "RESET: касание возвращает эту камеру в Авто — режим экспозиции, ISO, выдержка, EV, WB и фокус. Другие камеры сохраняют своё. Каждая камера открывается такой, какой вы её оставили, даже после закрытия приложения.",
  "Resolution": "Разрешение",
  "Restore": "Восстановить",
  "Restores detail lost to the lens and demosaic.": "Возвращает детали, потерянные в объективе и демозаике.",
@@ -2181,5 +2180,6 @@
  "Motion": "Движение",
  "Lightning": "Молния",
  "AUTO TRIGGER": "АВТОСПУСК",
- "Trigger": "Спуск"
+ "Trigger": "Спуск",
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "RESET: касание возвращает эту камеру в Авто — режим экспозиции, ISO, выдержка, EV, WB и фокус. Другие камеры сохраняют своё. Каждая камера открывается такой, какой вы её оставили, даже после закрытия приложения. - а MTR этой строки возвращается к Matrix, SHUT к Auto."
 }
