@@ -233,6 +233,31 @@ object BurstDrive {
             ?.putBoolean("bracket_on", bracketOnFlow.value)?.putInt("combine_kind", combineKindFlow.value)?.apply()
     }
 
+    /** DRIVE's choices, as the tray shows them (Rawr 17U fork, Dec 19: picked from a tray, not cycled by taps). */
+    val MODES = listOf("SINGLE", "BURST", "INTERVAL", "BRACKET", "DOUBLE", "DIPTYCH")
+
+    /** The current choice, one of [MODES]. */
+    fun mode(): String = when {
+        !onFlow.value -> "SINGLE"
+        combineKindFlow.value == CombineDrive.DOUBLE -> "DOUBLE"
+        combineKindFlow.value == CombineDrive.DIPTYCH -> "DIPTYCH"
+        bracketOnFlow.value -> "BRACKET"
+        intervalOnFlow.value -> "INTERVAL"
+        else -> "BURST"
+    }
+
+    /** Picks one of [MODES] (not while a burst, a bracket set or a DOUBLE / DIPTYCH set is under way). */
+    fun select(mode: String) {
+        if (runFlow.value != null || CombineDrive.run.value != null) return
+        onFlow.value = mode != "SINGLE"
+        intervalOnFlow.value = mode == "INTERVAL"
+        bracketOnFlow.value = mode == "BRACKET"
+        combineKindFlow.value = when (mode) { "DOUBLE" -> CombineDrive.DOUBLE; "DIPTYCH" -> CombineDrive.DIPTYCH; else -> 0 }
+        lastFlow.value = ""
+        prefs?.edit()?.putBoolean("on", onFlow.value)?.putBoolean("interval_on", intervalOnFlow.value)
+            ?.putBoolean("bracket_on", bracketOnFlow.value)?.putInt("combine_kind", combineKindFlow.value)?.apply()
+    }
+
     fun cycleInterval() {
         if (runFlow.value != null) return
         val next = INTERVALS[(INTERVALS.indexOf(intervalFlow.value).coerceAtLeast(0) + 1) % INTERVALS.size]

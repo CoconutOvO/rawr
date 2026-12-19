@@ -46,47 +46,57 @@ internal object AutoTriggerControl {
 
 private val TimerChoices = listOf(SelfTimer.Off, SelfTimer.ThreeSeconds, SelfTimer.FiveSeconds, SelfTimer.TenSeconds)
 
-private fun AutoTriggerSetting.trayLabel(): String = when (this) {
-    AutoTriggerSetting.Off -> "OFF"
-    AutoTriggerSetting.MotionLow -> "MOT L"
-    AutoTriggerSetting.MotionMedium -> "MOT M"
-    AutoTriggerSetting.MotionHigh -> "MOT H"
-    AutoTriggerSetting.LightningLow -> "LGT L"
-    AutoTriggerSetting.LightningMedium -> "LGT M"
-    AutoTriggerSetting.LightningHigh -> "LGT H"
-}
-
-/**
- * [tray] is the key's value and [trayName] the small name under it in the Dock tray: "Timer" or "Auto", so the two
- * OFF keys read apart (Dec 19 screenshot: two bare OFF keys, the names cut to "Motion · Lo").
- */
-private class MenuOption(
-    val label: String, val tray: String, val trayName: String, val selected: Boolean, val tag: String, val pick: () -> Unit
-)
+private class MenuOption(val label: String, val selected: Boolean, val tag: String, val pick: () -> Unit)
 
 private fun menuGroups(state: CaptureUiState, dispatch: CaptureDispatch): List<Pair<String, List<MenuOption>>> {
     val auto = AutoTriggerSetting.fromId(AutoTriggerControl.setting)
     val timer = "Timer" to TimerChoices.map { t ->
-        MenuOption(t.label, t.shortLabel, "Timer", t == state.selfTimer, "topbar_timer_${t.name}") { dispatch(SetCaptureSelfTimer(t)) }
+        MenuOption(t.label, t == state.selfTimer, "topbar_timer_${t.name}") { dispatch(SetCaptureSelfTimer(t)) }
     }
     // AUTO TRIGGER works in Photo only: video's TIMER menu holds the timer alone.
     if (state.captureMode != CaptureMode.Photo) return listOf(timer)
     return listOf(
         timer,
         "Auto Trigger" to AutoTriggerSetting.entries.map { a ->
-            MenuOption(a.label, a.trayLabel(), "Auto", a == auto, "topbar_auto_${a.name}") { AutoTriggerControl.onSet(a.id) }
+            MenuOption(a.label, a == auto, "topbar_auto_${a.name}") { AutoTriggerControl.onSet(a.id) }
         }
     )
 }
 
-/** Opens the menu (Dock: its tray). Returns true when the caller should show [ShutterTimerMenu] itself. */
+/**
+ * Opens the menu (Dock: its tray). Returns true when the caller should show [ShutterTimerMenu] itself.
+ * Dock (Dec 19, Paulo: two OFF keys, cut names, a tray wider than the screen): two trays of keys that fit - TIMER's
+ * OFF, 3s, 5s, 10s and AUTO, whose key opens AUTO's own: OFF, then LOW / MED / HIGH for Motion and for Lightning.
+ */
 internal fun openShutterTimerMenu(state: CaptureUiState, dispatch: CaptureDispatch): Boolean {
     if (!DockLayout.active) return true
-    val groups = menuGroups(state, dispatch)
-    DockTray.toggle(DockTray.Spec("timer_auto", "TIMER · AUTO", groups.flatMap { (_, options) ->
-        options.map { o -> DockTray.Item(o.tray, o.trayName, o.selected, o.tag, o.pick) }
-    }))
+    val timerKeys = TimerChoices.map { t ->
+        DockTray.Item(t.shortLabel, "", t == state.selfTimer, "topbar_timer_${t.name}") { dispatch(SetCaptureSelfTimer(t)) }
+    }
+    val auto = AutoTriggerSetting.fromId(AutoTriggerControl.setting)
+    val autoKey = if (state.captureMode == CaptureMode.Photo) listOf(
+        DockTray.Item("AUTO", if (auto == AutoTriggerSetting.Off) "Trigger" else auto.kindName(), auto != AutoTriggerSetting.Off,
+            "topbar_auto") { DockTray.show(autoTray()) }
+    ) else emptyList()
+    DockTray.toggle(DockTray.Spec("timer_auto", "TIMER", timerKeys + autoKey))
     return false
+}
+
+private fun AutoTriggerSetting.kindName(): String = if (nativeMode == 2) "Lightning" else "Motion"
+
+private fun AutoTriggerSetting.levelKey(): String = when (sensitivity) {
+    0 -> "LOW"
+    1 -> "MED"
+    else -> "HIGH"
+}
+
+/** AUTO TRIGGER's tray: OFF, then Motion's and Lightning's three sensitivities, the kind named under each. */
+private fun autoTray(): DockTray.Spec {
+    val auto = AutoTriggerSetting.fromId(AutoTriggerControl.setting)
+    return DockTray.Spec("timer_auto_trigger", "AUTO TRIGGER", AutoTriggerSetting.entries.map { a ->
+        DockTray.Item(if (a == AutoTriggerSetting.Off) "OFF" else a.levelKey(), if (a == AutoTriggerSetting.Off) "" else a.kindName(),
+            a == auto, "topbar_auto_${a.name}") { AutoTriggerControl.onSet(a.id) }
+    })
 }
 
 @Composable

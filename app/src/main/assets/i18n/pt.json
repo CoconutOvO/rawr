@@ -2172,5 +2172,14 @@
  "DOUBLE lays two photos over each other, as film exposed twice; DIPTYCH puts the middle half of each side by side, as a half-frame camera. Both are made from the RAW. Change it with DRIVE.": "DUPLA sobrepõe duas fotos, como película exposta duas vezes; DÍPTICO põe a metade do meio de cada uma lado a lado, como uma câmara de meio fotograma. Ambas são feitas a partir do RAW. Muda com DISPARO.",
  "Which photo of the two the shutter takes next. Each is also saved on its own; the combined one is saved after the second.": "Qual das duas fotos o disparador tira a seguir. Cada uma é também guardada sozinha; a combinada é guardada depois da segunda.",
  "Gives up this set after its first photo (that photo stays).": "Desiste deste conjunto depois da primeira foto (essa foto fica).",
- "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "DUPLA: o RAW das duas fotos em média, com as altas luzes mantidas brancas. DÍPTICO: duas meias fotos lado a lado."
+ "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "DUPLA: o RAW das duas fotos em média, com as altas luzes mantidas brancas. DÍPTICO: duas meias fotos lado a lado.",
+ "1 photo": "1 foto",
+ "Timed": "Tempo",
+ "Exposures": "Exposições",
+ "Blend": "Mistura",
+ "Halves": "Metades",
+ "Motion": "Movimento",
+ "Lightning": "Relâmpago",
+ "AUTO TRIGGER": "DISPARO AUTOMÁTICO",
+ "Trigger": "Disparo"
 }

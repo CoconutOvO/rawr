@@ -2542,5 +2542,14 @@
  "DOUBLE lays two photos over each other, as film exposed twice; DIPTYCH puts the middle half of each side by side, as a half-frame camera. Both are made from the RAW. Change it with DRIVE.": "ডাবল দুটি ছবি একটির ওপর আরেকটি রাখে, দুবার এক্সপোজ করা ফিল্মের মতো; ডিপটিক প্রতিটির মাঝের অর্ধেক পাশাপাশি রাখে, হাফ-ফ্রেম ক্যামেরার মতো। দুটিই RAW থেকে তৈরি। DRIVE দিয়ে বদলান।",
  "Which photo of the two the shutter takes next. Each is also saved on its own; the combined one is saved after the second.": "শাটার পরের কোন ছবিটি তুলবে। প্রতিটি আলাদাভাবেও সংরক্ষিত হয়; মিলিত ছবি দ্বিতীয়টির পরে সংরক্ষিত হয়।",
  "Gives up this set after its first photo (that photo stays).": "প্রথম ছবির পরে এই সেট বাদ দেয় (সেই ছবি থাকে)।",
- "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "ডাবল: দুটি ছবির RAW গড় করা, উজ্জ্বল অংশ সাদা থাকে। ডিপটিক: পাশাপাশি দুটি অর্ধেক ফ্রেম।"
+ "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "ডাবল: দুটি ছবির RAW গড় করা, উজ্জ্বল অংশ সাদা থাকে। ডিপটিক: পাশাপাশি দুটি অর্ধেক ফ্রেম।",
+ "1 photo": "১ ছবি",
+ "Timed": "সময়",
+ "Exposures": "এক্সপোজার",
+ "Blend": "মিশ্রণ",
+ "Halves": "অর্ধেক",
+ "Motion": "গতি",
+ "Lightning": "বিদ্যুৎ",
+ "AUTO TRIGGER": "অটো ট্রিগার",
+ "Trigger": "ট্রিগার"
 }

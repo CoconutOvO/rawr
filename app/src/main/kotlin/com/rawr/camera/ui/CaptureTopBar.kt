@@ -324,7 +324,19 @@ internal fun CaptureTopBar(
                     else if (bracketOn) "BRACKET" else if (intervalOn) "INTERVAL" else "BURST", burstOn, o, onLongClick = {
                     com.rawr.camera.burst.BurstViewerActivity.open(dockContext)  // a long press: the burst viewer
                 }) {
-                    com.rawr.camera.burst.BurstDrive.toggle()
+                    // Rawr 17U fork (Paulo, Dec 19): a tap opens DRIVE's choices in the tray, as the other keys do.
+                    val drive = com.rawr.camera.burst.BurstDrive
+                    val current = drive.mode()
+                    DockTray.toggle(DockTray.Spec("drive", "DRIVE", drive.MODES.map { m ->
+                        DockTray.Item(m, when (m) {
+                            "SINGLE" -> "1 photo"
+                            "BURST" -> "RAW"
+                            "INTERVAL" -> "Timed"
+                            "BRACKET" -> "Exposures"
+                            "DOUBLE" -> "Blend"
+                            else -> "Halves"
+                        }, m == current, "drive_$m") { drive.select(m) }
+                    }))
                 }
             }
             if (!nightTab) cell("flash") { FlashTopBarButton(state, o) }

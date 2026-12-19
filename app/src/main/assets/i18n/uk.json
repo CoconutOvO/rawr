@@ -2172,5 +2172,14 @@
  "DOUBLE lays two photos over each other, as film exposed twice; DIPTYCH puts the middle half of each side by side, as a half-frame camera. Both are made from the RAW. Change it with DRIVE.": "ПОДВІЙНА накладає два знімки один на одного, як плівка, експонована двічі; ДИПТИХ ставить середню половину кожного поруч, як напівкадрова камера. Обидва робляться з RAW. Змінюється через DRIVE.",
  "Which photo of the two the shutter takes next. Each is also saved on its own; the combined one is saved after the second.": "Який із двох знімків затвор зробить наступним. Кожен зберігається й окремо; поєднаний — після другого.",
  "Gives up this set after its first photo (that photo stays).": "Скасовує цю серію після першого знімка (він залишається).",
- "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "ПОДВІЙНА: RAW двох знімків усереднено, світла лишаються білими. ДИПТИХ: два напівкадри поруч."
+ "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "ПОДВІЙНА: RAW двох знімків усереднено, світла лишаються білими. ДИПТИХ: два напівкадри поруч.",
+ "1 photo": "1 фото",
+ "Timed": "Час",
+ "Exposures": "Експозиції",
+ "Blend": "Змішування",
+ "Halves": "Половини",
+ "Motion": "Рух",
+ "Lightning": "Блискавка",
+ "AUTO TRIGGER": "АВТОСПУСК",
+ "Trigger": "Спуск"
 }

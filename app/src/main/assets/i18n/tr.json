@@ -2542,5 +2542,14 @@
  "DOUBLE lays two photos over each other, as film exposed twice; DIPTYCH puts the middle half of each side by side, as a half-frame camera. Both are made from the RAW. Change it with DRIVE.": "ÇİFT iki fotoğrafı üst üste koyar, iki kez pozlanmış film gibi; DİPTİK her birinin orta yarısını yan yana koyar, yarım kare bir fotoğraf makinesi gibi. İkisi de RAW'dan yapılır. DRIVE ile değiştirin.",
  "Which photo of the two the shutter takes next. Each is also saved on its own; the combined one is saved after the second.": "Deklanşörün sıradaki çektiği fotoğraf. Her biri ayrıca kaydedilir; birleşik olan ikinciden sonra kaydedilir.",
  "Gives up this set after its first photo (that photo stays).": "Bu seriyi ilk fotoğraftan sonra bırakır (o fotoğraf kalır).",
- "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "ÇİFT: iki fotoğrafın RAW'ının ortalaması, parlak alanlar beyaz kalır. DİPTİK: yan yana iki yarım kare."
+ "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "ÇİFT: iki fotoğrafın RAW'ının ortalaması, parlak alanlar beyaz kalır. DİPTİK: yan yana iki yarım kare.",
+ "1 photo": "1 foto",
+ "Timed": "Süreli",
+ "Exposures": "Pozlar",
+ "Blend": "Karışım",
+ "Halves": "Yarılar",
+ "Motion": "Hareket",
+ "Lightning": "Şimşek",
+ "AUTO TRIGGER": "OTOMATİK TETİK",
+ "Trigger": "Tetik"
 }

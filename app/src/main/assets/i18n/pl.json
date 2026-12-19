@@ -2172,5 +2172,14 @@
  "DOUBLE lays two photos over each other, as film exposed twice; DIPTYCH puts the middle half of each side by side, as a half-frame camera. Both are made from the RAW. Change it with DRIVE.": "PODWÓJNA nakłada dwa zdjęcia na siebie, jak film naświetlony dwa razy; DYPTYK stawia środkową połowę każdego obok siebie, jak aparat półklatkowy. Oba powstają z RAW. Zmiana przez DRIVE.",
  "Which photo of the two the shutter takes next. Each is also saved on its own; the combined one is saved after the second.": "Które z dwóch zdjęć migawka zrobi jako następne. Każde jest też zapisywane osobno; połączone po drugim.",
  "Gives up this set after its first photo (that photo stays).": "Porzuca tę serię po pierwszym zdjęciu (to zdjęcie zostaje).",
- "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "PODWÓJNA: RAW obu zdjęć uśredniony, światła zostają białe. DYPTYK: dwa półkadry obok siebie."
+ "DOUBLE: the two photos' RAW averaged, highlights kept white. DIPTYCH: two half frames side by side.": "PODWÓJNA: RAW obu zdjęć uśredniony, światła zostają białe. DYPTYK: dwa półkadry obok siebie.",
+ "1 photo": "1 zdjęcie",
+ "Timed": "Czas",
+ "Exposures": "Ekspozycje",
+ "Blend": "Mieszanie",
+ "Halves": "Połówki",
+ "Motion": "Ruch",
+ "Lightning": "Błyskawica",
+ "AUTO TRIGGER": "AUTO WYZWALACZ",
+ "Trigger": "Wyzwalacz"
 }
