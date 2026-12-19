@@ -86,7 +86,6 @@ internal fun CaptureViewfinder(
         }
         GridOverlay(state.grid, Modifier.matchParentSize(), clearCenter = quick.levelMeterEnabled)
         if (quick.levelMeterEnabled) LevelMeterOverlay(Modifier.matchParentSize())
-        com.rawr.camera.ui.AutoTriggerBadge(Modifier.matchParentSize())  // Rawr 17U fork: AUTO TRIGGER armed
 
         var viewfinderSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
         // Focus selector swaps the bottom slot to focus controls instead of
@@ -148,6 +147,9 @@ internal fun CaptureViewfinder(
             if (preview.nativeContent) preview.faceOverlay() else FaceBoxes(state.faceDetections)
             AfTarget(state, dispatch)
             SpotAeTarget(state, dispatch)
+            // Rawr 17U fork: above the tap layer, so their keys take taps (the rest passes through).
+            com.rawr.camera.ui.AutoTriggerBadge(Modifier.matchParentSize())  // AUTO TRIGGER armed (a tap turns it off)
+            com.rawr.camera.ui.RackFocusBar(state, dispatch, Modifier.matchParentSize())  // RACK FOCUS (video, MF)
         }
 
         // Wrapper stays a direct child so the focus-only zIndex still lifts the

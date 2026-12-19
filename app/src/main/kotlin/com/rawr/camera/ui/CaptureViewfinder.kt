@@ -85,7 +85,6 @@ internal fun CaptureViewfinder(
         }
         GridOverlay(state.grid, Modifier.matchParentSize(), clearCenter = quick.levelMeterEnabled)
         FilmCompareOverlay(Modifier.matchParentSize())
-        AutoTriggerBadge(Modifier.matchParentSize())  // Rawr 17U fork: AUTO TRIGGER armed
         // Rawr 17U fork: the front camera (picture-in-picture or dual) in video, not in RAW video.
         if (state.captureMode == CaptureMode.Video &&
             com.rawr.camera.video.VideoCodecSettings.codec != com.rawr.camera.video.VideoCodecSettings.Codec.Raw) {
@@ -339,6 +338,9 @@ internal fun CaptureViewfinder(
                 AfTarget(state, dispatch)
                 SpotAeTarget(state, dispatch)
             }
+            // Rawr 17U fork: above the tap layer, so their keys take taps (the rest passes through).
+            AutoTriggerBadge(Modifier.matchParentSize())  // AUTO TRIGGER armed (a tap turns it off)
+            RackFocusBar(state, dispatch, Modifier.matchParentSize())  // RACK FOCUS (video, MF)
         }
 
         // Wrapper stays a direct child so the focus-only zIndex still lifts the
