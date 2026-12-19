@@ -663,6 +663,10 @@ class NativeCaptureScreenController(
                 com.rawr.camera.night.NightRun.arm(probed, android.os.SystemClock.uptimeMillis())
                 com.rawr.camera.night.NightRun.takeShot()  // no Night merge: the run takes single frames
                 try {
+                    // Rawr 17U fork (Dec 19): OIS off for the run. On the tripod the frames jumped 1-2 px against each
+                    // other (the house in frames 1-3), the trails zigzagged with it; put back after.
+                    coordinator.setOisEnabled(false)
+                    android.util.Log.i("RawrNight", "TRAILS_OIS off")
                     coordinator.setExposureMode(ExposureMode.Manual.ordinal)
                     coordinator.setManualExposureTimeNs((probed.frameShutterS * 1e9).toLong())
                     coordinator.setManualSensitivity(probed.iso)
@@ -670,6 +674,7 @@ class NativeCaptureScreenController(
                     runTrails(probed, token)
                 } finally {
                     withContext(NonCancellable) {
+                        coordinator.setOisEnabled(com.rawr.camera.video.StabilizerState.ois.value)
                         coordinator.setExposureMode(priorMode.ordinal)
                         if (priorMode != ExposureMode.Auto) {
                             priorShutterNs?.let(coordinator::setManualExposureTimeNs)

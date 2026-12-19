@@ -132,9 +132,14 @@ class NightPlannerTest {
         assertEquals(shot, dark.first)
         // A city sky (Dec 19): 3% of clip at the viewfinder's 1/16 s ISO 7394 is ~53% at 10 s ISO 800.
         val (city, level) = NightPlanner.trailsForProbe(shot, 0.0607, 7394.0, kotlin.math.log2(0.03))
-        assertEquals(100, city.iso)
-        assertEquals(6.0, city.frameShutterS, 1e-9)
-        assertEquals(100, city.frames)  // the same 10 min of exposure
+        assertEquals(64, city.iso)  // ISO 50 allowed: the 10 s frames stay
+        assertEquals(10.0, city.frameShutterS, 1e-9)
+        assertEquals(60, city.frames)
+        // Brighter still: ISO 50, then shorter frames for the same 10 min of exposure.
+        val (glow, _) = NightPlanner.trailsForProbe(shot, 0.0607, 7394.0, kotlin.math.log2(0.06))
+        assertEquals(50, glow.iso)
+        assertEquals(6.0, glow.frameShutterS, 1e-9)
+        assertEquals(100, glow.frames)
         assertTrue(level <= NightPlanner.STAR_TRAILS_SKY_TARGET)
         assertEquals(false, city.tooBright)
         // Less over: the ISO comes down, the 10 s frame stays.

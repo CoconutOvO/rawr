@@ -109,7 +109,11 @@ object NightPlanner {
     const val STAR_TRAILS_FRAME_S = 10.0
     /** ISO 800 at most (his moonlit test: the sky at 1.5% of clip); a brighter sky gets less, down to 100. */
     const val STAR_TRAILS_ISO = 800
-    const val STAR_TRAILS_ISO_MIN = 100
+    /**
+     * Rawr 17U fork (Dec 19): down to the 1x's lowest, ISO 50 (his 100 on the 14U): a city sky keeps its 10 s frames
+     * at ISO 64 instead of going to shorter ones at 100.
+     */
+    const val STAR_TRAILS_ISO_MIN = 50
     /**
      * The probe at the press (from apos-fandango's Rawr X14U, Dec 9 / Dec 17, his trailsForProbe): the sky's median
      * kept at 5% of clip at most (his clear nights 2-3%), and too bright when even the shortest frame at ISO 100 is
