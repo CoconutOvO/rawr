@@ -9,8 +9,7 @@ import kotlin.math.sqrt
 
 /**
  * Rawr 17U fork, LOFIC exposure (phase 3): how much the phone is turning, from the gyroscope, while the "1x LOFIC"
- * lens is on screen. LoficSaver uses it for the longest shutter a photo may take: long when the phone is still (on a
- * table, a tripod, a steady hand), no longer than the camera's own when it is being moved.
+ * lens is on screen. The motion budget can require a shorter shutter than the viewfinder uses.
  *
  * Keeps the last half second of the turn rate: pitch and yaw move the whole picture, roll moves its edges (about
  * 0.6 of the same turn at the picture's corners for this lens), so the rate is the vector (x, y, 0.6 z).

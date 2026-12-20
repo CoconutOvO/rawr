@@ -11,6 +11,23 @@ namespace ae = rawrcam::color::rawr_ae;
 namespace lae = rawrcam::imaging::lofic_ae;
 
 int main() {
+    // Camera2 trace: 124..127 returned 50, 128 returned 127. Two late frames alone
+    // must not switch the preview to the two-step mapping.
+    {
+        lae::PreviewIso iso;
+        for (int i = 0; i < 2; ++i) assert(iso.resolve(110, 110, 50, 1.0) == 110);
+        assert(iso.resolve(110, 110, 109, 1.0) == 110);
+        assert(iso.resolve(124, 124, 50, 1.0) == 124);
+        assert(iso.resolve(125, 124, 50, 1.0) == 125);
+        assert(iso.resolve(125, 127, 50, 1.0) == 128);
+        for (int wanted : {106, 112, 121, 124, 127, 129, 140, 123, 112, 81, 78})
+            assert(iso.resolve(wanted, 128, 127, 127.0 / 128.0) == std::max(128, wanted));
+        for (int wanted : {60, 70, 80, 84}) assert(iso.resolve(wanted, 50, 50, 1.0) == 50);
+        assert(iso.resolve(95, 50, 50, 1.0) == 128);
+        iso.reset();
+        for (int i = 0; i < 6; ++i) assert(iso.resolve(100, 100, 50, 0.5) == 100);
+        assert(iso.resolve(87, 87, 87, 1.0) == 87);
+    }
     // The lookup tables must count every possible black-subtracted DN in the
     // same bin as the scalar path, including black and the saturation codes.
     const auto& bins = lae::detail::meterBins();

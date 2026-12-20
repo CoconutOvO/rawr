@@ -235,10 +235,12 @@ int testStillPairProvenanceAndIsoConversion() {
 
     grab.request();
     grab.offerLong(101, longRaw.data(), width, rows);
-    grab.offerResult(101, 150, 2'000'000, {});
+    grab.offerResult(101, 150, 2'000'000, {}, {}, 0, 0, {7, 2'000'000, 100, true});
     grab.offerShort(101, shortRaw.data(), width, rows);
     const auto pair = grab.wait(noWait);
     CHECK(pair && pair->resultMatched && pair->iso == 150 && pair->exposureNs == 2'000'000);
+    CHECK(pair->request.capture && pair->request.serial == 7 && pair->request.iso == 100 &&
+          pair->request.exposureNs == 2'000'000);
 
     LoficGrab::ExposureIntent intent;
     intent.mode = 0;
@@ -276,6 +278,7 @@ int testStillPairProvenanceAndIsoConversion() {
     const auto missing = grab.wait(noWait);
     CHECK(missing && missing->timestampNs == 204 && !missing->resultMatched);
     CHECK(missing->iso == 125 && missing->exposureNs == 1'000'000);
+    CHECK(!missing->request.capture && missing->request.serial == 0);
     grab.setActive(false);
     return 0;
 }
@@ -758,12 +761,22 @@ int testModeSpecificShutterDropFloor() {
 }  // namespace
 
 int main() {
+    for (int delay = 0; delay <= 2; ++delay) {
+        PreviewRecovery recovery;
+        CHECK(!recovery.transient(false, 500'000, 50, 500'000, 100, 2.0));
+        CHECK(recovery.transient(true, 40'000'000, 147, 40'000'000, 294, 2.0));
+        for (int i = 0; i < delay; ++i)
+            CHECK(recovery.transient(false, 500'000, 50, 40'000'000, 294, 2.0));
+        CHECK(!recovery.transient(false, 500'000, 50, 499'500, 101, 2.0));
+    }
     // Ordinary Matrix Auto (including Camera2 Auto) still solves at shutter
     // press. Live metering is a separate choice. Spot, flash and video win.
     CHECK(exposureRoute(true, false, false, false) == ExposureRoute::Capture);
     CHECK(exposureRoute(false, false, false, false) == ExposureRoute::Viewfinder);
-    CHECK(exposureRoute(true, true, false, false) == ExposureRoute::LiveAndCapture);
-    CHECK(exposureRoute(false, true, false, false) == ExposureRoute::LiveAndCapture);
+    CHECK(!LoficGrab::liveAeEnabled());
+    CHECK(LoficGrab::captureAeEnabled());
+    CHECK(exposureRoute(true, true, false, false) == ExposureRoute::Capture);
+    CHECK(exposureRoute(false, true, false, false) == ExposureRoute::Capture);
     CHECK(exposureRoute(true, true, true, false) == ExposureRoute::Viewfinder);
     CHECK(exposureRoute(true, true, false, true) == ExposureRoute::Viewfinder);
     CHECK(exposureRoute(true, false, false, true) == ExposureRoute::Viewfinder);

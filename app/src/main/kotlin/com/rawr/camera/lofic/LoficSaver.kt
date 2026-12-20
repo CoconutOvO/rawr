@@ -60,23 +60,27 @@ internal object LoficSaver {
         val app = context.applicationContext
         // Multi-frame: the frames after the first one taken are kept, so the burst is consecutive frames.
         val frames = frameCount()
-        runCatching { LoficNative.follow(if (frames > 1) frames else 0) }
-        LoficNative.request()
         worker.execute {
             try {
-                val intent = LoficExposureIntent.decode(LoficNative.exposureIntent())
-                val enabled = (property("debug.rawr.lofic_ae") ?: 1.0) != 0.0
-                val shot = when {
-                    intent == null -> fixedExposure(app, frames, matchViewfinder = autoExposure)
-                    intent.shouldSolve(enabled) -> optimalExposure(app, frames, intent)
-                    else -> fixedExposure(app, frames, intent.useViewfinder && intent.mode != LoficExposureIntent.MANUAL, intent)
+                val shot = try {
+                    LoficNative.follow(if (frames > 1) frames else 0)
+                    LoficNative.request()
+                    val intent = LoficExposureIntent.decode(LoficNative.exposureIntent())
+                    val enabled = (property("debug.rawr.lofic_ae") ?: 1.0) != 0.0
+                    when {
+                        intent == null -> fixedExposure(app, frames, matchViewfinder = autoExposure)
+                        intent.shouldSolve(enabled) -> optimalExposure(app, frames, intent)
+                        else -> fixedExposure(app, frames, intent.mode != LoficExposureIntent.MANUAL, intent)
+                    }
+                } finally {
+                    // Stop copying RAWs and resume AE before alignment, DNG writing or storage I/O.
+                    LoficNative.follow(0)
                 }
                 onDone(save(app, shot.pair, shot.extraEv, shot.stackReference))
             } catch (e: Throwable) {
                 Log.w(TAG, "LOFIC photo", e)
                 onDone("LOFIC photo failed: ${e.message}")
             } finally {
-                runCatching { LoficNative.follow(0) }
                 runCatching { LoficNative.stackEnd() }
                 busy = false
             }
@@ -88,8 +92,8 @@ internal object LoficSaver {
 
     // Short metering limits shutter to protect highlights. The native solver balances Long noise and clipping.
     // t_max from the gyroscope (LoficMotion): the shutter may stay open while the picture moves no more than
-    // BLUR_PX pixels, t = BLUR_PX / ((steady turn + shake / OIS_GAIN) x focal length in pixels), between the exposure
-    // the camera's AE already had (never shorter than that) and T_CEILING_NS (the scene moves too, and the gyroscope
+    // BLUR_PX pixels, t = BLUR_PX / ((steady turn + shake / OIS_GAIN) x focal length in pixels), up to
+    // T_CEILING_NS (the scene moves too, and the gyroscope
     // cannot see it). OIS_GAIN is how much of the hand's shake the lens stabiliser is taken to remove: 4x (2 stops), a
     // cautious figure, not a measured one (debug.rawr.lofic_ois_gain); a steady turn (a pan) gets none of it. Without gyroscope data t_max is the fixed T_FIXED_NS (phases 1-2);
     // debug.rawr.lofic_tmax_ms sets a fixed t_max for tests.
@@ -114,7 +118,7 @@ internal object LoficSaver {
     }.getOrNull() ?: FOCAL_PX_DEFAULT
 
     /** t_max and what it came from, for the log: "prop", "gyro" (with the turn rate) or "fixed". */
-    private fun longestShutter(context: Context, cameraNs: Long): Pair<Long, String> {
+    private fun longestShutter(context: Context): Pair<Long, String> {
         property("debug.rawr.lofic_tmax_ms")?.let {
             return (it.coerceIn(1.0, 250.0) * 1_000_000.0).toLong() to "prop"
         }
@@ -122,7 +126,7 @@ internal object LoficSaver {
         val focal = focalPixels(context)
         val gain = (property("debug.rawr.lofic_ois_gain") ?: OIS_GAIN).coerceIn(1.0, 16.0)
         val sharp = BLUR_PX / (maxOf(turn.steady + turn.shake / gain, 1e-5) * focal) * 1e9
-        val t = sharp.coerceIn(minOf(cameraNs, T_CEILING_NS).toDouble(), T_CEILING_NS.toDouble()).toLong()
+        val t = sharp.toLong().coerceIn(1L, T_CEILING_NS)
         return t to "gyro(steady %.2f shake %.2f deg/s, f=%.0f px, sharp=%.0f ms)".format(
             Locale.ROOT, Math.toDegrees(turn.steady), Math.toDegrees(turn.shake), focal, sharp / 1e6)
     }
@@ -217,18 +221,18 @@ internal object LoficSaver {
     }
 
     /** More frames like [first], at the exposure the camera already has (Manual, S, I, or Auto that needs no change). */
-    private fun moreFrames(burst: Burst, first: Array<Any>, budgetNs: Long, shortestAcceptedShutter: Long = 0L) {
+    private fun moreFrames(burst: Burst, first: Array<Any>, budgetNs: Long,
+                           shortestAcceptedShutter: Long = 0L, longestAcceptedShutter: Long = Long.MAX_VALUE) {
         val t = (first[3] as LongArray)[1]
         val iso = (first[2] as IntArray)[2]
         val start = System.nanoTime()
-        while (!burst.complete() && System.nanoTime() - start < budgetNs) {
+        while (!burst.complete() && System.nanoTime() - start < budgetNs && LoficNative.active()) {
             if (!burst.follows) LoficNative.request()  // else the next frame is already waiting, or on its way
             val pair = matchedPair() ?: continue
             val e = (pair[3] as LongArray)[1]
             val i = (pair[2] as IntArray)[2]
             // The camera's AE may move between frames: only frames at the first one's exposure stack with it.
-            if (e < shortestAcceptedShutter || kotlin.math.abs(e - t) > maxOf(5_000L, t / 25) ||
-                kotlin.math.abs(i - iso) > maxOf(2, iso / 20)) continue
+            if (e !in shortestAcceptedShutter..longestAcceptedShutter || !LoficExposureIntent.close(e, i, t, iso)) continue
             if (!burst.add(pair)) break
         }
     }
@@ -283,7 +287,7 @@ internal object LoficSaver {
             else -> 0
         }
         val tMin = intent.minNs
-        val (motionMax, source) = if (aeMode == 1) intent.maxNs to "S" else longestShutter(context, t0)
+        val (motionMax, source) = if (aeMode == 1) intent.maxNs to "S" else longestShutter(context)
         val tMax = intent.shutterLimit(motionMax)
         val shortestAcceptedShutter = intent.shortestAcceptedShutter(normalShutterNs, tMax)
         val tMaxFrom = if (tMax < motionMax) "shutter limit" else source
@@ -336,17 +340,14 @@ internal object LoficSaver {
                 "${burst.describe()} extraEv=%.2f").format(Locale.ROOT, extra))
             return burst.shot(extra)
         }
-        val shutterClose = t0 in shortestAcceptedShutter..tMax &&
-            kotlin.math.abs(t1 - t0) <= maxOf(5_000L, t1 / 25)
-        val isoClose = kotlin.math.abs(iso1 - iso0) <= maxOf(2, iso1 / 20) && iso0 in intent.isoMin..intent.isoMax
-        if (!shortClipped && shutterClose && isoClose) {
-            // The viewfinder already satisfies the requested exposure. Lock it while collecting the stack so
-            // an in-flight live-AE step cannot move subsequent frames out of tolerance.
+        if (!shortClipped && t0 in shortestAcceptedShutter..tMax && iso0 in intent.isoMin..intent.isoMax &&
+            LoficExposureIntent.close(t0, iso0, t1, iso1)) {
+            // The actual preview pair is already usable. Keep it and accept only matching followers.
             val extra = extraEvFor(t0, iso0)
             if (burst.add(first) && frames > 1) {
                 LoficNative.setCaptureExposure(t0, iso0)
                 try {
-                    moreFrames(burst, first, 3_000_000_000L, shortestAcceptedShutter)
+                    moreFrames(burst, first, 3_000_000_000L, shortestAcceptedShutter, tMax)
                 } finally {
                     LoficNative.setCaptureExposure(0, 0)
                 }
@@ -357,63 +358,55 @@ internal object LoficSaver {
         }
         LoficNative.setCaptureExposure(t1, iso1)
         try {
-            var last: Array<Any>? = null
-            var settled = 0
-            var gotE = t1
-            var gotIso = iso1
+            var commandStart = System.nanoTime()
+            var sequence = intent.CaptureSequence(t1, iso1, shortestAcceptedShutter, tMax, longs[0])
             var retriedClip = false
+            var skipped = 0
             val captureBudgetNs = minOf(15_000_000_000L, maxOf(4_000_000_000L, t1 * (frames + 4L)))
-            while (System.nanoTime() - start < captureBudgetNs) {
-                // Until the exposure asked for is in, the newest frame each time; then the frames that follow it.
-                if (burst.count == 0 || !burst.follows) LoficNative.request()
+            // Drain the follow queue in timestamp order. Re-requesting on every mismatch would
+            // discard already queued frames, including the first valid pair after a delayed switch.
+            while (System.nanoTime() - start < captureBudgetNs && LoficNative.active()) {
+                if (!burst.follows) LoficNative.request()
                 val pair = matchedPair() ?: continue
-                val e = (pair[3] as LongArray)[1]
-                val iso = intent.requestIso((pair[2] as IntArray)[2])
-                val asked = e >= shortestAcceptedShutter && kotlin.math.abs(e - t1) <= maxOf(5_000L, t1 / 25) &&
-                    kotlin.math.abs(iso - iso1) <= maxOf(2, iso1 / 20)
-                if (asked) {
-                    // Closed-loop refinement when the initial viewfinder frame had clipped Short.
-                    if (burst.count == 0 && shortClipped && !retriedClip) {
-                        retriedClip = true
-                        val refined = solvePair(pair, e, iso)
-                        if (refined != null && refined.size >= 7) {
-                            val t2 = refined[0].coerceIn(tMin, tMax)
-                            val iso2 = refined[1].toInt().coerceIn(intent.isoMin, intent.isoMax)
-                            if (kotlin.math.abs(log2(t2.toDouble() / e)) > 0.25 ||
-                                kotlin.math.abs(log2(iso2.toDouble() / iso)) > 0.25) {
-                                t1 = t2
-                                iso1 = iso2
-                                LoficNative.setCaptureExposure(t1, iso1)
-                                settled = 0
-                                last = null
-                                continue
-                            }
-                        }
-                    }
-                    gotE = e
-                    gotIso = iso
-                    // No gyroscope over this frame: nothing to choose by, the frames so far are the photo.
-                    if (!burst.add(pair) || burst.complete()) return done(true, gotE, gotIso)
+                val times = pair[3] as LongArray
+                val info = pair[2] as IntArray
+                if (info[0] != width || info[1] != rows) continue
+                val e = times[1]
+                val iso = intent.captureIso(info[2], times[4])
+                val accepted = sequence.accept(times, info[2], System.nanoTime() - commandStart)
+                if (burst.count == 0 || !accepted) {
+                    Log.i(TAG, "LOFIC_SETTLE ts=${times[0]} serial=${times[2]} capture=${times[5]} " +
+                        "request=${times[3]}/${times[4]} target=$t1/$iso1 got=$e/$iso reported=${info[2]} " +
+                        "ratioPpm=${intent.reportedPerRequestPpm} accepted=$accepted skipped=$skipped")
+                }
+                if (!accepted) {
+                    skipped++
                     continue
                 }
-                if (burst.count > 0) return done(true, gotE, gotIso)  // the exposure moved on: keep what was good
-                // The camera may not give the shutter asked for (a mode's longest exposure): an exposure that left
-                // the AE's (not its own small steps) and then stays the same for four pairs, at least 0.6 s after
-                // the request, is what it gives, and is taken as it is.
-                val previous = last
-                val moved = kotlin.math.abs(e - t0) > t0 / 25 || kotlin.math.abs(iso - iso0) > maxOf(2, iso0 / 20)
-                settled = if (moved && previous != null && (previous[3] as LongArray)[1] == e &&
-                    intent.requestIso((previous[2] as IntArray)[2]) == iso) settled + 1 else 0
-                last = pair
-                if (settled >= 3 && System.nanoTime() - start > 600_000_000L) {
-                    burst.add(pair)
-                    return done(false, e, iso)
+                if (burst.count == 0 && shortClipped && !retriedClip && sequence.requested) {
+                    retriedClip = true
+                    val refined = solvePair(pair, e, iso)
+                    if (refined != null && refined.size >= 7) {
+                        val t2 = refined[0].coerceIn(tMin, tMax)
+                        val iso2 = refined[1].toInt().coerceIn(intent.isoMin, intent.isoMax)
+                        if (kotlin.math.abs(log2(t2.toDouble() / e)) > 0.25 ||
+                            kotlin.math.abs(log2(iso2.toDouble() / iso)) > 0.25) {
+                            t1 = t2
+                            iso1 = iso2
+                            LoficNative.setCaptureExposure(t1, iso1)
+                            commandStart = System.nanoTime()
+                            sequence = intent.CaptureSequence(t1, iso1, shortestAcceptedShutter, tMax, times[0])
+                            continue
+                        }
+                    }
                 }
+                if (!burst.add(pair) || burst.complete()) break
             }
-            if (burst.count > 0) return done(true, gotE, gotIso)
-            Log.w(TAG, "$line timeout: last exposure ${(last?.get(3) as? LongArray)?.get(1)} iso ${(last?.get(2) as? IntArray)?.get(2)}")
-            val l = last ?: first
-            return Shot(l, extraEvFor((l[3] as LongArray)[1], intent.requestIso((l[2] as IntArray)[2])))
+            if (burst.count > 0) return done(sequence.requested, sequence.acceptedNs, sequence.acceptedIso)
+            // An unconfirmed transition frame is never a fallback. The original metering pair
+            // has matching RAWs, metadata and a known exposure, even if the new command failed.
+            Log.w(TAG, "$line timeout target=$t1/$iso1 skipped=$skipped fallback=preview")
+            return Shot(first, extraEvFor(t0, iso0))
         } finally {
             LoficNative.setCaptureExposure(0, 0)
         }

@@ -1,5 +1,6 @@
 package com.rawr.camera.lofic
 
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -26,6 +27,13 @@ internal class LoficExposureIntent private constructor(private val values: LongA
 
     fun requestIso(reported: Int): Int = (reported / reportedPerRequest).roundToInt()
 
+    // Preview gain quantization (e.g. request 662, result 659) can map an exact
+    // 797/797 still to ISO 801. Trust the matching command on the 1:1 scale only.
+    // Never clamp a mismatched sensor result into the accepted range.
+    fun captureIso(reported: Int, command: Long): Int =
+        if (reported.toLong() == command && reportedPerRequest > 0.95 && reportedPerRequest < 1.05) reported
+        else requestIso(reported)
+
     /** Resolve the reference once, using the first matched frame if the normal meter is stale. */
     fun referenceShutterNs(firstMatchedShutterNs: Long): Long =
         values[13].takeIf { it > 0L } ?: firstMatchedShutterNs.coerceAtLeast(0L)
@@ -51,7 +59,65 @@ internal class LoficExposureIntent private constructor(private val values: LongA
     fun shouldSolve(enabled: Boolean): Boolean =
         mode != MANUAL && (deferredNs > 0 || (enabled && !useViewfinder))
 
+    /** Match both the frozen Camera2 command and the actual sensor result for each RAW pair.
+     * Keep a single exposure throughout a stack, even if a late result arrives out of order. */
+    inner class CaptureSequence(
+        private val targetNs: Long,
+        private val targetIso: Int,
+        private val lowerNs: Long,
+        private val upperNs: Long,
+        afterStamp: Long
+    ) {
+        private var stamp = afterStamp
+        private var lastNs = 0L
+        private var lastIso = 0
+        private var stable = 0
+        var acceptedNs = 0L
+            private set
+        var acceptedIso = 0
+            private set
+        var requested = false
+            private set
+
+        fun accept(times: LongArray, reportedIso: Int, elapsedNs: Long): Boolean {
+            if (times.size < 6 || times[0] <= stamp || times[2] <= 0L || times[5] != 1L ||
+                times[3] != targetNs || times[4] != targetIso.toLong() || reportedIso <= 0) return false
+            stamp = times[0]
+            val ns = times[1]
+            val iso = captureIso(reportedIso, times[4])
+            // At the range endpoints HAL line timing and gain quantization can round outwards.
+            val inRange = ns > 0L && ns >= lowerNs && ns - upperNs <= minOf(1_000L, upperNs / 100L) &&
+                iso > 0 && abs(iso - iso.coerceIn(isoMin, isoMax)) <= 2
+            if (!inRange) {
+                stable = 0
+                return false
+            }
+            if (acceptedNs > 0L) return close(ns, iso, acceptedNs, acceptedIso) &&
+                (!requested || close(ns, iso, targetNs, targetIso))
+
+            requested = close(ns, iso, targetNs, targetIso)
+            if (!requested) {
+                // Some HALs clamp an automatic axis. Require four equal, confirmed results and
+                // allow time for the sensor to settle before accepting the actual pair as a unit.
+                stable = if (ns == lastNs && iso == lastIso) stable + 1 else 1
+                lastNs = ns
+                lastIso = iso
+                if (stable < 4 || elapsedNs < 600_000_000L ||
+                    (mode == SHUTTER && !closeShutter(ns, targetNs)) ||
+                    (mode == ISO && !closeIso(iso, targetIso))) return false
+            }
+            acceptedNs = ns
+            acceptedIso = iso
+            return true
+        }
+    }
+
     companion object {
+        private fun closeShutter(ns: Long, target: Long) = abs(ns - target) <= maxOf(5_000L, target / 25)
+        private fun closeIso(iso: Int, target: Int) = abs(iso - target) <= maxOf(2, target / 20)
+        fun close(ns: Long, iso: Int, targetNs: Long, targetIso: Int) =
+            closeShutter(ns, targetNs) && closeIso(iso, targetIso)
+
         const val MANUAL = 1
         const val SHUTTER = 2
         const val ISO = 3

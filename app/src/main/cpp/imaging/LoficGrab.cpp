@@ -27,6 +27,7 @@ struct Result {
     std::array<float, 3> neutral{0, 0, 0};
     std::vector<float> lensShading;
     uint32_t lensShadingCols = 0, lensShadingRows = 0;
+    LoficRequest request;
 };
 
 std::mutex mutex;
@@ -271,7 +272,7 @@ bool LoficGrab::viewfinderMergeEnabled() {
     return enabled.load(std::memory_order_relaxed);
 }
 
-bool LoficGrab::liveAeEnabled() {
+bool LoficGrab::captureAeEnabled() {
     static std::atomic<uint32_t> calls{0};
     static std::atomic<bool> enabled{true};
     if ((calls.fetch_add(1, std::memory_order_relaxed) % 30u) == 0u) {
@@ -280,6 +281,21 @@ bool LoficGrab::liveAeEnabled() {
                       std::memory_order_relaxed);
     }
     return enabled.load(std::memory_order_relaxed);
+}
+
+bool LoficGrab::liveAeEnabled() {
+#ifndef NDEBUG
+    static std::atomic<uint32_t> calls{0};
+    static std::atomic<bool> enabled{false};
+    if ((calls.fetch_add(1, std::memory_order_relaxed) % 30u) == 0u) {
+        char value[PROP_VALUE_MAX] = {};
+        enabled.store(__system_property_get("debug.rawr.lofic_live_ae", value) > 0 && value[0] == '1',
+                      std::memory_order_relaxed);
+    }
+    return enabled.load(std::memory_order_relaxed);
+#else
+    return false;
+#endif
 }
 
 void LoficGrab::noteViewfinderExposure(double reportedExposureProduct, float shownGain) {
@@ -335,7 +351,7 @@ LoficGrab::ExposureIntent LoficGrab::exposureIntent() const {
 
 bool LoficGrab::liveMeterWanted() const {
     std::lock_guard<std::mutex> lock(mutex);
-    return acceptingMeterFrames() && liveAeEnabled();
+    return acceptingMeterFrames();
 }
 
 void LoficGrab::sampleLiveMeter(int64_t timestampNs, const uint8_t* longData, uint32_t width, uint32_t rows) {
@@ -482,7 +498,8 @@ void LoficGrab::offerShort(int64_t timestampNs, const uint8_t* data, uint32_t wi
 }
 
 void LoficGrab::offerResult(int64_t timestampNs, int32_t iso, int64_t exposureNs, const std::array<float, 3>& neutral,
-                            const std::vector<float>& lensShading, uint32_t lensShadingCols, uint32_t lensShadingRows) {
+                            const std::vector<float>& lensShading, uint32_t lensShadingCols, uint32_t lensShadingRows,
+                            LoficRequest request) {
     const bool shading = lensShadingCols >= 2 && lensShadingRows >= 2 &&
                          lensShading.size() == size_t(lensShadingCols) * lensShadingRows * 4u;
     std::lock_guard<std::mutex> lock(mutex);
@@ -496,7 +513,7 @@ void LoficGrab::offerResult(int64_t timestampNs, int32_t iso, int64_t exposureNs
         }
     }
     results.push_back({timestampNs, iso, exposureNs, neutral, shading ? lensShading : std::vector<float>{},
-                       shading ? lensShadingCols : 0u, shading ? lensShadingRows : 0u});
+                       shading ? lensShadingCols : 0u, shading ? lensShadingRows : 0u, request});
     while (results.size() > kResults) results.pop_front();
     changed.notify_all();
 }
@@ -570,6 +587,7 @@ std::optional<LoficPair> LoficGrab::wait(std::chrono::milliseconds timeout) {
     });
     if (generation != sessionGeneration) return std::nullopt;
     pair.resultMatched = result && result->iso > 0 && result->exposureNs > 0;
+    if (pair.resultMatched) pair.request = result->request;
     if (!result && !results.empty()) result = &results.back();  // Legacy fallback, explicitly unconfirmed.
     if (result) {
         pair.iso = result->iso;

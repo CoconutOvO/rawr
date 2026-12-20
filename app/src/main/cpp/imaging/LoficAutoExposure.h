@@ -43,6 +43,42 @@ inline constexpr int32_t kIsoBase = 50;
 inline constexpr int32_t kIsoAnalogMax = 797;
 inline constexpr float kMaxAnalogGain = 15.94f;
 
+// OV50X repeating requests on the 17 Ultra: a request of 127 can return 50,
+// while 128 returns 127. Do not assume every HAL has this gap. Arm only
+// after consecutive floor results on the 1:1 ISO scale, never on a still.
+class PreviewIso {
+   public:
+    static constexpr int32_t kFirstUpperIso = 128;
+
+    int32_t resolve(int32_t wanted, int32_t requested, int32_t reported, double reportedPerRequest) noexcept {
+        if (!(reportedPerRequest > 0.95 && reportedPerRequest < 1.05)) {
+            reset();
+            return wanted;
+        }
+        const bool inside = requested > kIsoBase + 2 && requested < kFirstUpperIso;
+        if (inside && reported == kIsoBase) {
+            if (floorCount_ < kConfirmFrames) ++floorCount_;
+        } else if (inside && std::abs(reported - requested) <= 2) {
+            reset();
+        } else if (floorCount_ < kConfirmFrames) {
+            floorCount_ = 0;
+        }
+        if (floorCount_ < kConfirmFrames) return wanted;
+        // Nearest reachable ISO in EV, with hysteresis around the geometric
+        // midpoint (ISO 80). The normal per-frame residual supplies the rest.
+        constexpr double mid = 80.0;
+        constexpr double hysteresisEv = 0.15;
+        upper_ = wanted >= mid * std::exp2(upper_ ? -hysteresisEv : hysteresisEv);
+        return upper_ ? std::max(wanted, kFirstUpperIso) : kIsoBase;
+    }
+    void reset() noexcept { *this = {}; }
+
+   private:
+    static constexpr int kConfirmFrames = 3;  // allow two frames of sensor latency
+    int floorCount_ = 0;
+    bool upper_ = false;
+};
+
 inline constexpr float kModelKBase = 207.0f;
 inline constexpr float kLongDnPerElecBase = 0.43f;
 inline constexpr float kLongElecPerShortDn = kModelKBase / kLongDnPerElecBase;  // 481.3953 e- (FWC ~461k e-)
@@ -87,15 +123,39 @@ inline constexpr float kShortLogMax = 10.0f;  // 1024 DN (0.1875 EV/bin)
 
 enum class Mode : int { Auto = 0, ShutterPriority = 1, IsoPriority = 2 };
 
-// Capture metering is independent of the preview meter. In particular, the
-// default Matrix Auto photo still gets its own gyro-limited shutter time.
-enum class ExposureRoute { Viewfinder, Capture, LiveAndCapture };
-inline constexpr ExposureRoute exposureRoute(bool automatic, bool liveSelected, bool spot,
+// Only the shutter can override the ordinary preview. Rawr AE also owns S/I.
+enum class ExposureRoute { Viewfinder, Capture };
+inline constexpr ExposureRoute exposureRoute(bool automatic, bool rawrAe, bool spot,
                                              bool flashOrVideo) noexcept {
     if (flashOrVideo || spot) return ExposureRoute::Viewfinder;
-    if (liveSelected) return ExposureRoute::LiveAndCapture;
-    return automatic ? ExposureRoute::Capture : ExposureRoute::Viewfinder;
+    return automatic || rawrAe ? ExposureRoute::Capture : ExposureRoute::Viewfinder;
 }
+
+// A repeating preview command may already be back while the sensor still reports
+// the preceding still exposure. Do not feed these results to AE or ISO calibration.
+class PreviewRecovery {
+   public:
+    bool transient(bool capture, int64_t requestedNs, int32_t requestedIso, int64_t actualNs,
+                   int32_t actualIso, double reportedPerRequest) {
+        if (capture) {
+            remaining_ = 2;
+            return true;
+        }
+        if (!remaining_) return false;
+        const double expected = requestedIso * reportedPerRequest;
+        if (requestedNs > 0 && expected > 0 &&
+            std::abs(actualNs - requestedNs) <= std::max<int64_t>(5'000, requestedNs / 25) &&
+            std::abs(actualIso - expected) <= std::max(2.0, expected * 0.05)) {
+            remaining_ = 0;
+            return false;
+        }
+        --remaining_;
+        return true;
+    }
+
+   private:
+    int remaining_ = 0;
+};
 
 struct MeterSample {
     std::array<uint32_t, kHistBins> longBins{};   // unclipped Long pixels (L < kLongValidMax), log2(L)

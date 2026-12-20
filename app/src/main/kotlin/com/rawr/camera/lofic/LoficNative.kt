@@ -49,7 +49,8 @@ internal object LoficNative {
     /** Rows the Long fills in the viewfinder, 0 until known: 3072 with the root module, 2304 without it (16:9). */
     external fun viewfinderRows(): Int
 
-    /** [ByteArray long, ByteArray short, IntArray{width, rows, iso, matched}, LongArray{timestampNs, exposureNs},
+    /** [ByteArray long, ByteArray short, IntArray{width, rows, iso, matched},
+     *  LongArray{timestampNs, exposureNs, requestSerial, requestedNs, requestedIso, capture},
      *  FloatArray neutral], or null when no pair came in time. */
     external fun waitPair(timeoutMs: Int): Array<Any>?
 

@@ -146,7 +146,8 @@ extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_lofic_LoficNative_follow(
     LoficGrab::instance().follow(uint32_t(std::max(depth, 0)));
 }
 
-// [ByteArray long, ByteArray short, IntArray{width, rows, iso, matched}, LongArray{timestampNs, exposureNs},
+// [ByteArray long, ByteArray short, IntArray{width, rows, iso, matched},
+//  LongArray{timestampNs, exposureNs, requestSerial, requestedNs, requestedIso, capture},
 //  FloatArray neutral, FloatArray lensShading (R, G_even, G_odd, B interleaved; empty = none),
 //  IntArray{lensShadingCols, lensShadingRows}] or null when no pair came in time.
 extern "C" JNIEXPORT jobjectArray JNICALL Java_com_rawr_camera_lofic_LoficNative_waitPair(JNIEnv* env, jobject,
@@ -166,9 +167,12 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_com_rawr_camera_lofic_LoficNative
     const jint ints[4] = {jint(pair->width), jint(pair->rows), jint(pair->iso), pair->resultMatched ? 1 : 0};
     jintArray intArray = env->NewIntArray(4);
     env->SetIntArrayRegion(intArray, 0, 4, ints);
-    const jlong longsValues[2] = {jlong(pair->timestampNs), jlong(pair->exposureNs)};
-    jlongArray longArray = env->NewLongArray(2);
-    env->SetLongArrayRegion(longArray, 0, 2, longsValues);
+    const auto& command = pair->request;
+    const jlong longsValues[] = {jlong(pair->timestampNs), jlong(pair->exposureNs), jlong(command.serial),
+                                 jlong(command.exposureNs), jlong(command.iso), jlong(command.capture)};
+    constexpr jsize timeCount = sizeof(longsValues) / sizeof(longsValues[0]);
+    jlongArray longArray = env->NewLongArray(timeCount);
+    env->SetLongArrayRegion(longArray, 0, timeCount, longsValues);
     jfloatArray neutral = env->NewFloatArray(3);
     env->SetFloatArrayRegion(neutral, 0, 3, pair->neutral.data());
     env->SetObjectArrayElement(out, 0, longs);

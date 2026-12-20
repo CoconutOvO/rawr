@@ -113,6 +113,7 @@ class SessionFrameCallbacks final : public pipeline::FrameLifecyclePort,
     std::atomic<bool> nightProbeActive_{false};
     rawrcam::color::rawr_ae::Controller rawrAe_;
     rawrcam::imaging::lofic_ae::LiveController loficAe_;
+    rawrcam::imaging::lofic_ae::PreviewIso loficPreviewIso_;
     rawrcam::color::rawr_ae::ExposureFilter loficNormal_;
     std::uint32_t loficAeLogCounter_ = 0;
     std::uint64_t rawrAeCameraGeneration_ = 0;

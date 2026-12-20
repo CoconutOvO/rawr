@@ -93,6 +93,90 @@ class LoficExposureIntentTest {
     private fun pair(timestamp: Long, matched: Int): Array<Any> =
         arrayOf(ByteArray(7), ByteArray(5), intArrayOf(4, 1, 100, matched), longArrayOf(timestamp, 10_000_000L))
 
+    private fun result(stamp: Long, actual: Long = 40_000_000L, command: Long = 40_000_000L,
+                       capture: Boolean = true, iso: Long = 147L) =
+        longArrayOf(stamp, actual, 31L, command, iso, if (capture) 1L else 0L)
+
+    @Test fun switchAcceptsFirstConfirmedExposureAfterZeroOneOrTwoDelayedFrames() {
+        for (delay in 0..2) {
+            val sequence = intent(0).CaptureSequence(40_000_000L, 147, 5_000_000L, 60_000_000L, 100L)
+            assertFalse(sequence.accept(result(100), 294, 0))
+            assertFalse(sequence.accept(result(101, capture = false), 294, 0))
+            assertFalse(sequence.accept(result(102, command = 10_000_000L), 294, 0))
+            assertFalse(sequence.accept(result(103, iso = 150), 294, 0))
+            assertFalse(sequence.accept(longArrayOf(104L, 40_000_000L), 294, 0))
+            for (i in 0 until delay) {
+                assertFalse(sequence.accept(result(105L + i, actual = 10_000_000L), 200, i * 40_000_000L))
+            }
+            for (i in 0..3) {
+                val ts = 105L + delay + i
+                assertTrue(sequence.accept(result(ts), 294, (delay + i) * 40_000_000L))
+                assertFalse(sequence.accept(result(ts), 294, 0))
+            }
+            assertTrue(sequence.requested)
+            assertEquals(147, sequence.acceptedIso)
+        }
+    }
+
+    @Test fun exactIsoAtAnalogLimitSurvivesPreviewQuantization() {
+        // 17 Ultra, Matrix at 12:14:35 and 12:15:13. Both previously timed out.
+        for ((ratio, ns) in listOf(995_468L to 50_000_000L, 995_787L to 80_000_000L)) {
+            val auto = intent(0, reportedPerRequestPpm = ratio, isoMax = 797)
+            assertTrue(auto.requestIso(797) > 799)
+            val sequence = auto.CaptureSequence(ns, 797, 15_000_000L, ns + 2_000_000L, 0L)
+            fun sample(stamp: Long) = result(stamp, actual = ns, command = ns, iso = 797L)
+            assertFalse(sequence.accept(result(1, actual = ns, command = ns, capture = false, iso = 797), 797, 0))
+            assertFalse(sequence.accept(result(2, actual = 60_000_000L, command = ns, iso = 797), 797, 0))
+            for (i in 3L..6L) assertFalse(sequence.accept(sample(i), 805, 700_000_000L))
+            for (i in 7L..10L) assertTrue(sequence.accept(sample(i), 797, 800_000_000L))
+            assertEquals(797, sequence.acceptedIso)
+            assertTrue(sequence.requested)
+        }
+    }
+
+    @Test fun sameNumberOnDifferentIsoScalesDoesNotBypassSettling() {
+        val auto = intent(0, reportedPerRequestPpm = 2_000_000L)
+        val sequence = auto.CaptureSequence(40_000_000L, 200, 5_000_000L, 60_000_000L, 0L)
+        assertFalse(sequence.accept(result(1, iso = 200), 200, 0))
+        assertTrue(sequence.accept(result(2, iso = 200), 400, 0))
+        assertEquals(200, sequence.acceptedIso)
+    }
+
+    @Test fun stableHalOverrideCanSupplyFourFramesWithoutMixingInPreviewOrTarget() {
+        val sequence = intent(0, reportedPerRequestPpm = 1_000_000L)
+            .CaptureSequence(40_000_000L, 147, 5_000_000L, 60_000_000L, 0L)
+        for (i in 1L..6L) assertFalse(sequence.accept(result(i, capture = false), 370, 700_000_000L))
+        for (i in 7L..9L) assertFalse(sequence.accept(result(i), 370, 700_000_000L))
+        for (i in 10L..13L) assertTrue(sequence.accept(result(i), 370, 750_000_000L))
+        assertFalse(sequence.requested)
+        assertEquals(370, sequence.acceptedIso)
+        assertFalse(sequence.accept(result(14), 147, 800_000_000L))
+    }
+
+    @Test fun wrongIsoCannotEndAnOtherwiseValidStackOrBecomeAnEarlyFallback() {
+        val sequence = intent(0).CaptureSequence(40_000_000L, 147, 5_000_000L, 60_000_000L, 0L)
+        for (i in 1L..5L) assertFalse(sequence.accept(result(i), 740, 500_000_000L))
+        assertTrue(sequence.accept(result(6), 294, 550_000_000L))
+        assertFalse(sequence.accept(result(7), 740, 600_000_000L))
+        for (i in 8L..10L) assertTrue(sequence.accept(result(i), 294, 700_000_000L))
+        assertTrue(sequence.requested)
+    }
+
+    @Test fun motionCeilingAndLockedAxesAlsoApplyToFallback() {
+        val auto = intent(0, normalShutterNs = 60_000_000L)
+        val rounded = auto.CaptureSequence(40_000_000L, 80, 5_000_000L, 40_000_000L, 0L)
+        assertTrue(rounded.accept(result(1, actual = 40_000_500L, iso = 80L), 158, 0))
+        assertEquals(21_000_000L, auto.shutterLimit(21_000_000L))
+        val capped = auto.CaptureSequence(20_000_000L, 147, 5_000_000L, 21_000_000L, 0L)
+        val s = intent(2).CaptureSequence(40_000_000L, 147, 0L, 100_000_000L, 0L)
+        val iso = intent(3).CaptureSequence(40_000_000L, 147, 5_000_000L, 60_000_000L, 0L)
+        for (i in 1L..6L) {
+            assertFalse(capped.accept(result(i, command = 20_000_000L), 294, 900_000_000L))
+            assertFalse(s.accept(result(i, actual = 20_000_000L), 294, 900_000_000L))
+            assertFalse(iso.accept(result(i), 740, 900_000_000L))
+        }
+    }
+
     @Test fun initialPairUsesConfirmedFollowFrameWithoutFlushingQueue() {
         val first = pair(1L, 0)
         val second = pair(2L, 1)

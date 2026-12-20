@@ -17,7 +17,15 @@ namespace rawrcam::imaging {
 // Long (packed RAW14) and Short (RAW10) of one frame, with that frame's capture result. The shutter asks for one
 // (request), the RAW ingress and the drained Short reader offer frames, the result processor offers results, and
 // the caller waits for the pair.
+struct LoficRequest {
+    uint64_t serial = 0;
+    int64_t exposureNs = 0;
+    int32_t iso = 0;
+    bool capture = false;
+};
+
 struct LoficPair {
+    LoficRequest request;
     std::vector<uint8_t> longBytes;   // rows * width*7/4
     std::vector<uint8_t> shortBytes;  // rows * width*5/4
     uint32_t width = 0;
@@ -60,7 +68,7 @@ class LoficGrab {
     void offerShort(int64_t timestampNs, const uint8_t* data, uint32_t width, uint32_t rows);
     void offerResult(int64_t timestampNs, int32_t iso, int64_t exposureNs, const std::array<float, 3>& neutral,
                      const std::vector<float>& lensShading = {}, uint32_t lensShadingCols = 0,
-                     uint32_t lensShadingRows = 0);
+                     uint32_t lensShadingRows = 0, LoficRequest request = {});
     // Rawr 17U fork, LOFIC exposure at the shutter: in Auto or S the shutter can ask the camera for a specific
     // (exposureNs, iso) with AE off until cleared with (0, 0). Read by the camera lane (NativeCameraController).
     void setCaptureExposure(int64_t exposureNs, int32_t iso);
@@ -78,7 +86,8 @@ class LoficGrab {
     void offerMeterShort(int64_t timestampNs, const uint8_t* data, size_t rowBytes, uint32_t width, uint32_t rows);
     std::optional<lofic_ae::MeterSample> latestMeterSample(int64_t nowNs) const;
     bool liveMeterWanted() const;
-    // Live LOFIC AE toggle (`debug.rawr.lofic_ae 0` disables for A/B testing), re-read periodically.
+    static bool captureAeEnabled();
+    // A/B only: opt back into the old paired preview with debug.rawr.lofic_live_ae=1.
     static bool liveAeEnabled();
     // Viewfinder's displayed target log2(shutterNs * iso), published by the frame lane so LoficSaver's DNG
     // BaselineExposure matches what the viewfinder showed (including userEv, NightLook, and post-gain).

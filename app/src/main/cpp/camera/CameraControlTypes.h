@@ -312,6 +312,7 @@ struct CameraControlState {
     // (color/RawrAutoExposure.h) and the repeating request runs AE OFF with
     // this pair, in the request ISO coordinate.
     bool rawrAeActive = false;
+    bool loficCapture = false;  // temporary repeating override for the LOFIC burst
     int64_t rawrAeExposureTimeNs = 0;
     int32_t rawrAeSensitivity = 0;
     // Requested AE antibanding mode (NDK values OFF=0, 50HZ=1, 60HZ=2, AUTO=3).

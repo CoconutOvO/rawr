@@ -11,6 +11,7 @@
 #include <android/log.h>
 #endif
 #include "image_scopes/image_scopes.h"
+#include "imaging/LoficGrab.h"
 
 namespace rawrcam::monitoring {
 namespace {
@@ -273,7 +274,11 @@ void ImageScopesProcessor::recordSceneExposure(VkCommandBuffer command, uint32_t
     auto& rb = sceneStatsReadback_[frameSlot];
     rb.recorded = false;
     sceneClipLuma_[frameSlot] = clipLuma;
-    const float rawScale = (std::isfinite(inputScale) && inputScale > 1.0f) ? inputScale : 1.0f;
+    // By default the merged preview is metered at Long white, as before PR #19.
+    // The experimental paired preview alone measures beyond Long clipping.
+    const bool paired = std::isfinite(inputScale) && inputScale > 1.0f &&
+                        imaging::LoficGrab::instance().exposureIntent().liveMeterEnabled;
+    const float rawScale = paired ? inputScale : 1.0f;
     const bool wbSampleActive = sample[2] > sample[0] && sample[3] > sample[1];
     const float gpuScale = (rawScale > 1.0f && wbSampleActive) ? std::max(1.0f, rawScale / 16.0f) : 1.0f;
     sceneMeterScale_[frameSlot] = rawScale > 1.0f ? (rawScale / gpuScale) : 1.0f;

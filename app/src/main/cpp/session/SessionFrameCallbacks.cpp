@@ -160,12 +160,14 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
     if (!context.engaged || generation != rawrAeCameraGeneration_) {
         if (rawrAe_.primed()) rawrAe_.reset();
         if (loficAe_.primed()) loficAe_.reset();
+        loficPreviewIso_.reset();
         loficNormal_.reset();
         rawrAeCameraGeneration_ = generation;
         if (!context.engaged) return;
     }
     // One-shot bracket/probe exposures say nothing about the repeating scene.
-    if (!stats || !(clipLuma > 0.0f) || (metadata.optimizedStillRequestId && *metadata.optimizedStillRequestId != 0))
+    if (!stats || !(clipLuma > 0.0f) || metadata.loficExposureTransient ||
+        (metadata.optimizedStillRequestId && *metadata.optimizedStillRequestId != 0))
         return;
     const auto exposure = rawrFrameExposure(metadata, context.reportedPerRequest);
     if (!exposure) return;
@@ -217,13 +219,14 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
     }
     // A tapped spot meters with the default highlight handling.
     auto meterPolicy = context.spotActive ? ae::MeterPolicy{} : ae::meterPolicyFor(context.config.metering);
-    lae::adjustLoficMeterPolicy(meterPolicy, settings, scaleEv, loficPhoto);
+    lae::adjustLoficMeterPolicy(meterPolicy, settings, scaleEv, loficPhoto && !context.spotActive);
     // A still grab or shutter override is temporary. Pause before reading the live meter so frames
     // during a multi-frame capture never reset loficAe_, drive the filter, or overwrite the repeating request.
     if (loficPhoto && (rawrcam::imaging::LoficGrab::instance().captureExposure().first > 0 ||
                        rawrcam::imaging::LoficGrab::instance().wanted()))
         return;
-    const bool live = loficPhoto && !context.spotActive && rawrcam::imaging::LoficGrab::liveAeEnabled();
+    const bool live = loficPhoto && !context.spotActive &&
+                      rawrcam::imaging::LoficGrab::instance().exposureIntent().liveMeterEnabled;
     const int64_t monoNow = loficPhoto ? steadyClockNowNs() : 0;
     auto meter = live ? rawrcam::imaging::LoficGrab::instance().latestMeterSample(monoNow) : std::nullopt;
     // Without the root module the 2304-row mode has no usable Short. Use one
@@ -287,7 +290,23 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
             }
             return;
         }
-        controller->setRawrAeRequest(step->request.shutterNs, step->request.iso);
+        int32_t iso = step->request.iso;
+        if (loficPhoto && !live && settings.mode != ae::Mode::IsoPriority && metadata.aeMode == 0 &&
+            context.isoMin == lae::kIsoBase && context.isoAnalogMax >= lae::PreviewIso::kFirstUpperIso) {
+            iso = loficPreviewIso_.resolve(iso, metadata.requestedSensitivity.value_or(0), metadata.sensitivity,
+                                           reportedPerRequest);
+#ifndef NDEBUG
+            if ((loficAeLogCounter_++ % 12u) == 0u)
+                __android_log_print(ANDROID_LOG_INFO, "RawrLofic",
+                                    "LOFIC_PREVIEW_AE meter=%d t=%lld req=%d got=%d ratio=%.3f wanted=%d send=%d",
+                                    context.config.metering, (long long)step->request.shutterNs,
+                                    metadata.requestedSensitivity.value_or(0), metadata.sensitivity, reportedPerRequest,
+                                    step->request.iso, iso);
+#endif
+        } else {
+            loficPreviewIso_.reset();
+        }
+        controller->setRawrAeRequest(step->request.shutterNs, iso);
     }
 }
 
