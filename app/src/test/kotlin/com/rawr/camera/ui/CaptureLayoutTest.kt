@@ -188,11 +188,13 @@ class CaptureLayoutTest {
         assertEquals(1.15f, fontScaleOf("EXPOSURE"), .001f)
     }
 
-    @Test fun exposureCyclesOnReleaseAndQuickControlsRestoresAuto() {
+    @Test fun exposureModePicksFromItsListAndQuickControlsRestoresAuto() {
         showCapture()
         val exposure = compose.onNodeWithTag(CaptureTestTags.EXPOSURE_MODE_BUTTON)
+        // Rawr 17U fork (Dec 19): the mode opens its values to pick from (Choices.kt) instead of cycling.
         for (mode in listOf(ExposureMode.ShutterPriority, ExposureMode.IsoPriority, ExposureMode.Manual, ExposureMode.Auto)) {
             exposure.performTouchInput { click() }
+            compose.onNodeWithTag("exposure_mode_${mode.name}").performClick()
             compose.runOnIdle { assertEquals(mode, controller.state.value.exposureControl.mode) }
         }
         exposure.performTouchInput { longClick() }
