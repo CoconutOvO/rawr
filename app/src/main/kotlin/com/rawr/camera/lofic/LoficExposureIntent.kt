@@ -50,10 +50,12 @@ internal class LoficExposureIntent private constructor(private val values: LongA
         return floor - minOf(1_000L, floor / 100L)
     }
 
-    fun shutterLimit(motionLimit: Long): Long {
+    /** Slot 8 is the effective Auto/I limit from the camera, including the default handheld limit. */
+    fun shutterLimit(debugLimitNs: Long? = null): Long {
         if (mode == SHUTTER) return maxNs
-        val configured = values[8].takeIf { it > 0 } ?: maxNs
-        return minOf(configured, motionLimit).coerceIn(minNs, maxNs)
+        // Older intents sent zero for Auto instead of the resolved 1/15 s limit.
+        val configured = values[8].takeIf { it > 0L } ?: 66_666_667L
+        return minOf(configured, debugLimitNs ?: maxNs).coerceIn(minNs, maxNs)
     }
 
     fun shouldSolve(enabled: Boolean): Boolean =

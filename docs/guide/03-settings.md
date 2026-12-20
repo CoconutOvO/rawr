@@ -77,8 +77,9 @@ the Xiaomi 17 Ultra.
     elsewhere). A long press on the viewfinder meters a spot in any mode; Matrix also leans toward the focus area.
     On **1x LOFIC** *(17 Ultra)*, the viewfinder meters at Long white so autofocus can see bright detail.
     At the shutter, Matrix, Centre, Average and Highlight use both Long and Short. Highlight protection can
-    shorten the shutter by up to 2 EV in Matrix, Centre and Average or 5 EV in Highlight. Motion may require
-    a faster shutter. S holds shutter, I holds ISO and Spot uses the viewfinder exposure.
+    shorten the shutter by up to 2 EV in Matrix, Centre and Average or 5 EV in Highlight. Auto and I use the
+    same **Slowest Shutter** limit as 1x DCG. The gyro helps select the steadiest frame without changing
+    the shutter time. S holds shutter, I holds ISO and Spot uses the viewfinder exposure.
   - **Night Look:** how dim scenes are shown: **Natural** (they stay dark, as they look), **Bright** (only
     slightly darker than day) or **Off** (every scene at day brightness).
   - **Slowest Shutter:** in dim light the shutter never goes slower than this; ISO makes up the rest. Auto is

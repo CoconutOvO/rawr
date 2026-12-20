@@ -17,10 +17,11 @@ class LoficExposureIntentTest {
         reportedPerRequestPpm: Long = 2_000_000L,
         isoMin: Long = 80L,
         isoMax: Long = 500L,
+        autoShutterMaxNs: Long = 33_000_000L,
     ): LoficExposureIntent {
         val base = longArrayOf(
             mode, 90_000_000L, 640L, 50_000L, 100_000_000L, if (metered) 1L else 0L,
-            deferred, 200L, 33_000_000L, isoMin, isoMax, 10_000_000L, reportedPerRequestPpm, normalShutterNs
+            deferred, 200L, autoShutterMaxNs, isoMin, isoMax, 10_000_000L, reportedPerRequestPpm, normalShutterNs
         )
         val raw = if (maxDropMilliEv != null) base + maxDropMilliEv else base
         return requireNotNull(LoficExposureIntent.decode(raw))
@@ -38,14 +39,22 @@ class LoficExposureIntentTest {
         assertNull(LoficExposureIntent.decode(LongArray(16)))
     }
 
+    @Test fun autoAndIsoPriorityUseTheResolvedDcgCeiling() {
+        for (mode in listOf(0L, 3L)) {
+            val dim = intent(mode, normalShutterNs = 60_000_000L, autoShutterMaxNs = 66_666_667L)
+            assertEquals(66_666_667L, dim.shutterLimit())
+            assertEquals(20_000_000L, intent(mode, autoShutterMaxNs = 20_000_000L).shutterLimit())
+            assertEquals(80_000_000L, intent(mode, autoShutterMaxNs = 80_000_000L).shutterLimit())
+            assertEquals(100_000_000L, intent(mode, autoShutterMaxNs = 125_000_000L).shutterLimit())
+        }
+    }
+
     @Test fun captureRespectsShutterAndIsoCoordinates() {
-        // Auto has no explicit shutter ceiling. Allow the gyro to select 1/8 s
-        // even when the repeating preview runs at 1/30 s.
         val defaults = requireNotNull(LoficExposureIntent.decode(longArrayOf(
             0, 0, 0, 50_000, 1_000_000_000, 0, 0, 0, 0, 50, 797, 0, 1_000_000, 0
         )))
         assertTrue(defaults.shouldSolve(true))
-        assertEquals(125_000_000L, defaults.shutterLimit(125_000_000L))
+        assertEquals(66_666_667L, defaults.shutterLimit())
         assertEquals(LoficExposureIntent.DEFAULT_MAX_DROP_MILLI_EV, defaults.maxShutterDropMilliEv)
         val auto = intent(0)
         assertEquals(33_000_000L, auto.shutterLimit(125_000_000L))
@@ -162,12 +171,12 @@ class LoficExposureIntentTest {
         assertTrue(sequence.requested)
     }
 
-    @Test fun motionCeilingAndLockedAxesAlsoApplyToFallback() {
-        val auto = intent(0, normalShutterNs = 60_000_000L)
+    @Test fun shutterCeilingAndLockedAxesAlsoApplyToFallback() {
+        val auto = intent(0, normalShutterNs = 60_000_000L, autoShutterMaxNs = 21_000_000L)
         val rounded = auto.CaptureSequence(40_000_000L, 80, 5_000_000L, 40_000_000L, 0L)
         assertTrue(rounded.accept(result(1, actual = 40_000_500L, iso = 80L), 158, 0))
-        assertEquals(21_000_000L, auto.shutterLimit(21_000_000L))
-        val capped = auto.CaptureSequence(20_000_000L, 147, 5_000_000L, 21_000_000L, 0L)
+        assertEquals(21_000_000L, auto.shutterLimit())
+        val capped = auto.CaptureSequence(20_000_000L, 147, 5_000_000L, auto.shutterLimit(), 0L)
         val s = intent(2).CaptureSequence(40_000_000L, 147, 0L, 100_000_000L, 0L)
         val iso = intent(3).CaptureSequence(40_000_000L, 147, 5_000_000L, 60_000_000L, 0L)
         for (i in 1L..6L) {

@@ -91,17 +91,9 @@ internal object LoficSaver {
     private fun matrix(t: ColorSpaceTransform?): Array<Rational>? =
         t?.let { m -> Array(9) { i -> m.getElement(i % 3, i / 3) } }
 
-    // Short metering limits shutter to protect highlights. The native solver balances Long noise and clipping.
-    // t_max from the gyroscope (LoficMotion): the shutter may stay open while the picture moves no more than
-    // BLUR_PX pixels, t = BLUR_PX / ((steady turn + shake / OIS_GAIN) x focal length in pixels), up to
-    // T_CEILING_NS (the scene moves too, and the gyroscope
-    // cannot see it). OIS_GAIN is how much of the hand's shake the lens stabiliser is taken to remove: 4x (2 stops), a
-    // cautious figure, not a measured one (debug.rawr.lofic_ois_gain); a steady turn (a pan) gets none of it. Without gyroscope data t_max is the fixed T_FIXED_NS (phases 1-2);
-    // debug.rawr.lofic_tmax_ms sets a fixed t_max for tests.
+    // The gyro and estimated OIS gain are used only to rank frames and retry a shaky single shot.
     private const val BLUR_PX = 2.0
     private const val OIS_GAIN = 4.0
-    private const val T_FIXED_NS = 33_000_000L
-    private const val T_CEILING_NS = 125_000_000L
     private const val STEADY_TRIES = 3
     private const val FOCAL_PX_DEFAULT = 2700.0  // 23 mm equivalent on the 4096 pixel wide frame
 
@@ -117,20 +109,6 @@ internal object LoficSaver {
         val width = c.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)!!.width.toDouble()
         (focal / width * LoficSetup.RAW_WIDTH).takeIf { it in 1500.0..6000.0 }
     }.getOrNull() ?: FOCAL_PX_DEFAULT
-
-    /** t_max and what it came from, for the log: "prop", "gyro" (with the turn rate) or "fixed". */
-    private fun longestShutter(context: Context): Pair<Long, String> {
-        property("debug.rawr.lofic_tmax_ms")?.let {
-            return (it.coerceIn(1.0, 250.0) * 1_000_000.0).toLong() to "prop"
-        }
-        val turn = LoficMotion.turn() ?: return T_FIXED_NS to "fixed"
-        val focal = focalPixels(context)
-        val gain = (property("debug.rawr.lofic_ois_gain") ?: OIS_GAIN).coerceIn(1.0, 16.0)
-        val sharp = BLUR_PX / (maxOf(turn.steady + turn.shake / gain, 1e-5) * focal) * 1e9
-        val t = sharp.toLong().coerceIn(1L, T_CEILING_NS)
-        return t to "gyro(steady %.2f shake %.2f deg/s, f=%.0f px, sharp=%.0f ms)".format(
-            Locale.ROOT, Math.toDegrees(turn.steady), Math.toDegrees(turn.shake), focal, sharp / 1e6)
-    }
 
     private fun initialPair(frames: Int): Array<Any>? =
         LoficExposureIntent.initialPair(frames > 1, LoficNative::active, LoficNative::request) {
@@ -258,7 +236,7 @@ internal object LoficSaver {
     }
 
     /**
-     * Optimal LOFIC exposure for Auto (Short-ETTR shutter up to gyro tMax + perceptual/guided ISO), Shutter Priority
+     * Optimal LOFIC exposure for Auto (Short-ETTR up to Slowest Shutter + perceptual/guided ISO), Shutter Priority
      * (user's shutter + perceptual/guided ETTR ISO), and ISO Priority (user's ISO + Short-ETTR shutter).
      * For a metered S exposure beyond the viewfinder's shutter limit, uses the camera's deferred shutter and ISO.
      * When the live viewfinder is already at the optimal pair, takes consecutive frames with zero switch lag.
@@ -288,10 +266,17 @@ internal object LoficSaver {
             else -> 0
         }
         val tMin = intent.minNs
-        val (motionMax, source) = if (aeMode == 1) intent.maxNs to "S" else longestShutter(context)
-        val tMax = intent.shutterLimit(motionMax)
+        // PR #19: the half-second gyro estimate was too conservative in dim handheld tests.
+        // It cut 60 ms to 20–30 ms after flicker rounding with over 8 EV of Short headroom.
+        val debugLimit = property("debug.rawr.lofic_tmax_ms")?.takeIf { it.isFinite() }
+            ?.let { (it.coerceIn(1.0, 250.0) * 1_000_000.0).toLong() }
+        val tMax = intent.shutterLimit(debugLimit)
         val shortestAcceptedShutter = intent.shortestAcceptedShutter(normalShutterNs, tMax)
-        val tMaxFrom = if (tMax < motionMax) "shutter limit" else source
+        val tMaxFrom = when {
+            aeMode == 1 -> "S"
+            tMax < intent.shutterLimit() -> "prop"
+            else -> "ae"
+        }
         val guided = LoficMerge.guidedEnabled()
 
         fun solvePair(pair: Array<Any>, pairT: Long, pairIso: Int): LongArray? = runCatching {

@@ -207,7 +207,7 @@ struct SolveConfig {
     double reportedPerRequest = 1.0;  // Reported-to-request ISO scale so sensor physics use real analog gain.
 };
 
-// Protect integration time, not shutter x ISO. A motion or hardware ceiling
+// Protect integration time, not shutter x ISO. A user or hardware ceiling
 // wins if the two constraints conflict. S never inherits the automatic floor.
 inline int64_t shutterFloorNs(const SolveConfig& cfg) noexcept {
     const int64_t lo = std::max<int64_t>(1, cfg.shutterMinNs);

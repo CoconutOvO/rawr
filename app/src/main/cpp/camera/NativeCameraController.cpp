@@ -2890,9 +2890,8 @@ struct NativeCameraController::Impl final : CameraEventSink {
                 control.requestedSensitivity, std::max<int64_t>(20'000, caps.exposureTimeMinNs),
                 std::max<int64_t>(caps.exposureTimeMinNs, caps.exposureTimeMaxNs), useViewfinderExposure,
                 deferred ? deferred->exposureTimeNs : 0, deferred ? deferred->sensitivity : 0,
-                // Honor an explicit longest shutter. Auto keeps the gyro-based still limit,
-                // which may be longer than the repeating preview frame period.
-                c.config.enabled ? c.config.shutterMaxNs : 0,
+                // Share DCG's resolved Slowest Shutter limit. Device AE ignores saved Rawr AE settings.
+                c.config.enabled ? c.shutterMaxNs : kLongFrameMaxNs,
                 c.config.enabled ? c.isoMin : sensorIsoMin, c.config.enabled ? c.isoAnalogMax : analog,
                 c.flickerPeriodNs, c.reportedPerRequest > 0.0 ? c.reportedPerRequest : 1.0,
                 paired && imaging::LoficGrab::liveAeEnabled(), maxShutterDropEv, c.config.metering});
