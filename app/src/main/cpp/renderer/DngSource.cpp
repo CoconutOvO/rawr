@@ -223,9 +223,12 @@ DngSource::DngSource(const std::string& path, const CfaOverride& cfaOverride)
             // (0.52 + 1/12) / stackFrames Short DN^2 = 0.6033 / (959^2 * stackFrames) normalized.
             // Recover fullScale (k * 959) and stackFrames from NoiseProfile + ISO when available
             // (exact even when autoExposure shifted BaselineExposure by extraEv), falling back to
-            // BaselineExposure otherwise. Float16 DNGs map 1.0 of the merge to WhiteLevel (unit = 1.0);
+            // BaselineExposure otherwise. Our float16 writer can reclaim 1..3 unused stops
+            // in the header only. Undo that normalization for the physical Short noise model.
             // legacy uint16 pedestal DNGs map 1.0 to 63711 / 64511 of the range.
-            const double unit = floatSamples_ ? 1.0 : 63711.0 / 64511.0;
+            const bool reducedWhite = floatSamples_ && loficMerge_ && p.raw.black_level_exact[0] == 8.0 &&
+                                      (floatWhite == 32004 || floatWhite == 16006 || floatWhite == 8007);
+            const double unit = reducedWhite ? 63992.0 / (floatWhite - 8.0) : (floatSamples_ ? 1.0 : 63711.0 / 64511.0);
             const bool baseline = root->raw.has_baseline_exposure || p.raw.has_baseline_exposure;
             const double exposure =
                 root->raw.has_baseline_exposure ? root->raw.baseline_exposure : p.raw.baseline_exposure;

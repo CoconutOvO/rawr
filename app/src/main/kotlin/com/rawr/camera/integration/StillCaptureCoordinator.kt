@@ -161,7 +161,7 @@ class StillCaptureCoordinator(
             // app's own still path is left out (it would read the packed Long as RAW16).
             if (com.rawr.camera.lofic.LoficSaver.handles()) {
                 com.rawr.camera.lofic.LoficSaver.capture(application, autoExposure(),
-                    preview.captureDeviceRotationDegrees) { message ->
+                    preview.captureDeviceRotationDegrees, com.rawr.camera.lofic.LoficToneSettings(input.settings)) { message ->
                     Log.i(TAG, message)
                     android.os.Handler(android.os.Looper.getMainLooper()).post {
                         android.widget.Toast.makeText(application, message, android.widget.Toast.LENGTH_LONG).show()

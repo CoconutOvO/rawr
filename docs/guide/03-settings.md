@@ -75,6 +75,11 @@ the Xiaomi 17 Ultra.
     frame; bright areas pull it darker, no highlight protection), **Highlight** (keeps the brightest areas just
     below white; the rest may go dark) or **Spot** (a small circle where you tap to focus; drag it to meter
     elsewhere). A long press on the viewfinder meters a spot in any mode; Matrix also leans toward the focus area.
+    On **1x LOFIC** *(17 Ultra)*, the viewfinder meters at Long white so autofocus can see bright detail.
+    At the shutter, Matrix, Centre, Average and Highlight use both Long and Short. Highlight protection can
+    shorten the shutter by up to 2 EV in Matrix, Centre and Average or 5 EV in Highlight. Auto and I use the
+    same **Slowest Shutter** limit as 1x DCG. The gyro helps select the steadiest frame without changing
+    the shutter time. S holds shutter, I holds ISO and Spot uses the viewfinder exposure.
   - **Night Look:** how dim scenes are shown: **Natural** (they stay dark, as they look), **Bright** (only
     slightly darker than day) or **Off** (every scene at day brightness).
   - **Slowest Shutter:** in dim light the shutter never goes slower than this; ISO makes up the rest. Auto is
@@ -118,6 +123,12 @@ the Xiaomi 17 Ultra.
   after Dynamic Range. LOG recording skips it. The profiles: Rawr's base look, **AgX**, the LOG profiles and
   your imported LUTs (**Import LUT**).
 - **Look** (with AgX): variations of AgX, each with its own adjustments below it.
+- **1x LOFIC** *(17 Ultra)* starts with its own **AgX Blender Base** look. An existing per-lens look is kept.
+  Select another profile here or on the capture screen. Turn off **Own look** to use the shared profile.
+  LOFIC Camera uses the same photo look as the 1x LOFIC lens. On a new LOFIC DNG the Renderer calculates
+  the Black and White EV of all built-in AgX looks from BaselineExposure and NoiseProfile. A slider at its
+  factory value follows the DNG. A changed limit stays fixed, and saved looks keep both limits.
+  The viewfinder uses the camera controls until the merged DNG is available.
 - **Tone** sliders: stored per render profile. **Exposure** applies to scene light, before everything;
   **Grade** works before the render; **Output** after it, and sets where display white and black land.
 - **Saved looks:** a saved look keeps its base look and every AgX control. **Save current look as new**,
@@ -156,6 +167,9 @@ turns it on; the quickest way to choose a film is the **FILM** sheet on the capt
     separated, over how large an area, and how much detail and grain stay in dark flat areas.
   - **Local contrast boost:** wider ranges (up to 5 EV of lift, 4 EV less in highlights); strong settings
     exaggerate edges and noise.
+  - **1x LOFIC and LOFIC Camera** *(17 Ultra)* use the Photo choice (Off, Global or Local) at shutter
+    press for the queued JPEG. Global meters the merged DNG. Opening a LOFIC DNG separately in Renderer
+    starts from the current Photo settings. The DNG samples stay unchanged.
 - **Video:** video uses the global curve. Not on LOG.
 
 ### LUT Profile

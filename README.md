@@ -115,14 +115,25 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   app and feedback; tested on xiaomi.eu builds 309 and 312 only - on other builds, HyperOS 4 among them, it may not
   work): a **1x LOFIC** lens (Settings > Photo > Capture > LOFIC Lens, off by default) whose photo merges
   the LOFIC Long and Short of one frame into a 16-bit DNG and a JPEG through the Renderer, and a separate **LOFIC
-  Camera** screen with his three setups. In Auto the photo takes its own exposure for the two readouts: shutter
-  until the Short's highlights sit 0.75 EV under its clip, ISO above 50 only when the shutter is at its limit, and
-  that limit from the gyroscope (up to 1/8 s when the phone is still, the camera's own when it is moving). A photo
+  Camera** screen with his three setups. On the **1x LOFIC** lens, Rawr AE meters the viewfinder at Long white
+  so continuous AF can see detail on bright subjects. At the shutter the LOFIC solver uses both readouts.
+  Auto and I use the same Slowest Shutter limit as 1x DCG (1/15 s by default). The gyro estimate proved
+  too conservative in two dim handheld shots, cutting 60 ms to 20 and 30 ms after flicker rounding with over
+  8 EV of Short headroom. The gyro still helps pick the steadiest frame.
+  The solver aims 0.65 EV below Short clipping, shortening the scene-key shutter by up to two stops in Matrix,
+  Centre and Average (up to five stops in Highlight) in Auto and I, and chooses analog ISO by weighing shadow noise
+  against the cost of moving detail from Long to Short. S keeps the selected shutter time, I keeps the selected ISO,
+  and Spot metering uses the viewfinder exposure. Each switched frame must match its own capture request
+  and sensor result before it can enter the stack. The DNG
+  adjustment accounts for the difference between the captured exposure and the displayed brightness. A photo
   is four consecutive pairs stacked onto the steadiest one, the Long and the Short with the same alignment, averaged
   only where they agree within the noise (less noise in smooth areas, no ghosts, detail untouched). The viewfinder shows the Long and the Short merged, so highlights above
   the Long's clip keep their colour. Noise model, merge gain and merge band from measurements on the 17U. The DNG
-  is 16-bit float by default in Anton's layout (black 8, white 64000, finer steps in the shadows than integers);
-  with Settings "LOFIC DNG as 16-bit float" off it follows the layout Ed specified, 16-bit integers with black 1024
+  is 16-bit float by default in Anton's layout (black 8, full scale 64000). For dim frames above +6 EV
+  BaselineExposure, Rawr can lower the declared white by up to three unused stops to avoid posterization
+  in Lightroom Mobile. It checks the brightest stored sample and adjusts BaselineExposure and NoiseProfile
+  together, preserving the pixel data. The Renderer carries gain above 64× into render exposure.
+  With Settings "LOFIC DNG as 16-bit float" off it follows the layout Ed specified, 16-bit integers with black 1024
   and white 65535. Both keep the noise under black and have lens shading corrected in their values. **Second
   phase** by Anton Tretiakov (@designation-zero, PR #17, in testing): where a colour clips in the Long, it is rebuilt
   from the colours still clean in the Long instead of the noisier Short, with a merge ramp that follows the noise;
@@ -130,8 +141,11 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   counts the frames stacked. In Anton's measurements on the 17U at ISO 797, the green's noise in the band where
   the Long clips went from 546-1061 to 248-263 Long DN. While a photo is taken the viewfinder keeps its brightness
   (no flash or flicker), and the camera's exposure stepping on this lens is smoothed over about a second. The JPEG
-  is exposed as the camera metered the shot plus 1.1 EV, with less shadow lift, a lighter denoise and the camera's
-  capture sharpening (in testing); it is named RAWR_<time>_LOFIC_R.jpg.
+  is exposed as the camera metered the shot plus 1.1 EV, with lighter denoise and the camera's capture
+  sharpening. The 1x LOFIC lens starts with its own AgX Blender Base look. Both LOFIC cameras use that lens's
+  photo profile and Photo Dynamic Range settings at shutter press (Off, Global or Local). The Renderer fits the
+  unedited Black and White EV of built-in AgX looks to each merged DNG. The JPEG is named
+  RAWR_<time>_LOFIC_R.jpg.
 - **Long exposure up to 120 s** (Settings > Lenses > a lens > Advanced; 25 s before; asked for by dvrn.drmz): the 17U takes 30, 60 and 120 s
   in full. The countdown ends with the photo (the 17U reports a frame's start when it ends, so the countdown ran
   about 25 s past a 30 s photo), and the notification reads "Taking photos" while the exposure runs.
@@ -630,7 +644,7 @@ Credits are in the commits and in the code comments.
 | Zoom like the stock camera (grip lever / dial, Leitzphone ring, zoom while recording) | `MainActivity.kt` (gripStockZoom, ringTurn), `integration/LeitzRing.kt`, `GripSettings.kt`, `cpp/camera/DigitalZoom.h` (videoLiveZoom), `native/video_pipeline` VideoDemosaic (setLiveZoom), `video/VideoRecorder.cpp` | 73fd9eed, 5d1aadb0, dde3e046, a2d75ab6 | Lens zoom factors from the lens ids ("0.6 ...", "1x ..."); ring: 17U Leitzphone |
 | 1x 50>25 | `cpp/capture/ReducedRaw`, `StillBinnedCorner.h`, `profiles/xiaomi_17_ultra.json`, `LensProfileCodec.kt` | be1747d0 | Generic (lens profile photo output Half) |
 | LOFIC lens and LOFIC Camera | `cpp/imaging/LoficGrab`, `jni/LoficJni.cpp`, `kotlin/.../lofic/*` | 537375aa, 4f2e0d98, 75853e98 | 17U; needs Anton Tretiakov's LOFIC RAW root module |
-| LOFIC exposure at the shutter, gyroscope shutter limit, merged viewfinder | `lofic/LoficSaver.kt` (autoExposure), `lofic/LoficMotion.kt`, `cpp/imaging/LoficViewfinderMerge.h`, `native/raw_ingress/shaders/raw10_unpack.comp` (mergeLofic), `pipeline/RawCpuUploadPool.cpp` (gpuUnpack), `FrameSubmitCoordinator.cpp` (loficView) | de0fa778 | 17U; needs the same module |
+| LOFIC exposure at the shutter, gyro frame selection, merged viewfinder | `lofic/LoficSaver.kt` (optimalExposure), `lofic/LoficMotion.kt`, `cpp/imaging/LoficViewfinderMerge.h`, `native/raw_ingress/shaders/raw10_unpack.comp` (mergeLofic), `pipeline/RawCpuUploadPool.cpp` (gpuUnpack), `FrameSubmitCoordinator.cpp` (loficView) | de0fa778 | 17U; needs the same module |
 | LOFIC multi-frame (consecutive pairs, stacked) | `cpp/imaging/LoficStack.h`, `cpp/imaging/LoficGrab` (follow), `jni/LoficJni.cpp` (stack*), `lofic/LoficSaver.kt` (Burst, moreFrames) | e9a448c4 | 17U; needs the same module |
 | Digital zoom | `cpp/camera/DigitalZoom.h`, `encoding/jpeg/JpegAspectCrop.h` (zoomCrop, resizePlanes), `JpegCaptureWriter.cpp`, `native/video_pipeline` (videoZoomRect), `settings/model/DigitalZoomSettings.kt`, `ui/CaptureViewfinder.kt`, `ui/FocusControls.kt` | c180a45b | Generic (checked on the 17U only) |
 | Capture screen: values under the picture, panel beside it held sideways, recording clock, camera switch, codec shortcut, surfaces | `ui/ClassicCaptureLayout.kt` (ValuesBelowPicture, turnedPanel), `ui/CaptureControls.kt` (RecordingClock), `ui/LensGroups.kt` (CameraSideSwitch), `ui/CaptureTopBar.kt`, `ui/VideoTimingMonitor.kt`, `ui/CaptureTokens.kt` (CaptureFlat), `settings/model/LensDoubleTapSettings.kt` | 6eca3142, 96a073fc | Generic (checked on the 17U only) |

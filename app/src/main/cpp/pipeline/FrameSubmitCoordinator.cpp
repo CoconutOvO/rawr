@@ -851,8 +851,10 @@ rawrcam::vulkan::ImportedRaw& FrameSubmitCoordinator::ingestRaw(const SubmitPara
                                               rowStride);
             }
             // The gain of the last viewfinder frame sizes the merged range (LoficViewfinderMerge.h).
+            const int32_t frameIso =
+                params.metadata && params.metadata->sensitivity > 0 ? params.metadata->sensitivity : 0;
             rawrcam::vulkan::ImportedRaw& raw =
-                cpuUpload_.gpuUnpack(slotIndex, camera, 14u, int64_t(params.timestampNs), lastRepeatingGain_);
+                cpuUpload_.gpuUnpack(slotIndex, camera, 14u, int64_t(params.timestampNs), lastRepeatingGain_, frameIso);
             if (!packed14GpuUnpackLogged_) {
                 packed14GpuUnpackLogged_ = true;
                 const std::string line = "RAW_INGRESS_GPU_UNPACK format=RAW14_PACKED rowStrideBytes=" + std::to_string(rowStride);
@@ -1807,6 +1809,8 @@ float FrameSubmitCoordinator::previewPostGain(const rawrcam::metadata::FrameMeta
     // not follow them: the viewfinder flashed bright, dipped, then flickered every other frame. From the shot's first
     // frame until the exposure settles back near the viewfinder's own, every frame is shown at the brightness the
     // viewfinder had just before the shutter (its exposure x gain held), and none of them reseeds that.
+    // Live LOFIC ETTR can run up to +7 EV above the display target (e.g. Highlight -5 EV + sensor lift).
+    const auto loficGainFloor = [](bool live) { return live ? 1.0f / 128.0f : 1.0f / 32.0f; };
     if (rawrcam::imaging::LoficGrab::instance().shotViewfinderExposure(metadata.sensitivity, metadata.exposureTimeNs) > 0.0)
         loficHoldFrames_ = 60;  // 2 s at the most
     if (loficHoldFrames_ > 0 && lastRepeatingExposure_ > 0.0) {
@@ -1821,10 +1825,12 @@ float FrameSubmitCoordinator::previewPostGain(const rawrcam::metadata::FrameMeta
             loficHoldFrames_ = 0;
         } else {
             --loficHoldFrames_;
-            const float held = std::clamp(lastRepeatingGain_ * float(lastRepeatingExposure_ / exposure), 1.0f / 32.0f,
-                                          tonemap::kMaxAePostGain);
+            const bool live = rawrcam::imaging::LoficGrab::instance().exposureIntent().liveMeterEnabled;
+            const float held = std::clamp(lastRepeatingGain_ * float(lastRepeatingExposure_ / exposure),
+                                          loficGainFloor(live), tonemap::kMaxAePostGain);
             LOGI("LOFIC_HOLD iso=%d exposureNs=%lld gain=%.3f -> %.3f", (int)metadata.sensitivity,
                  (long long)metadata.exposureTimeNs, double(gain), double(held));
+            rawrcam::imaging::LoficGrab::instance().noteViewfinderExposure(exposure, held);
             return held;
         }
     }
@@ -1838,13 +1844,21 @@ float FrameSubmitCoordinator::previewPostGain(const rawrcam::metadata::FrameMeta
         // moves the viewfinder within a second.
         if (rawrcam::imaging::LoficGrab::instance().active()) {
             const double product = double(gain) * exposure;
-            if (!(loficShownProduct_ > 0.0)) loficShownProduct_ = product;
+            const bool live = rawrcam::imaging::LoficGrab::instance().exposureIntent().liveMeterEnabled;
+            if (live)
+                loficShownProduct_ = rawrcam::imaging::loficPreviewProduct(loficShownProduct_, product, loficShownNs_,
+                                                                         metadata.timestampNs);
+            else if (!(loficShownProduct_ > 0.0)) loficShownProduct_ = product;
             else loficShownProduct_ = std::exp(std::log(loficShownProduct_) + 0.06 * (std::log(product) - std::log(loficShownProduct_)));
-            const float shown = std::clamp(float(loficShownProduct_ / exposure), 1.0f / 32.0f, tonemap::kMaxAePostGain);
+            loficShownNs_ = metadata.timestampNs;
+            const float shown = std::clamp(float(loficShownProduct_ / exposure), loficGainFloor(live), tonemap::kMaxAePostGain);
             lastRepeatingGain_ = shown;
+            // Publish the gain actually shown after smoothing for the next DNG's exposure compensation.
+            rawrcam::imaging::LoficGrab::instance().noteViewfinderExposure(exposure, shown);
             return shown;
         }
         loficShownProduct_ = 0.0;
+        loficShownNs_ = 0;
         return gain;
     }
     if (lastRepeatingExposure_ <= 0.0) return gain;

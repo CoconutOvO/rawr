@@ -38,6 +38,7 @@
 #include "jni/DevelopSettingsReader.h"
 #include "tonemap/ColorRenderProfile.h"
 #include "renderer/ExifTranspose.h"
+#include "renderer/LoficRenderExposure.h"
 #include "renderer/RendererEngine.h"
 #include "renderer/SceneKeyMeter.h"
 #include "vulkan/VulkanDispatch.h"
@@ -89,7 +90,7 @@ std::shared_ptr<Session> get(jlong id) {
 // Editor shadow-lift mode: the camera's auto-key curve for that mode, from
 // the stored key when the camera metered, else from this DNG's own meter.
 // No override keeps the captured adaptive tone exactly.
-void resolveAdaptiveTone(Session& s, rawrcam::renderer::RenderOptions& o) {
+void resolveAdaptiveTone(Session& s, rawrcam::renderer::RenderOptions& o, float loficExtraEv) {
     // Local tone mapping replaces the adaptive curve, as at capture.
     if (rawr::local_tone::fusionActive(o.context.tonemapParams.localTone.shadowsEv)) {
         o.context.tonemapParams.adaptiveTone = {};
@@ -115,6 +116,12 @@ void resolveAdaptiveTone(Session& s, rawrcam::renderer::RenderOptions& o) {
             o.shading, s.source.wb,
             rawrcam::renderer::measureSceneKey(s.source, o.shading, s.source.wb,
                                                rawrcam::color::math::cameraToWorkingColumnMajor(s.source.cameraToSrgb))};
+    if (loficExtraEv > 0 && s.measuredKey->key) {
+        const auto& key = *s.measuredKey->key;
+        tone.adaptiveTone = rawrcam::renderer::loficAutoKey(key.keyEv, key.highlightEv, tone.aePostGain,
+                                                           loficExtraEv, policy);
+        return;
+    }
     tone.adaptiveTone = s.measuredKey->key ? rawrcam::color::autoKeyCurve(s.measuredKey->key->keyEv,
                                                                           s.measuredKey->key->highlightEv,
                                                                           std::max(tone.aePostGain, 1.0e-6f), policy)
@@ -398,6 +405,7 @@ Java_com_rawr_camera_renderer_RendererNative_render(JNIEnv* e, jobject, jlong id
         // meter finds no key: as a floor it overexposed longer exposures.
         // A LOFIC merge in 16-bit integers (02/12 on) is metered the same way.
         // A multi-lens DNG (meterSceneKey) too: one exposure for the three lenses, each brought to the target here.
+        float loficExtraEv = 0.0f;
         if (!s->source.rawr && (s->source.info().sample_format == TINYDNG_SAMPLEFORMAT_IEEEFP ||
                                 s->source.loficMerge() || o.meterSceneKey)) {
             if (!s->measuredKey || s->measuredKey->shading != o.shading || s->measuredKey->whiteBalance != s->source.wb)
@@ -409,7 +417,7 @@ Java_com_rawr_camera_renderer_RendererNative_render(JNIEnv* e, jobject, jlong id
             auto& tone = o.context.tonemapParams;
             if (s->measuredKey->key && std::isfinite(s->measuredKey->key->keyEv)) {
                 constexpr float kMaxGain = 64.0f;
-                const float base = std::clamp(float(tone.aePostGain), 1.0e-6f, kMaxGain);
+                float base = std::clamp(float(tone.aePostGain), 1.0e-6f, kMaxGain);
                 // Rawr 17U fork: a multi-lens DNG is brought to the key the camera's own photos get: dim scenes
                 // keep the camera's night look (rawr_ae, from the DNG's exposure), plus the EV it was taken with.
                 float keyOffsetEv = 0.0f;
@@ -460,6 +468,12 @@ Java_com_rawr_camera_renderer_RendererNative_render(JNIEnv* e, jobject, jlong id
                     loficBiasEv = propFloat("debug.rawr.lofic_key_ev", 0.0f, -4.0f, 4.0f);
                     loficMetered = propFloat("debug.rawr.lofic_anchor", 1.0f, 0.0f, 1.0f) >= 0.5f;
                     loficAnchorEv = propFloat("debug.rawr.lofic_anchor_ev", 1.1f, -4.0f, 4.0f);
+                    // A LOFIC baseline can include nearly 8 stops of sensor headroom
+                    // in addition to the viewfinder's 6 stops. Recipes cap aePostGain at 64.
+                    const auto& raw = s->source.info().raw;
+                    if (!o.meterSceneKey && loficMetered && base == kMaxGain && raw.has_baseline_exposure &&
+                        std::isfinite(raw.baseline_exposure) && raw.baseline_exposure > 6.0)
+                        base = std::exp2(std::min(float(raw.baseline_exposure), 14.0f));
                     __android_log_print(ANDROID_LOG_INFO, "RawrRenderer",
                                         "LOFIC_DNG_KEY base=%.2f biasEv=%.2f metered=%d anchorEv=%.2f",
                                         double(base), double(loficBiasEv), int(loficMetered), double(loficAnchorEv));
@@ -489,14 +503,14 @@ Java_com_rawr_camera_renderer_RendererNative_render(JNIEnv* e, jobject, jlong id
                                                  : std::max(1.0f, std::min(keyed, brightCap));
                 tone.aePostGain = std::clamp(wanted, (o.meterSceneKey || loficDown) ? 0.125f : 1.0f,
                                              o.meterSceneKey ? 8.0f : kMaxGain);  // multi-lens: 3 EV at most
-                // Past the gain limit the rest goes to the render exposure (after
-                // the shadow lift in tonemap.comp), at most 3 EV; with local tone
-                // mapping on (the import's default) at most 1 EV: its shadow lift
-                // does the rest and its highlight protection (2 EV) keeps the
-                // window in range (r8: 0 EV left the AE shots at median 60/255).
-                const float extraEv = std::clamp(std::log2(wanted / float(tone.aePostGain)), 0.0f,
-                                                 o.meterSceneKey ? 0.0f :
-                                                 rawr::local_tone::fusionActive(tone.localTone.shadowsEv) ? 1.0f : 3.0f);
+                // Carry metered LOFIC exposure through the gain limit independently
+                // of shadow lift. Keep the existing limits on scene-keyed imports.
+                const bool meteredMerge = loficDown && loficMetered && !o.meterSceneKey;
+                const float residual = std::max(0.0f, std::log2(wanted / float(tone.aePostGain)));
+                const float keyedLimit = o.meterSceneKey ? 0.0f :
+                    rawr::local_tone::fusionActive(tone.localTone.shadowsEv) ? 1.0f : 3.0f;
+                const float extraEv = meteredMerge ? residual : std::min(residual, keyedLimit);
+                if (meteredMerge) loficExtraEv = extraEv;
                 tone.exposureEV += extraEv;
                 if (o.context.ultraHdrEnabled)
                     o.context.gainmapParams.hdrExposure =
@@ -511,7 +525,7 @@ Java_com_rawr_camera_renderer_RendererNative_render(JNIEnv* e, jobject, jlong id
                                     double(extraEv));
             }
         }
-        resolveAdaptiveTone(*s, o);
+        resolveAdaptiveTone(*s, o, loficExtraEv);
         const auto proxyPath = path + ".proxy";
         if (o.bayerBin2x) path += "-natural2x-f32-v1";
         // Calibration participates in both binning and demosaic cache identity.

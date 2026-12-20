@@ -3,6 +3,7 @@
 #include "color/ExposureNormalizer.h"
 #include "color/HdrHeadroomMeter.h"
 #include "color/RawrAutoExposure.h"
+#include "imaging/LoficAutoExposure.h"
 
 #include <atomic>
 #include <mutex>
@@ -111,11 +112,15 @@ class SessionFrameCallbacks final : public pipeline::FrameLifecyclePort,
     NightProbe probe_;
     std::atomic<bool> nightProbeActive_{false};
     rawrcam::color::rawr_ae::Controller rawrAe_;
+    rawrcam::imaging::lofic_ae::LiveController loficAe_;
+    rawrcam::imaging::lofic_ae::PreviewIso loficPreviewIso_;
+    rawrcam::color::rawr_ae::ExposureFilter loficNormal_;
+    std::uint32_t loficAeLogCounter_ = 0;
     std::uint64_t rawrAeCameraGeneration_ = 0;
     bool rawrAeEngaged() const;
     // WB sampler: turns the measured sample into a Manual WB request. Rawr 17U fork.
     void updateWbPick(const image_scopes::SceneExposureStatsData* stats);
-    void updateRawrAe(const image_scopes::SceneExposureStatsData* stats, float clipLuma,
+    void updateRawrAe(const image_scopes::SceneExposureStatsData* stats, float clipLuma, float meterScale,
                       const rawrcam::metadata::FrameMetadataSnapshot& metadata, std::uint64_t timestampNs);
     void updateHdrHeadroom(const image_scopes::SceneExposureStatsData* stats, float clipLuma,
                            const rawrcam::metadata::FrameMetadataSnapshot& metadata, std::uint64_t timestampNs);
