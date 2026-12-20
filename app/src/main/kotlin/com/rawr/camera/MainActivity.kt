@@ -473,8 +473,9 @@ class MainActivity : ComponentActivity() {
             renderer.awaitReady()
             if (!started || generation != startGeneration) return@launch
             // Rawr 17U fork (Paulo): JPEGs from the background queue (multi-lens camera, LOFIC) keep rendering behind
-            // the camera instead of taking the screen to the Renderer.
-            if ((renderer.busy.value && !com.rawr.camera.lofic.LoficJpegQueue.working) || renderer.hasInterruptedExport()) {
+            // the camera instead of taking the screen to the Renderer. While the queue works, its job is in "Rendering",
+            // which hasInterruptedExport() also counts (Dec 20: back from Settings mid-render opened the Renderer).
+            if ((renderer.busy.value || renderer.hasInterruptedExport()) && !com.rawr.camera.lofic.LoficJpegQueue.working) {
                 startActivity(Intent(this@MainActivity, com.rawr.camera.renderer.RendererActivity::class.java))
                 return@launch
             }
