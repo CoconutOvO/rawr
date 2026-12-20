@@ -11,7 +11,6 @@ import android.provider.MediaStore
 import android.util.Log
 import android.util.Rational
 import com.rawr.camera.BuildConfig
-import java.io.BufferedOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -519,17 +518,15 @@ internal object LoficSaver {
         val sh = IntArray(width)
         val lb = LoficBlack.long()
         val sb = LoficBlack.short()
-        (resolver.openOutputStream(uri) ?: error("no output stream")).use { raw ->
-            BufferedOutputStream(raw, 1 shl 20).use { out ->
-                val nativeReady = mergeReport != null || stackReport != null
-                writer.write(out) { y, row ->
-                    val merged = nativeReady &&
-                        LoficNative.stackRow(y, ratio.k.toFloat(), ramp.lo.toFloat(), ramp.hi.toFloat(), row)
-                    if (!merged) {
-                        LoficMerge.unpackLong(longBytes, y, l, lb)
-                        LoficMerge.unpackShort(shortBytes, y, sh, sb)
-                        LoficMerge.mergeRow(l, sh, ratio.k, row, ramp.lo, ramp.hi)
-                    }
+        val declaredWhite = (resolver.openOutputStream(uri) ?: error("no output stream")).use { raw ->
+            val nativeReady = mergeReport != null || stackReport != null
+            writer.write(raw) { y, row ->
+                val merged = nativeReady &&
+                    LoficNative.stackRow(y, ratio.k.toFloat(), ramp.lo.toFloat(), ramp.hi.toFloat(), row)
+                if (!merged) {
+                    LoficMerge.unpackLong(longBytes, y, l, lb)
+                    LoficMerge.unpackShort(shortBytes, y, sh, sb)
+                    LoficMerge.mergeRow(l, sh, ratio.k, row, ramp.lo, ramp.hi)
                 }
             }
         }
@@ -541,7 +538,7 @@ internal object LoficSaver {
         val module = ratio.measured && ratio.k > 0.75 * model && ratio.k < 1.25 * model
         Log.i(TAG, ("LOFIC_PHOTO_SAVED name=$name rows=$rows k=%.1f measured=${ratio.measured} samples=${ratio.samples} " +
             "model=%.1f iso=$iso exposureNs=$exposureNs headroom=%.2f aeExtraEv=${"%.2f".format(Locale.ROOT, extraEv)} module=$module result=${if (matched) "matched" else "unconfirmed"} " +
-            "frames=${"%.2f".format(Locale.ROOT, stackFrames)} jpeg=$jpeg neutral=${neutralValues.joinToString(",") { "%.3f".format(Locale.ROOT, it) }}")
+            "frames=${"%.2f".format(Locale.ROOT, stackFrames)} white=$declaredWhite jpeg=$jpeg neutral=${neutralValues.joinToString(",") { "%.3f".format(Locale.ROOT, it) }}")
             .format(Locale.ROOT, ratio.k, model, headroom))
         // Rawr 17U fork: per-channel black measurement (lens covered: the Long's real black per channel) and the
         // blacks in use, for the black calibration.

@@ -127,8 +127,11 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   is four consecutive pairs stacked onto the steadiest one, the Long and the Short with the same alignment, averaged
   only where they agree within the noise (less noise in smooth areas, no ghosts, detail untouched). The viewfinder shows the Long and the Short merged, so highlights above
   the Long's clip keep their colour. Noise model, merge gain and merge band from measurements on the 17U. The DNG
-  is 16-bit float by default in Anton's layout (black 8, white 64000, finer steps in the shadows than integers);
-  with Settings "LOFIC DNG as 16-bit float" off it follows the layout Ed specified, 16-bit integers with black 1024
+  is 16-bit float by default in Anton's layout (black 8, full scale 64000). For dim frames above +6 EV
+  BaselineExposure, Rawr can lower the declared white by up to three unused stops to avoid posterization
+  in Lightroom Mobile. It checks the brightest stored sample and adjusts BaselineExposure and NoiseProfile
+  together, preserving the pixel data. The Renderer carries gain above 64× into render exposure.
+  With Settings "LOFIC DNG as 16-bit float" off it follows the layout Ed specified, 16-bit integers with black 1024
   and white 65535. Both keep the noise under black and have lens shading corrected in their values. **Second
   phase** by Anton Tretiakov (@designation-zero, PR #17, in testing): where a colour clips in the Long, it is rebuilt
   from the colours still clean in the Long instead of the noisier Short, with a merge ramp that follows the noise;

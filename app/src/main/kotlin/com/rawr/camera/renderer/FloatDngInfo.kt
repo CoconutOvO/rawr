@@ -12,7 +12,8 @@ import java.nio.ByteOrder
  * BaselineExposure. Read from the TIFF header only; null when the file is not a
  * readable TIFF.
  */
-internal data class FloatDngInfo(val floatSamples: Boolean, val baselineExposure: Double?, val lofic: Boolean = false) {
+internal data class FloatDngInfo(val floatSamples: Boolean, val baselineExposure: Double?, val lofic: Boolean = false,
+                                 val noiseSlope: Double? = null, val noiseOffset: Double? = null) {
     /** A LOFIC merge in either encoding, or any float DNG: the renderer's float-DNG treatment. */
     val loficLike: Boolean get() = floatSamples || lofic
 
@@ -20,6 +21,7 @@ internal data class FloatDngInfo(val floatSamples: Boolean, val baselineExposure
         private const val SAMPLE_FORMAT = 339
         private const val BASELINE_EXPOSURE = 50730
         private const val UNIQUE_CAMERA_MODEL = 50708
+        private const val NOISE_PROFILE = 51041
 
         fun read(file: File): FloatDngInfo? = try {
             RandomAccessFile(file, "r").use { raf ->
@@ -45,6 +47,8 @@ internal data class FloatDngInfo(val floatSamples: Boolean, val baselineExposure
                 var floatSamples = false
                 var baseline: Double? = null
                 var lofic = false
+                var slope: Double? = null
+                var noise: Double? = null
                 for (i in 0 until count) {
                     val at = i * 12
                     val tag = e.getShort(at).toInt() and 0xffff
@@ -65,7 +69,15 @@ internal data class FloatDngInfo(val floatSamples: Boolean, val baselineExposure
                             }
                             lofic = String(text, Charsets.US_ASCII).contains("/ LOFIC ")
                         }
-                    } else if (tag == BASELINE_EXPOSURE && type == 10) {
+                    } else if (tag == NOISE_PROFILE && type == 12 && e.getInt(at + 4) == 6) {
+                        val offset = e.getInt(at + 8).toLong() and 0xffffffffL
+                        if (offset + 48 <= raf.length()) {
+                            raf.seek(offset + 16) // Second pair of TIFF DOUBLEs is green.
+                            val pair = ByteBuffer.wrap(ByteArray(16).also { raf.readFully(it) }).order(order)
+                            slope = pair.double
+                            noise = pair.double
+                        }
+                    } else if (tag == BASELINE_EXPOSURE && type == 10 && e.getInt(at + 4) == 1) {
                         val offset = e.getInt(at + 8).toLong() and 0xffffffffL
                         if (offset + 8 <= raf.length()) {
                             val value = ByteArray(8)
@@ -77,7 +89,7 @@ internal data class FloatDngInfo(val floatSamples: Boolean, val baselineExposure
                         }
                     }
                 }
-                FloatDngInfo(floatSamples, baseline?.takeIf { it.isFinite() }, lofic)
+                FloatDngInfo(floatSamples, baseline?.takeIf { it.isFinite() }, lofic, slope, noise)
             }
         } catch (ignored: java.io.IOException) {
             null

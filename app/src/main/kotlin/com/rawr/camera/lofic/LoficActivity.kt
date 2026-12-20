@@ -49,7 +49,6 @@ import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import com.rawr.camera.BuildConfig
-import java.io.BufferedOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -903,16 +902,14 @@ class LoficActivity : Activity() {
             val lb = LoficBlack.long()
             val sb = LoficBlack.short()
             (contentResolver.openOutputStream(uri) ?: error("no output stream")).use { raw ->
-                BufferedOutputStream(raw, 1 shl 20).use { out ->
-                    val nativeReady = mergeReport != null
-                    writer.write(out) { y, row ->
-                        val merged = nativeReady &&
-                            LoficNative.stackRow(y, ratio.k.toFloat(), ramp.lo.toFloat(), ramp.hi.toFloat(), row)
-                        if (!merged) {
-                            LoficMerge.unpackLong(longBytes, y, l, lb)
-                            LoficMerge.unpackShort(shortBytes, y, sh, sb)
-                            LoficMerge.mergeRow(l, sh, ratio.k, row, ramp.lo, ramp.hi)
-                        }
+                val nativeReady = mergeReport != null
+                writer.write(raw) { y, row ->
+                    val merged = nativeReady &&
+                        LoficNative.stackRow(y, ratio.k.toFloat(), ramp.lo.toFloat(), ramp.hi.toFloat(), row)
+                    if (!merged) {
+                        LoficMerge.unpackLong(longBytes, y, l, lb)
+                        LoficMerge.unpackShort(shortBytes, y, sh, sb)
+                        LoficMerge.mergeRow(l, sh, ratio.k, row, ramp.lo, ramp.hi)
                     }
                 }
             }
