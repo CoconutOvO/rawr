@@ -873,7 +873,7 @@ class NativeCaptureScreenController(
             // Not on the full-size (50 MP / 200 MP) routes: their frames don't come through as one packed RAW.
             if (state.value.fullSizeCapture) {
                 android.util.Log.i("RawrCombine", "COMBINE_REFUSED full-size route")
-                drive.finished("not on 50 MP")
+                drive.finished("NOT ON 50 MP")
                 return
             }
             coordinator.combineArm(kind, COMBINE_PREVIEW_WIDTH)
@@ -898,7 +898,7 @@ class NativeCaptureScreenController(
                 android.util.Log.i("RawrCombine", "COMBINE_SHOT kind=$name n=$shot kept=$ok status=${coordinator.combineStatus().joinToString(",")}")
                 if (!ok) {
                     coordinator.combineDisarm()
-                    drive.finished("photo $shot not kept")
+                    drive.finished("NOT KEPT")
                     return@launch
                 }
                 if (shot == 1) {
@@ -912,20 +912,20 @@ class NativeCaptureScreenController(
                 while (coordinator.stillCaptureHoldsCamera()) delay(100L)
                 if (!coordinator.combineRequestResult()) {
                     coordinator.combineDisarm()
-                    drive.finished("no result")
+                    drive.finished("NO RESULT")
                     return@launch
                 }
                 com.rawr.camera.storage.CaptureFileNames.setNextStillSuffix("_$name")
                 enqueueStillCapture(token)
                 delay(1_500L)
-                drive.finished("$name saved")
+                drive.finished("$name · SAVED")
             } finally {
                 withContext(NonCancellable) {
                     drive.shooting = false
                     com.rawr.camera.storage.CaptureFileNames.setNextStillSuffix("")
                     if (drive.run.value?.busy == true) {
                         coordinator.combineDisarm()
-                        drive.finished("stopped")
+                        drive.finished("STOPPED")
                     }
                 }
             }
@@ -936,7 +936,7 @@ class NativeCaptureScreenController(
         if (combineJob?.isActive == true) return
         if (com.rawr.camera.burst.CombineDrive.run.value == null) return
         coordinator.combineDisarm()
-        com.rawr.camera.burst.CombineDrive.finished("cancelled")
+        com.rawr.camera.burst.CombineDrive.finished("CANCELLED")
     }
 
     // ---- DRIVE on BRACKET (Rawr 17U fork; the idea and choices from apos-fandango's rawr-xiaomi14u) ----------------

@@ -2181,5 +2181,13 @@
  "Lightning": "Relámpago",
  "AUTO TRIGGER": "DISPARO AUTOMÁTICO",
  "Trigger": "Disparo",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Restablecer: tocar devuelve esta cámara a Auto - modo de exposición, ISO, obturador, EV, WB y enfoque. Las otras cámaras mantienen lo que tenían. Cada cámara se reabre como la dejaste, incluso tras cerrar la app. - y el MTR de esta fila vuelve a Matrix y el SHUT a Auto."
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Restablecer: tocar devuelve esta cámara a Auto - modo de exposición, ISO, obturador, EV, WB y enfoque - y el MTR de esta fila a Matrix y el SHUT a Auto. Las otras cámaras mantienen lo que tenían. Cada cámara se reabre como la dejaste, incluso tras cerrar la app.",
+ "Shows only where the camera has S/I priority itself (else: Auto Exposure Rawr).": "Solo aparece donde la propia cámara tiene prioridad S/I (si no: Auto Exposure Rawr).",
+ "NOT ON 50 MP": "NO EN 50 MP",
+ "NOT KEPT": "NO GUARDADA",
+ "NO RESULT": "SIN RESULTADO",
+ "SAVED": "GUARDADA",
+ "STOPPED": "DETENIDO",
+ "CANCELLED": "CANCELADO",
+ "RACK": "RACK"
 }

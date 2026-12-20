@@ -2181,5 +2181,13 @@
  "Lightning": "Éclair",
  "AUTO TRIGGER": "DÉCLENCHEMENT AUTO",
  "Trigger": "Déclench.",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Réinitialiser : un appui remet cet appareil en Auto - mode d'exposition, ISO, obturateur, EV, WB et mise au point. Les autres gardent leurs valeurs. Chaque caméra rouvre comme vous l'avez laissée, même après fermeture de l'app. - et le MTR de cette ligne revient à Matrix, le SHUT à Auto."
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Réinitialiser : un appui remet cet appareil en Auto - mode d'exposition, ISO, obturateur, EV, WB et mise au point - et le MTR de cette ligne sur Matrix, le SHUT sur Auto. Les autres gardent leurs valeurs. Chaque caméra rouvre comme vous l'avez laissée, même après fermeture de l'app.",
+ "Shows only where the camera has S/I priority itself (else: Auto Exposure Rawr).": "N'apparaît que là où l'appareil a lui-même la priorité S/I (sinon : Auto Exposure Rawr).",
+ "NOT ON 50 MP": "PAS EN 50 MP",
+ "NOT KEPT": "NON GARDÉE",
+ "NO RESULT": "AUCUN RÉSULTAT",
+ "SAVED": "ENREGISTRÉE",
+ "STOPPED": "ARRÊTÉ",
+ "CANCELLED": "ANNULÉ",
+ "RACK": "RACK"
 }

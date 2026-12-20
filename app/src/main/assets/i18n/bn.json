@@ -2551,5 +2551,13 @@
  "Lightning": "বিদ্যুৎ",
  "AUTO TRIGGER": "অটো ট্রিগার",
  "Trigger": "ট্রিগার",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "রিসেট: ট্যাপ করলে এই ক্যামেরা অটোতে ফিরে যায় - এক্সপোজার মোড, ISO, শাটার, EV, WB ও ফোকাস। অন্য ক্যামেরাগুলো তাদের ছিল তাই রাখে। অ্যাপ বন্ধ করার পরও প্রতিটি ক্যামেরা আপনার রেখে যাওয়া অবস্থায় খোলে। - এবং এই সারির MTR Matrix-এ, SHUT Auto-তে ফেরে।"
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "রিসেট: ট্যাপ করলে এই ক্যামেরা অটোতে ফিরে যায় - এক্সপোজার মোড, ISO, শাটার, EV, WB ও ফোকাস - এবং এই সারির MTR Matrix-এ, SHUT Auto-তে। অন্য ক্যামেরাগুলো তাদের ছিল তাই রাখে। অ্যাপ বন্ধ করার পরও প্রতিটি ক্যামেরা আপনার রেখে যাওয়া অবস্থায় খোলে।",
+ "Shows only where the camera has S/I priority itself (else: Auto Exposure Rawr).": "শুধু সেখানেই দেখায় যেখানে ক্যামেরার নিজেরই S/I অগ্রাধিকার আছে (না হলে: Auto Exposure Rawr)।",
+ "NOT ON 50 MP": "50 MP-তে নয়",
+ "NOT KEPT": "রাখা হয়নি",
+ "NO RESULT": "কোনো ফল নেই",
+ "SAVED": "সংরক্ষিত",
+ "STOPPED": "থামানো হয়েছে",
+ "CANCELLED": "বাতিল",
+ "RACK": "RACK"
 }

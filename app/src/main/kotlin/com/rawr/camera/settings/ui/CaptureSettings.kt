@@ -173,12 +173,13 @@ internal fun CaptureSettings(state: SettingsUiState, dispatch: SettingsDispatch)
                 selected = priorityStyle,
                 values = com.rawr.camera.model.PriorityToggleStyle.entries,
                 label = { it.label },
+                // The note and the text are translated apart (the row translates the whole only when it is one text).
                 supportingText = (if (priorityStyle != com.rawr.camera.model.PriorityToggleStyle.OFF &&
-                    !state.values.rawrAe.enabled) "Shows only where the camera has S/I priority itself (else: Auto Exposure Rawr). " else "") +
-                    "One tap switches between ISO priority (static scenes) and shutter priority (motion), each " +
+                    !state.values.rawrAe.enabled) tr("Shows only where the camera has S/I priority itself (else: Auto Exposure Rawr).") + " " else "") +
+                    tr("One tap switches between ISO priority (static scenes) and shutter priority (motion), each " +
                     "with the value below. Top bar: a button next to the timer (long press: back to Auto). Exposure cell: " +
                     "an S or I tab on the fixed cell. Photo mode only. On phones whose camera has no shutter or ISO " +
-                    "priority of its own (the 14 Ultra) it needs Auto Exposure: Rawr.",
+                    "priority of its own (the 14 Ultra) it needs Auto Exposure: Rawr."),
                 testTag = SettingsTestTags.row("Capture", "priority_toggle_style"),
                 onSelect = { dispatch.invoke(SetPriorityToggleStyle(it.id)) }
             )

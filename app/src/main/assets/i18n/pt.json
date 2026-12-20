@@ -2155,10 +2155,10 @@
  "Lightning · High": "Relâmpago · Alta",
  "AUTO · MOTION": "AUTO · MOVIMENTO",
  "AUTO · LIGHTNING": "AUTO · RELÂMPAGO",
- "Black-and-white film, printed on a black-and-white paper (Multigrade RC), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Filme a preto e branco, impresso num papel a preto e branco (Multigrade RC), escolhido automaticamente. Polaroid 553 e Polapan Pro 100 são impressões instantâneas, sem papel. Toque para usar, mantenha premido para ver no visor.",
+ "Black-and-white film, printed on a black-and-white paper (Multigrade RC), chosen on its own. Polaroid 553 and Polapan Pro 100 are instant prints, with no paper. Tap to use, hold to see it on the viewfinder.": "Filme a preto e branco, impresso num papel a preto e branco (Multigrade RC), escolhido automaticamente. Polaroid 553 e Polapan Pro 100 são impressões instantâneas, sem papel. Toca para usar, mantém premido para ver no visor.",
  "Spot": "Ponto",
  "Meters a small spot where you tap to focus (in A). Drag the AE circle to meter elsewhere": "Mede um pequeno ponto onde tocas para focar (em A). Arrasta o círculo AE para medir noutro sítio",
- "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "Tira a foto sozinho no modo Foto: MOVIMENTO quando algo se mexe no enquadramento (animais, um carro a passar, um salto), RELÂMPAGO quando todo o enquadramento fica mais claro de repente (relâmpagos, fogo de artifício). Mantenha o telemóvel imóvel num tripé ou apoio. Baixa, Média ou Alta indica a mudança mínima que o faz disparar. Enquanto estiver ligado, aparece um indicador no visor. Começa a observar 3 s depois de ser ligado ou de voltar ao visor. Não funciona no Night.",
+ "Takes the photo by itself in Photo mode: MOTION when something moves in the frame (wildlife, a passing car, a jump), LIGHTNING when the whole frame flashes brighter (lightning, fireworks). Hold the phone still on a tripod or a support. Low, Medium or High is how small a change fires it. While it is on, a badge shows on the viewfinder. It starts watching 3 s after it is turned on or the viewfinder comes back. Not in Night.": "Tira a foto sozinho no modo Foto: MOVIMENTO quando algo se mexe no enquadramento (animais, um carro a passar, um salto), RELÂMPAGO quando todo o enquadramento fica mais claro de repente (relâmpagos, fogo de artifício). Mantém o telemóvel imóvel num tripé ou apoio. Baixa, Média ou Alta indica a mudança mínima que o faz disparar. Enquanto estiver ligado, aparece um indicador no visor. Começa a observar 3 s depois de ser ligado ou de voltar ao visor. Não funciona no Night.",
  "AUTO · OFF IN NIGHT": "AUTO · DESLIGADO NO NIGHT",
  "Timer": "Temporizador",
  "TIMER · AUTO": "TEMPORIZADOR · AUTO",
@@ -2181,5 +2181,13 @@
  "Lightning": "Relâmpago",
  "AUTO TRIGGER": "DISPARO AUTOMÁTICO",
  "Trigger": "Disparo",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Reset: um toque põe esta câmara de volta em Auto - modo de exposição, ISO, obturador, EV, WB e foco. As outras câmaras mantêm o que tinham. Cada câmara volta a abrir como a deixou, mesmo depois de fechar a app. - e o MTR desta linha volta a Matrix e o SHUT a Auto."
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Reset: um toque põe esta câmara de volta em Auto - modo de exposição, ISO, obturador, EV, WB e foco - e o MTR desta linha em Matrix e o SHUT em Auto. As outras câmaras mantêm o que tinham. Cada câmara volta a abrir como a deixou, mesmo depois de fechar a app.",
+ "Shows only where the camera has S/I priority itself (else: Auto Exposure Rawr).": "Só aparece onde a própria câmara tem prioridade S/I (senão: Auto Exposure Rawr).",
+ "NOT ON 50 MP": "NÃO EM 50 MP",
+ "NOT KEPT": "NÃO GUARDADA",
+ "NO RESULT": "SEM RESULTADO",
+ "SAVED": "GUARDADA",
+ "STOPPED": "PARADO",
+ "CANCELLED": "CANCELADO",
+ "RACK": "RACK"
 }

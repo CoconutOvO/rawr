@@ -2181,5 +2181,13 @@
  "Lightning": "Блискавка",
  "AUTO TRIGGER": "АВТОСПУСК",
  "Trigger": "Спуск",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Скинути: дотик повертає цю камеру в Авто - режим експозиції, ISO, витримку, EV, WB і фокус. Інші камери зберігають своє. Кожна камера відкривається такою, як ви її лишили, навіть після закриття застосунку. - а MTR цього рядка повертається до Matrix, SHUT до Auto."
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Скинути: дотик повертає цю камеру в Авто - режим експозиції, ISO, витримку, EV, WB і фокус - а MTR цього рядка до Matrix, SHUT до Auto. Інші камери зберігають своє. Кожна камера відкривається такою, як ви її лишили, навіть після закриття застосунку.",
+ "Shows only where the camera has S/I priority itself (else: Auto Exposure Rawr).": "Показується лише там, де сама камера має пріоритет S/I (інакше: Auto Exposure Rawr).",
+ "NOT ON 50 MP": "НЕ НА 50 МП",
+ "NOT KEPT": "НЕ ЗБЕРЕЖЕНО",
+ "NO RESULT": "НЕМАЄ РЕЗУЛЬТАТУ",
+ "SAVED": "ЗБЕРЕЖЕНО",
+ "STOPPED": "ЗУПИНЕНО",
+ "CANCELLED": "СКАСОВАНО",
+ "RACK": "RACK"
 }

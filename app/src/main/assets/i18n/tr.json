@@ -2551,5 +2551,13 @@
  "Lightning": "Şimşek",
  "AUTO TRIGGER": "OTOMATİK TETİK",
  "Trigger": "Tetik",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Sıfırla: dokunmak bu kamerayı Otomatik moda döndürür - pozlama modu, ISO, enstantane, EV, WB ve odak. Diğer kameralar kendi ayarlarını korur. Uygulama kapatıldıktan sonra bile her kamera bıraktığınız gibi açılır. - ve bu satırdaki MTR Matrix'e, SHUT Auto'ya döner."
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Sıfırla: dokunmak bu kamerayı Otomatik moda döndürür - pozlama modu, ISO, enstantane, EV, WB ve odak - ve bu satırdaki MTR'yi Matrix'e, SHUT'ı Auto'ya. Diğer kameralar kendi ayarlarını korur. Uygulama kapatıldıktan sonra bile her kamera bıraktığınız gibi açılır.",
+ "Shows only where the camera has S/I priority itself (else: Auto Exposure Rawr).": "Yalnızca kameranın kendisinde S/I önceliği olan yerlerde görünür (yoksa: Auto Exposure Rawr).",
+ "NOT ON 50 MP": "50 MP'DE DEĞİL",
+ "NOT KEPT": "SAKLANMADI",
+ "NO RESULT": "SONUÇ YOK",
+ "SAVED": "KAYDEDİLDİ",
+ "STOPPED": "DURDURULDU",
+ "CANCELLED": "İPTAL EDİLDİ",
+ "RACK": "RACK"
 }

@@ -2181,5 +2181,13 @@
  "Lightning": "Fulmine",
  "AUTO TRIGGER": "SCATTO AUTOMATICO",
  "Trigger": "Scatto",
- "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Ripristina: un tocco riporta questa fotocamera su Auto - modalità di esposizione, ISO, otturatore, EV, WB e messa a fuoco. Le altre mantengono i loro valori. Ogni fotocamera si riapre come l'hai lasciata, anche dopo aver chiuso l'app. - e l'MTR di questa riga torna a Matrix e lo SHUT ad Auto."
+ "Reset: tap puts this camera back to Auto - exposure mode, ISO, shutter, EV, WB and focus - and the row's MTR to Matrix and SHUT to Auto. Other cameras keep what they had. Every camera reopens as you left it, even after closing the app.": "Ripristina: un tocco riporta questa fotocamera su Auto - modalità di esposizione, ISO, otturatore, EV, WB e messa a fuoco - e l'MTR di questa riga su Matrix e lo SHUT su Auto. Le altre mantengono i loro valori. Ogni fotocamera si riapre come l'hai lasciata, anche dopo aver chiuso l'app.",
+ "Shows only where the camera has S/I priority itself (else: Auto Exposure Rawr).": "Compare solo dove la fotocamera ha già la priorità S/I (altrimenti: Auto Exposure Rawr).",
+ "NOT ON 50 MP": "NON SU 50 MP",
+ "NOT KEPT": "NON TENUTA",
+ "NO RESULT": "NESSUN RISULTATO",
+ "SAVED": "SALVATA",
+ "STOPPED": "FERMATO",
+ "CANCELLED": "ANNULLATO",
+ "RACK": "RACK"
 }
