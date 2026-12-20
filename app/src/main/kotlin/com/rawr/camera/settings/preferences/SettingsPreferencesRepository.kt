@@ -46,6 +46,7 @@ import com.rawr.camera.settings.model.VideoBitrateMode
 import com.rawr.camera.settings.model.VideoEncoderConfig
 import com.rawr.camera.settings.model.toLegacy
 import com.rawr.camera.settings.model.withTeleLensIds
+import com.rawr.camera.settings.model.withDefaultLoficLook
 import java.io.IOException
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
@@ -139,7 +140,7 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
             decoded,
             hasPersistedSaturation = p[Keys.saturation] != null,
             hasPersistedVibrance = p[Keys.vibrance] != null
-        ).withTeleLensIds()
+        ).withTeleLensIds().withDefaultLoficLook()
     }
 
     /**
@@ -645,6 +646,7 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
                 ).sanitized(d.multiframeTuning),
             multiframeTuningByLens = decodeMultiframeByLens(p[Keys.multiframeTuningByLens], d.multiframeTuning),
             lookByLens = decodeLookByLens(p[Keys.lookByLens]),
+            loficSharedLook = p[Keys.loficSharedLook] ?: false,
             sharedLook = p[Keys.sharedLook]?.let { raw -> runCatching { decodeLensLook(org.json.JSONObject(raw)) }.getOrNull() },
             customGpuDriverEnabled = p[Keys.customGpuDriverEnabled] ?: d.customGpuDriverEnabled,
             customGpuDriverName = p[Keys.customGpuDriverName] ?: d.customGpuDriverName,
@@ -909,6 +911,7 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
         p[Keys.multiframeMaxFrames] = v.multiframeTuning.maxFrames
         if (v.multiframeTuningByLens.isEmpty()) p.remove(Keys.multiframeTuningByLens)
         else p[Keys.multiframeTuningByLens] = encodeMultiframeByLens(v.multiframeTuningByLens)
+        if (v.loficSharedLook) p[Keys.loficSharedLook] = true else p.remove(Keys.loficSharedLook)
         if (v.lookByLens.isEmpty()) p.remove(Keys.lookByLens)
         else p[Keys.lookByLens] = org.json.JSONObject().apply {
             v.lookByLens.toSortedMap().forEach { (lens, look) -> put(lens, encodeLensLook(look)) }
@@ -1330,6 +1333,7 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
         val multiframeMaxFrames = intPreferencesKey("multiframe_max_frames")
         val multiframeTuningByLens = stringPreferencesKey("multiframe_tuning_by_lens")
         val lookByLens = stringPreferencesKey("look_by_lens")
+        val loficSharedLook = booleanPreferencesKey("photo_lofic_shared_look")
         val sharedLook = stringPreferencesKey("shared_look")
         val customGpuDriverEnabled = booleanPreferencesKey("debug_custom_gpu_driver_enabled")
         val customGpuDriverName = stringPreferencesKey("debug_custom_gpu_driver_name")

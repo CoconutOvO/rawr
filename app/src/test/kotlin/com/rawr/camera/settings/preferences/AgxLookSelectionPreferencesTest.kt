@@ -25,6 +25,18 @@ class AgxLookSelectionPreferencesTest {
     private val video = AgxLook("video", "Video", AgxPreset.Smooth,
         AgxPreset.Smooth.defaults.with(AgxParameter.Contrast, 2.4f))
 
+    @Test fun existingLoficInstallGetsItsOwnDefaultOnceAndRemembersOptOut() {
+        fun reload(v: SettingsValues) = repository.decodeBackup(repository.encodeForBackup(v))!!
+        val old = defaults.copy(lastLensId = "1x LOFIC", colorRenderProfile = ColorRenderProfile.SRgb)
+        val first = reload(old)
+        assertEquals(AgxPreset.BlenderBase, first.agxPreset)
+        assertEquals(ColorRenderProfile.SRgb, first.withLensSelected("1x").colorRenderProfile)
+        val manual = reload(first.withAgxLook(AgxPreset.Smooth, null))
+        assertEquals(AgxPreset.Smooth, manual.agxPreset)
+        assertEquals(ColorRenderProfile.SRgb, reload(manual.withOwnLookForActiveLens(false)).colorRenderProfile)
+        assertEquals(old.currentLook, reload(old.withOwnLookForActiveLens(true)).currentLook)
+    }
+
     @Test fun editedSelectionsSurviveStorageWithIndependentPhotoAndVideoOrigins() {
         val selected = defaults.copy(agxLooks = listOf(photo, video))
             .withRenderProfile(RenderProfileSelection.SavedAgx(photo.id))

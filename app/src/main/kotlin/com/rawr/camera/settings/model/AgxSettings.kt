@@ -48,7 +48,6 @@ data class AgxValues(val values: List<Float>) {
 
 private fun agx(vararg v: Float) = AgxValues(v.toList())
 
-/** Native also has Blender base (id 1); the app does not offer it. */
 enum class AgxPreset(val label: String, val nativeId: Int, val defaults: AgxValues) {
     Rawr("AgX RAWR", 5, agx(
         6.5f, -10.0f,
@@ -59,6 +58,12 @@ enum class AgxPreset(val label: String, val nativeId: Int, val defaults: AgxValu
     Default("AgX", 0, agx(
         6.5f, -10.0f,
         3.0f, 3.3f, 1.5f, 0.0f, 0.18f, 0.0f, 0.0f, 1.0f, 0.0f, 2.2f,
+        1.0f, 0.0f, 1.0f, 1.0f, 0.6f,
+        0.2946245f, 0.03540329f, 0.25861925f, -0.02108586f, 0.14641371f, -0.06305724f,
+        1.0f, 0.0f, 0.2907764f, 0.03540329f, 0.2631554f, -0.02108586f, 0.04581072f, -0.06305724f)),
+    BlenderBase("AgX Blender Base", 1, agx(
+        6.5f, -10.0f,
+        2.4535246f, 1.5f, 1.5f, 0.0f, 0.18f, 0.0f, 0.0f, 1.0f, 0.0f, 2.4f,
         1.0f, 0.0f, 1.0f, 1.0f, 0.6f,
         0.2946245f, 0.03540329f, 0.25861925f, -0.02108586f, 0.14641371f, -0.06305724f,
         1.0f, 0.0f, 0.2907764f, 0.03540329f, 0.2631554f, -0.02108586f, 0.04581072f, -0.06305724f)),

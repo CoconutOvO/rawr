@@ -143,6 +143,7 @@ class LoficActivity : Activity() {
     @Volatile private var renderJpeg = true
     @Volatile private var focusDiopters = 0f
     @Volatile private var captureRequested = false
+    private lateinit var captureTone: kotlinx.coroutines.Deferred<LoficToneSettings>
     @Volatile private var captureRequestedAtMs = 0L
     // Newest AF state from the results (CONTROL_AF_STATE), -1 = none yet.
     @Volatile private var afState = -1
@@ -330,6 +331,7 @@ class LoficActivity : Activity() {
             setOnClickListener {
                 if (!saving && session != null) {
                     saving = true
+                    captureTone = LoficJpegQueue.snapshot(applicationContext)
                     captureRequestedAtMs = System.currentTimeMillis()
                     captureRequested = true
                     message("Capturing...")
@@ -622,7 +624,7 @@ class LoficActivity : Activity() {
 
     /** Queues the DNG's JPEG (Renderer: import, current look, JPEG export). */
     private fun queueJpeg(uri: android.net.Uri, name: String): String = try {
-        LoficJpegQueue.add(this, uri, name)
+        LoficJpegQueue.add(this, uri, name, captureTone)
     } catch (e: Exception) {
         Log.w(TAG, "jpeg", e)
         // No '%': this goes into a format string.

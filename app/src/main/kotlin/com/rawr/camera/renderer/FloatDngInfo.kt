@@ -4,6 +4,7 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.*
 
 /**
  * Rawr 17U fork: whether a DNG's first IFD holds float CFA samples (SampleFormat 3,
@@ -16,6 +17,25 @@ internal data class FloatDngInfo(val floatSamples: Boolean, val baselineExposure
                                  val noiseSlope: Double? = null, val noiseOffset: Double? = null) {
     /** A LOFIC merge in either encoding, or any float DNG: the renderer's float-DNG treatment. */
     val loficLike: Boolean get() = floatSamples || lofic
+
+    /** Neutral green, relative to 18% gray. NoiseProfile uses units normalized to the merged white level. */
+    fun agxRange(): LoficAgxRange? {
+        if (!lofic) return null
+        val baseline = baselineExposure?.takeIf { it.isFinite() } ?: return null
+        val s = noiseSlope?.takeIf { it >= 0.0 } ?: return null
+        val o = noiseOffset?.takeIf { it >= 0.0 } ?: return null
+        // SNR = 1 when x² = Sx + O. Ignore unusable profiles rather than replacing the user's curve.
+        val noiseFloor = (s + sqrt(s * s + 4 * o)) / 2
+        if (!(noiseFloor > 0 && noiseFloor < 1)) return null
+        // RendererJni LOFIC metered anchor. Manual exposure adjustments remain relative to this range.
+        // The Long/Short ratio can add nearly 8 EV to the viewfinder's 6 EV of gain.
+        // The renderer carries the part above 64x as exposure, including it in the noise floor.
+        val white = (baseline.coerceIn(-8.0, 14.0) + 1.1).coerceAtLeast(-3.0) - log2(0.18)
+        val black = white + log2(noiseFloor)
+        if (black >= 0 || white <= 0) return null
+        return LoficAgxRange((ceil(white * 10) / 10).toFloat().coerceIn(1f, 12f),
+            (floor(black * 10) / 10).toFloat().coerceIn(-20f, -1f))
+    }
 
     companion object {
         private const val SAMPLE_FORMAT = 339

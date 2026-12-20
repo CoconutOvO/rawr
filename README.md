@@ -139,8 +139,11 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   counts the frames stacked. In Anton's measurements on the 17U at ISO 797, the green's noise in the band where
   the Long clips went from 546-1061 to 248-263 Long DN. While a photo is taken the viewfinder keeps its brightness
   (no flash or flicker), and the camera's exposure stepping on this lens is smoothed over about a second. The JPEG
-  is exposed as the camera metered the shot plus 1.1 EV, with less shadow lift, a lighter denoise and the camera's
-  capture sharpening (in testing); it is named RAWR_<time>_LOFIC_R.jpg.
+  is exposed as the camera metered the shot plus 1.1 EV, with lighter denoise and the camera's capture
+  sharpening. The 1x LOFIC lens starts with its own AgX Blender Base look. Both LOFIC cameras use that lens's
+  photo profile and Photo Dynamic Range settings at shutter press (Off, Global or Local). The Renderer fits the
+  unedited Black and White EV of built-in AgX looks to each merged DNG. The JPEG is named
+  RAWR_<time>_LOFIC_R.jpg.
 - **Long exposure up to 120 s** (Settings > Lenses > a lens > Advanced; 25 s before; asked for by dvrn.drmz): the 17U takes 30, 60 and 120 s
   in full. The countdown ends with the photo (the 17U reports a frame's start when it ends, so the countdown ran
   about 25 s past a 30 s photo), and the notification reads "Taking photos" while the exposure runs.

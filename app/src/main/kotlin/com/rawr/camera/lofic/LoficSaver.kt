@@ -48,7 +48,7 @@ internal object LoficSaver {
     /** The phone's posture when the shutter was pressed (clockwise display-rotation degrees). */
     @Volatile private var deviceRotationDegrees = 0
 
-    fun capture(context: Context, autoExposure: Boolean = false, deviceRotationDegrees: Int = 0,
+    fun capture(context: Context, autoExposure: Boolean, deviceRotationDegrees: Int, tone: LoficToneSettings,
                 onDone: (String) -> Unit = {}) {
         if (busy) {
             onDone("LOFIC: still saving the previous photo")
@@ -59,6 +59,7 @@ internal object LoficSaver {
         val app = context.applicationContext
         // Multi-frame: the frames after the first one taken are kept, so the burst is consecutive frames.
         val frames = frameCount()
+        val releaseLut = tone.pinLut()
         worker.execute {
             try {
                 val shot = try {
@@ -75,12 +76,13 @@ internal object LoficSaver {
                     // Stop copying RAWs and resume AE before alignment, DNG writing or storage I/O.
                     LoficNative.follow(0)
                 }
-                onDone(save(app, shot.pair, shot.extraEv, shot.stackReference))
+                onDone(save(app, shot.pair, shot.extraEv, shot.stackReference, tone))
             } catch (e: Throwable) {
                 Log.w(TAG, "LOFIC photo", e)
                 onDone("LOFIC photo failed: ${e.message}")
             } finally {
                 runCatching { LoficNative.stackEnd() }
+                releaseLut()
                 busy = false
             }
         }
@@ -411,7 +413,8 @@ internal object LoficSaver {
         }
     }
 
-    private fun save(context: Context, pair: Array<Any>?, extraEv: Double = 0.0, stackReference: Int = -1): String {
+    private fun save(context: Context, pair: Array<Any>?, extraEv: Double, stackReference: Int,
+                     tone: LoficToneSettings): String {
         if (pair == null) return "LOFIC: no Long/Short pair from the camera".also {
             Log.w(TAG, "LOFIC_PHOTO_FAILED reason=no_pair")
         }
@@ -533,7 +536,7 @@ internal object LoficSaver {
         values.clear()
         values.put(MediaStore.MediaColumns.IS_PENDING, 0)
         resolver.update(uri, values, null, null)
-        val jpeg = queueJpeg(context, uri, name)
+        val jpeg = queueJpeg(context, uri, name, tone)
         val headroom = log2(LoficMerge.SHORT_RANGE * ratio.k / LoficMerge.LONG_CLIP)
         val module = ratio.measured && ratio.k > 0.75 * model && ratio.k < 1.25 * model
         Log.i(TAG, ("LOFIC_PHOTO_SAVED name=$name rows=$rows k=%.1f measured=${ratio.measured} samples=${ratio.samples} " +
@@ -688,8 +691,8 @@ internal object LoficSaver {
     }
 
     /** Queues the DNG's JPEG (Renderer: import, current look, JPEG export), as the LOFIC screen does. */
-    private fun queueJpeg(context: Context, uri: android.net.Uri, name: String): String = try {
-        LoficJpegQueue.add(context, uri, name)
+    private fun queueJpeg(context: Context, uri: android.net.Uri, name: String, tone: LoficToneSettings): String = try {
+        LoficJpegQueue.add(context, uri, name, kotlinx.coroutines.CompletableDeferred(tone))
     } catch (e: Exception) {
         Log.w(TAG, "jpeg", e)
         "failed (${e.message?.replace("%", " pct")})"

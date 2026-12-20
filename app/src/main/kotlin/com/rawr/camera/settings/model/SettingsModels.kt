@@ -963,6 +963,8 @@ data class SettingsValues(
     // the other lenses' looks and the shared one while a lens with its own look is active.
     val lookByLens: Map<String, LensLook> = emptyMap(),
     val sharedLook: LensLook? = null,
+    /** Distinguishes explicitly sharing a look from the first selection after upgrading. */
+    val loficSharedLook: Boolean = false,
     val customGpuDriverEnabled: Boolean = false,
     val customGpuDriverName: String? = null,
     val persistZslRingEnabled: Boolean = false,
@@ -1396,13 +1398,27 @@ val SettingsValues.activeLensHasOwnLook: Boolean
  * look becomes the active one. Lenses without their own look all use the shared look.
  */
 fun SettingsValues.withLensSelected(lensId: String?): SettingsValues {
-    if (lensId == lastLensId) return this
+    if (lensId == lastLensId) return withDefaultLoficLook()
     val current = currentLook
     val previous = lastLensId
     val stored = if (previous != null && previous in lookByLens) copy(lookByLens = lookByLens + (previous to current))
     else copy(sharedLook = current)
     val target = lensId?.let { stored.lookByLens[it] } ?: stored.sharedLook ?: current
-    return stored.withLook(target).copy(lastLensId = lensId)
+    return stored.withLook(target).copy(lastLensId = lensId).withDefaultLoficLook()
+}
+
+internal const val LOFIC_LENS_ID = "1x LOFIC"
+
+/** Built-in LOFIC uses its own photo look. A custom lens must actually request the LOFIC layout. */
+internal fun SettingsValues.isLoficLens(id: String): Boolean =
+    lensProfiles?.firstOrNull { it.name == id }?.session?.lofic ?: (id == LOFIC_LENS_ID)
+
+internal fun SettingsValues.withDefaultLoficLook(): SettingsValues {
+    val lens = lastLensId ?: return this
+    if (loficSharedLook || lens in lookByLens || !isLoficLens(lens)) return this
+    val initial = currentLook.copy(colorRenderProfile = ColorRenderProfile.AgX, agxPreset = AgxPreset.BlenderBase,
+        selectedUserLutProfileId = null, selectedAgxLookId = null, agxTone = ProfileTone.Neutral, filmSimEnabled = false)
+    return copy(sharedLook = currentLook, lookByLens = lookByLens + (lens to initial)).withLook(initial)
 }
 
 /** "Own look for <active lens>": on starts from the current look; off returns the lens to the shared look. */
@@ -1410,9 +1426,11 @@ fun SettingsValues.withOwnLookForActiveLens(own: Boolean): SettingsValues {
     val lens = lastLensId ?: return this
     val current = currentLook
     return if (own) {
-        if (lens in lookByLens) this else copy(lookByLens = lookByLens + (lens to current), sharedLook = current)
+        if (lens in lookByLens) this else copy(lookByLens = lookByLens + (lens to current), sharedLook = current,
+            loficSharedLook = loficSharedLook && !isLoficLens(lens))
     } else {
-        if (lens !in lookByLens) this else copy(lookByLens = lookByLens - lens).withLook(sharedLook ?: current)
+        if (lens !in lookByLens) this else copy(lookByLens = lookByLens - lens,
+            loficSharedLook = loficSharedLook || isLoficLens(lens)).withLook(sharedLook ?: current)
     }
 }
 
