@@ -79,7 +79,9 @@ the Xiaomi 17 Ultra.
     At the shutter, Matrix, Centre, Average and Highlight use both Long and Short. Highlight protection can
     shorten the shutter by up to 2 EV in Matrix, Centre and Average or 5 EV in Highlight. Auto and I use the
     same **Slowest Shutter** limit as 1x DCG. The gyro helps select the steadiest frame without changing
-    the shutter time. S holds shutter, I holds ISO and Spot uses the viewfinder exposure.
+    the shutter time. S holds shutter, I holds ISO and Spot uses the viewfinder exposure. After opening the
+    camera or switching to this lens, wait a few seconds or tap to focus: until the exposure settles, a photo
+    without a tap can focus short of a bright subject.
   - **Night Look:** how dim scenes are shown: **Natural** (they stay dark, as they look), **Bright** (only
     slightly darker than day) or **Off** (every scene at day brightness).
   - **Slowest Shutter:** in dim light the shutter never goes slower than this; ISO makes up the rest. Auto is

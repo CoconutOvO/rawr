@@ -115,16 +115,17 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   app and feedback; tested on xiaomi.eu builds 309 and 312 only - on other builds, HyperOS 4 among them, it may not
   work): a **1x LOFIC** lens (Settings > Photo > Capture > LOFIC Lens, off by default) whose photo merges
   the LOFIC Long and Short of one frame into a 16-bit DNG and a JPEG through the Renderer, and a separate **LOFIC
-  Camera** screen with his three setups. On the **1x LOFIC** lens, Rawr AE meters the viewfinder at Long white
-  so continuous AF can see detail on bright subjects. At the shutter the LOFIC solver uses both readouts.
-  Auto and I use the same Slowest Shutter limit as 1x DCG (1/15 s by default). The gyro estimate proved
-  too conservative in two dim handheld shots, cutting 60 ms to 20 and 30 ms after flicker rounding with over
-  8 EV of Short headroom. The gyro still helps pick the steadiest frame.
+  Camera** screen with his three setups. **Auto exposure** by Anton Tretiakov (PR #19, in testing): on the
+  **1x LOFIC** lens, Rawr AE meters the viewfinder at Long white so continuous AF can see detail on bright
+  subjects. At the shutter the LOFIC solver uses both readouts. Auto and I use the same Slowest Shutter limit as
+  1x DCG (1/15 s by default); the gyroscope picks the steadiest frame.
   The solver aims 0.65 EV below Short clipping, shortening the scene-key shutter by up to two stops in Matrix,
   Centre and Average (up to five stops in Highlight) in Auto and I, and chooses analog ISO by weighing shadow noise
   against the cost of moving detail from Long to Short. S keeps the selected shutter time, I keeps the selected ISO,
   and Spot metering uses the viewfinder exposure. Each switched frame must match its own capture request
-  and sensor result before it can enter the stack. The DNG
+  and sensor result before it can enter the stack. In the first seconds after opening the camera or switching to
+  this lens the viewfinder's exposure is still settling, and a photo without a tap can focus short of a bright
+  subject: wait a few seconds or tap to focus. The DNG
   adjustment accounts for the difference between the captured exposure and the displayed brightness. A photo
   is four consecutive pairs stacked onto the steadiest one, the Long and the Short with the same alignment, averaged
   only where they agree within the noise (less noise in smooth areas, no ghosts, detail untouched). The viewfinder shows the Long and the Short merged, so highlights above
@@ -142,9 +143,9 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   the Long clips went from 546-1061 to 248-263 Long DN. While a photo is taken the viewfinder keeps its brightness
   (no flash or flicker), and the camera's exposure stepping on this lens is smoothed over about a second. The JPEG
   is exposed as the camera metered the shot plus 1.1 EV, with lighter denoise and the camera's capture
-  sharpening. The 1x LOFIC lens starts with its own AgX Blender Base look. Both LOFIC cameras use that lens's
-  photo profile and Photo Dynamic Range settings at shutter press (Off, Global or Local). The Renderer fits the
-  unedited Black and White EV of built-in AgX looks to each merged DNG. The JPEG is named
+  sharpening (in testing). The 1x LOFIC lens starts with its own AgX Blender Base look. Both LOFIC cameras use
+  that lens's photo profile and Photo Dynamic Range settings at shutter press (Off, Global or Local). The
+  Renderer fits the unedited Black and White EV of built-in AgX looks to each merged DNG. The JPEG is named
   RAWR_<time>_LOFIC_R.jpg.
 - **Long exposure up to 120 s** (Settings > Lenses > a lens > Advanced; 25 s before; asked for by dvrn.drmz): the 17U takes 30, 60 and 120 s
   in full. The countdown ends with the photo (the 17U reports a frame's start when it ends, so the countdown ran
