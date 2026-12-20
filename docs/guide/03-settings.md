@@ -28,8 +28,9 @@ the Xiaomi 17 Ultra.
 - **Comparison Lenses (test)** *(17 Ultra)*: adds the lenses the Q lenses replaced (1x 50>25, Tele 200>50 and
   200>25), for side-by-side tests. Off by default.
 - **S/I Toggle:** one tap between ISO priority (still scenes) and shutter priority (motion), each with its own
-  value (**ISO Priority Value**, **Shutter Priority Value**). Shown as a button next to the timer (a long press
-  goes back to Auto) or as an S or I tab on the exposure cell. Photo mode only.
+  value (**ISO Priority Value**, **Shutter Priority Value**). Picked from a list: Off, **Top bar** (a button next to
+  the timer; a long press goes back to Auto) or **Exposure cell** (an S or I tab on the exposure cell). Photo mode
+  only.
 - **Location Tagging:** writes where the photo was taken (GPS, with the lens's heading) into the photo.
 
 #### Multiframe
@@ -71,9 +72,9 @@ the Xiaomi 17 Ultra.
 - With Rawr AE:
   - **Metering:** **Matrix** (whole frame, the centre counts more; darkens a little to save highlights, lets
     windows and very bright skies clip), **Centre** (an average weighted to the centre), **Average** (the whole
-    frame; bright areas pull it darker, no highlight protection) or **Highlight** (keeps the brightest areas just
-    below white; the rest may go dark). A long press on the viewfinder meters a spot; Matrix also leans toward the
-    focus area.
+    frame; bright areas pull it darker, no highlight protection), **Highlight** (keeps the brightest areas just
+    below white; the rest may go dark) or **Spot** (a small circle where you tap to focus; drag it to meter
+    elsewhere). A long press on the viewfinder meters a spot in any mode; Matrix also leans toward the focus area.
   - **Night Look:** how dim scenes are shown: **Natural** (they stay dark, as they look), **Bright** (only
     slightly darker than day) or **Off** (every scene at day brightness).
   - **Slowest Shutter:** in dim light the shutter never goes slower than this; ISO makes up the rest. Auto is
@@ -131,7 +132,8 @@ turns it on; the quickest way to choose a film is the **FILM** sheet on the capt
   preset, updates, renames, exports or deletes one, and imports a look file (also from a JPEG or DNG taken with
   Rawr). **Revert** goes back to the preset after changes.
 - **Film:** the stock, its format (from Super 8 to IMAX 70), the workflow (print or scan), push/pull,
-  chemistry and the spectral model.
+  chemistry and the spectral model. The stocks include Felix Jablonka's FLX Film Lab ones (Konica, Agfa,
+  Kodachrome 25 and the black-and-white films); a black-and-white film picks the Multigrade RC paper by itself.
 - **DIR Couplers:** the film's own chemistry that adds edge contrast and colour separation.
 - **Print:** the paper, the print exposure, its chemistry and filtration, printer lights, preflash and the
   enlarger.
@@ -281,6 +283,9 @@ The page itself is titled **Display & Control**.
 - **Gallery app:** the app the gallery button opens photos in. **Automatic** uses the one Android uses.
 - **Tele Zoom Control** and **Tele Zoom Always On:** the look of the tele's optical zoom control (a bar above the
   exposure row, or a wheel, dial or rocker on the viewfinder's edge), and whether it always shows.
+- **Auto Trigger:** the shutter fires by itself on **Motion** (something moves in the frame) or **Lightning** (the
+  whole frame flashes brighter), each at Low, Medium or High. Also under the TIMER key in Photo (part 2, TIMER and
+  AUTO TRIGGER). Needs a still phone; not in Night.
 - **Voice Shutter:** say "Cheese" or "Capture" to take a photo, in Photo mode. The speech model runs on the phone
   (nothing is sent); English only; the first start unpacks a 68 MB model.
 - **Watch Remote:** the Rawr Remote app on a paired Wear OS watch shows the viewfinder and takes photos. Open

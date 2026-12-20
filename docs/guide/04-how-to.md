@@ -27,6 +27,50 @@ Short recipes for common situations. Each one uses only what parts 2 and 3 descr
 2. In **VIEW**, set **PEAKING** to FOCUS (or ALWAYS): the sharp edges are outlined.
 3. A double tap on AF returns to autofocus.
 
+## Expose for one subject (a face against a window)
+1. Swipe down from the top third of the picture and set **MTR** to **Spot**.
+2. Tap the face: it is focused and the exposure is set for it.
+3. To meter one spot without moving the focus, long press there instead (any metering mode).
+4. **RESET** in the exposure row puts MTR back to Matrix when you are done.
+
+## Catch something that moves (a bird at a feeder, a passing car)
+1. Phone on a tripod or a steady support, framed on where it will happen.
+2. **TIMER > AUTO > MED** (Motion). An AUTO badge shows on the picture.
+3. Step away: it starts watching after 3 s and takes a photo each time something moves in the frame.
+4. Too many shots? Frame out what moves by itself (leaves, a curtain) or use LOW. Missing small subjects? HIGH.
+5. A tap on the AUTO badge turns it off.
+
+## Catch lightning
+1. Phone on a tripod, pointed at the part of the sky where the storm is.
+2. **TIMER > AUTO**, then **MED** in the Lightning row.
+3. Keep the shutter short enough that the sky stays dark between flashes (EV down a little if it looks grey).
+4. Each flash takes a photo built on the bright frame itself. Stay indoors or under shelter: the phone can wait
+   on its own.
+
+## Star trails
+1. A dark place, a tripod and a full battery. Frame some of the sky and a little of the ground.
+2. **NIGHT**, **PLAN > STAR TRAILS**, **TIME > 20 MIN** or more. The lens moves to the 1x with focus at infinity.
+3. Press the shutter and leave the phone alone; the trails grow on the picture.
+4. The photo is saved at the end (or when you tap the stop square); the frames are in Documents/Rawr Night.
+
+## A double exposure
+1. **DRIVE > DOUBLE**.
+2. First photo: a strong shape against a bright background (a profile against the sky).
+3. Frame the second over the ghost of the first (a texture: leaves, lights) and press again.
+4. The combined photo is saved after the two. **DRIVE > DIPTYCH** puts two half frames side by side instead.
+
+## Pull focus between two subjects (video)
+1. **VIDEO**, then drag on **AF** to focus by hand: the RACK FOCUS keys appear on the left edge.
+2. Focus on the first subject and tap **A**; focus on the second and tap **B**.
+3. Long press the third key and pick the time (2 to 4 s looks natural).
+4. Start recording and tap the third key to glide from one to the other; tap again to go back.
+
+## Black-and-white film
+1. **FILM**, then the **B&W** tab.
+2. Hold a card to compare it on half of the picture; tap to use it. Tri-X for grit and contrast, T-Max 100 or
+   Pan F Plus for fine grain, Delta 3200 or T-Max P3200 for night.
+3. It prints on Multigrade RC by itself; the **PAPER** tab has Multigrade FB and 2302 for other contrasts.
+
 ## Log video for grading
 1. **VIDEO**, then **LOG** on.
 2. Codec **APV** for the highest quality (large files), or **HEVC** for smaller ones.
@@ -102,7 +146,7 @@ shortcuts in HyperOS's own menu, or a system update, may also put it back.
 3. Your next photos get it, saved as a second file named -FRAME; the original stays as it was.
 
 ## Open photos in your gallery app
-1. **Settings > Viewfinder & controls > Gallery app**.
+1. **Settings > Display & Control > Gallery app**.
 2. Pick the app (Automatic uses the one Android uses for photos).
 
 ## Move your settings to another phone (or keep a copy)

@@ -28,14 +28,17 @@ From top to bottom:
 3. **The exposure values:** ISO, SHUTTER, EV, WB and AF (see 2.3).
 4. **The lenses** (see 2.4).
 5. **The gallery, the shutter and Fn.** The gallery button shows your newest Rawr photo or video; a tap opens it
-   with the rest of the camera roll, in the app chosen in **Settings > Viewfinder & controls > Gallery app**. Fn
+   with the rest of the camera roll, in the app chosen in **Settings > Display & Control > Gallery app**. Fn
    (the round key beside the shutter) opens a second row of options over the bottom of the picture, for example
    FILE, DCP, P.FRAME, PEAKING, SCOPE, VIEW, SETUP and **EDIT**. Beside Fn, **LOOK** shows the look in use and
    opens its sheet.
 6. **The modes:** PHOTO, VIDEO, NIGHT, LONG and PANO (see 2.5).
 
 Whatever a key opens (a value's ruler, a list, the LOOK sheet, VIEW) appears over the bottom of the picture,
-one at a time.
+one at a time. A key with several values (TIMER, DRIVE, the chips of the NIGHT, LONG and DRIVE rows, MTR, SHUT and
+the others) opens them all to pick from, as FORMAT does: in Studio and Minimal as a tray of keys over the bottom of
+the picture, in the other screens as a list at the key. Pick one and the tray closes; nothing steps through the
+values one tap at a time.
 
 ### Minimal
 
@@ -100,6 +103,23 @@ Under the picture in Studio, or in one slim line in Minimal: **ISO**, **SHUTTER*
 
 A value you have set yourself is shown in the theme's colour; one the camera is choosing is shown in white.
 
+### Metering, Spot and RESET
+
+With Rawr AE (the default), **MTR** in the top sheet (a swipe down from the top third of the picture) chooses how
+the camera reads the light: **Matrix** (the whole frame, the centre counts a little more), **Centre**, **Average**,
+**Highlight** (keeps the brightest areas just below white) and **Spot**.
+
+- **Spot** meters a small circle where you tap to focus: tap the face of someone against a bright window, and
+  the exposure is set for the face. The AE circle shows the spot; drag it to meter somewhere else. Picking Spot
+  starts the spot where the focus is.
+- A **long press** on the picture meters a spot there without moving the focus, in any metering mode.
+- **RESET** in the exposure row puts the lens in use back to Auto (exposure mode, ISO, shutter, EV, white
+  balance and focus) and also MTR to Matrix and SHUT (the slowest auto shutter) to Auto; **UNDO** brings
+  everything back for a few seconds. A double tap on **MTR** or **SHUT** puts just that one back.
+
+Tip: Matrix suits most scenes. Use Spot when the subject is much brighter or darker than its surroundings (a
+stage, a backlit portrait), and Highlight for scenes where the bright parts matter most (sunsets, neon signs).
+
 - **ISO and SHUTTER:** set one and the camera still chooses the other; set both for full manual exposure. In
   full manual, **EV** shows the meter instead: how far your exposure is from the camera's, read-only.
 - **EV:** brighter or darker, while the camera keeps choosing ISO and shutter.
@@ -124,6 +144,9 @@ Under each key's name is the **variant** in use: the same camera run in another 
 - **A tap on the lens in use** lists its variants over the bottom of the picture; tap one to switch.
 - **Settings > Display & Control > Tap again for the next variant** (off by default): a tap on the lens in
   use steps to its next variant instead of opening the list.
+- A press of the shutter **while the lens is still switching** waits for the new lens (up to 3 s) and then takes
+  the photo, so it is not lost. That first photo is a single frame, even with MULTI-F on, because the new lens has
+  no frames yet to merge; wait about a second after a switch for a merged photo.
 
 ### The variants (Xiaomi 17 Ultra)
 
@@ -156,11 +179,11 @@ less noise (hold the phone still until the shutter is ready again). The options 
 | Key | What it sets |
 |---|---|
 | **FORMAT** | The photo's shape: Full (the whole sensor), 3:2, 5:4, 1:1, 16:9, 2.39 Scope or XPan. Only the JPEG is cropped; the DNG stays whole |
-| **TIMER** | A delay before the photo |
+| **TIMER** | The self-timer (3, 5 or 10 s) and, in Photo, **AUTO TRIGGER** (see below) |
 | **FLASH** | OFF, AUTO, ON or TORCH. A long press goes straight to TORCH and back |
 | **FILM** | A film simulation over the look (see LOOK) |
 | **MULTI-F** | Multiframe: the merge and its number of frames (Rexture, HDR+ Quality, HDR+ Bracketed) |
-| **DRIVE** | SINGLE, BURST, INTERVAL or BRACKET (see below) |
+| **DRIVE** | SINGLE, BURST, INTERVAL, BRACKET, DOUBLE or DIPTYCH (see below) |
 | **FILE** (Fn) | DNG, JPEG or both |
 | **P.FRAME** (Fn) | A frame drawn on the finished photo (see below) |
 
@@ -179,9 +202,54 @@ Each choice has its settings in a row across the picture.
   the set darker or brighter; hold **RANGE** and the viewfinder shows the photo under your finger. **HDR** merges
   the set afterwards: **JPG** (one photo, with ghosts removed), **DNG** (one 16-bit DNG with the whole range, for
   raw editors), **BOTH** or **OFF**. Not on the 50 MP lenses.
+- **DOUBLE:** a double exposure, as film exposed twice. The first press takes the first photo; while you frame the
+  second, the first shows over the picture as a ghost, so you can place the two together; the second press takes it.
+  The combined photo is made from the two RAWs and saved after them (each photo is also saved on its own). The row
+  shows which photo is next (1/2, 2/2), **CANCEL** after the first, and the result.
+- **DIPTYCH:** two half frames side by side, as a half-frame film camera: the middle half of each photo, with a thin
+  black line between. The parts left out are shaded on the picture while you frame.
+- DOUBLE and DIPTYCH are not on the 50 MP and 200 MP lenses.
 - A long press on **DRIVE** opens the **burst viewer**: the bursts, intervals and RAW videos as small pictures;
   **SAVE DNG** for one frame, and **STACK** (aligned and averaged) or **TRAILS** (the brightest of each frame) over
   up to 100 frames, into one 16-bit DNG.
+
+Tips for DOUBLE: the photo is the average of the two, so a bright part of one shows through the dark parts of the
+other. A face or a silhouette against a bright sky for the first photo and a texture (leaves, a city at night) for
+the second works well; two busy photos turn to mush. A tripod keeps the two aligned if you want the same framing.
+
+#### TIMER and AUTO TRIGGER
+
+**TIMER** opens the self-timer (OFF, 3s, 5s, 10s) and, in Photo, **AUTO**. AUTO TRIGGER takes the photo by itself
+when something happens in the frame. The phone has to stay still: a tripod or a steady support.
+
+- **Motion** (LOW, MED, HIGH): fires when something moves in part of the frame - a bird landing on a feeder, a car
+  passing, a jump. HIGH fires on smaller changes.
+- **Lightning** (LOW, MED, HIGH): fires when the whole frame suddenly gets brighter - lightning, fireworks. The
+  photo is built on the bright frame itself.
+- While it is on, an **AUTO** badge shows on the picture with the shots taken; a tap on the badge turns it off. With
+  AUTO on and no timer, the TIMER key reads AUTO.
+- It starts watching 3 s after it is turned on (or after you come back to the camera), so your own hand does not
+  fire it. A light switched on or off does not count as motion; flickering lights (LED strips, TVs) are left out.
+- Not in NIGHT or LONG. Also in **Settings > Display & Control > Auto Trigger**.
+
+Tips: start with **Motion · MED**. If it fires without reason, look at what moves in the frame (leaves, a pet, the
+support itself) and frame it out or go to LOW. For lightning, point at the sky where the storm is and use **MED**,
+with a short shutter so the sky does not wash out between flashes. Each shot is an ordinary photo, so MULTI-F, the
+look and FILE apply as usual.
+
+#### FILM
+
+**FILM** turns the film simulation on and opens the **film sheet**: the stocks as cards in tabs (PRESETS,
+NEGATIVE, CINEMA, SLIDE, **B&W**, PAPER, FILTER, GRAIN, HALATION). A tap uses a card; **hold** a card to see it on
+half of the picture without changing anything.
+
+- Besides the Kodak and Fujifilm stocks, there are stocks from Felix Jablonka's **FLX Film Lab**: Konica Centuria
+  100 and 1600 and Impresa 50, Agfa Optima II 100 and Portrait XPS 160, Kodachrome 25, and 19 black-and-white films
+  in the **B&W** tab (Tri-X, T-Max, Double-X, HP5 Plus, FP4 Plus, Pan F Plus, Delta, Ortho Plus, Acros, Neopan, APX,
+  Polaroid 553 and Polapan). They are not LUTs: each is computed through the same film model as the other stocks,
+  from the maker's data sheet.
+- A black-and-white film prints on **Multigrade RC** by itself; PAPER also has Multigrade FB and the 2302 print
+  film for a different contrast. Polaroid 553 and Polapan are instant prints and use no paper.
 
 #### Photo frames (P.FRAME)
 
@@ -215,6 +283,12 @@ the frame rate, **LOG**, the frame's shape (cinema formats from 1.43:1 to 2.76:1
   Photo. The key is at the right end of the row above the picture. Halation, the scanner and the print diffusion are photo only.
   With LOG or HDR on, above 30 fps or with a lens DCP the recording leaves the film out, and the key shows LOG,
   30+ or DCP instead of ON.
+- **RACK FOCUS:** with manual focus (drag on **AF**), three keys appear on the picture's left edge. Focus on the
+  first subject and tap **A**; focus on the second and tap **B** (a long press on A or B clears it). The third key
+  glides the focus from one to the other over 1, 2, 4, 6 or 10 s (a long press picks the time), easing in and out,
+  also while recording. The points are forgotten when you change lens. Tips: a tripod or a gimbal, two subjects at
+  clearly different distances, and 2 to 4 s for a natural pull; the glide makes no sound, so it does not reach the
+  recording.
 - **FRONT** (*in testing*): the front camera in the recording, as a box (PIP) or half of the picture (DUAL).
 - While recording, the controls fade out (a swipe brings them back) and **Settings > Video > Do not disturb**
   can silence the phone.
@@ -226,12 +300,35 @@ the frame rate, **LOG**, the frame's shape (cinema formats from 1.43:1 to 2.76:1
 
 For shots on a tripod or a steady surface. In a row at the bottom of the picture:
 
-- **PLAN:** AUTO, LOW LIGHT or ASTRO (ASTRO moves to the 1x with focus at infinity).
-- **TIME:** AUTO, or from 30 s to 6 min.
+- **PLAN:** AUTO, LOW LIGHT, ASTRO or **STAR TRAILS** (ASTRO and STAR TRAILS move to the 1x with focus at
+  infinity).
+- **TIME:** AUTO, or from 30 s to 6 min (STAR TRAILS: 10, 20, 30 min, 1 h or ∞).
 - The shot it will take, and STEADY or TRIPOD from the gyroscope.
 
 A press plans the shot from what the viewfinder sees and merges long frames (up to 8 s in Low light, 15 s in
 Astro). During the run the shutter becomes a stop square and the screen dims.
+
+#### STAR TRAILS (*in testing*)
+
+The stars' arcs across the sky as the Earth turns. The engine is apos-fandango's, from his Rawr X14U.
+
+- On a tripod, pick **PLAN > STAR TRAILS** and a **TIME**, then press the shutter and leave the phone alone. It
+  takes 10 s frames one after another and adds each to the picture as it comes in, so you see the trails grow.
+- At the press it measures the sky: a dark sky gets ISO 800; a city sky gets a lower ISO (down to 50) and, if that
+  is not enough, shorter frames, so the sky does not turn grey.
+- TIME counts the exposure; each frame also takes about 1.8 s to save, so the panel shows the real length
+  (for example "~11:48" for 10 MIN) and, during the run, the time so far against it.
+- Planes, satellites and hot pixels are taken out; frames smeared by a knock are left out. The optical
+  stabilisation is off during the run and comes back after.
+- The run ends at the TIME, with a tap on the stop square (the photo so far is kept), at 45 °C, or if three frames
+  in a row do not come. The photo goes to the camera roll; the frames are DNGs in
+  **Documents/Rawr Night/TRAILS_<date>**, for other stacking software on a computer.
+
+Tips: the darker the sky, the more stars - away from street lights, with no moon if you can. Point to the north (in
+the northern hemisphere) for circles around the pole star, elsewhere for longer lines. Include a little of the
+ground for scale. 20 to 30 minutes give clear arcs; an hour or more, long ones. A full battery, or a power bank.
+On the 17U a fine zigzag in the trails was seen once and is still being checked: feedback with clear-sky runs is
+welcome.
 
 ### Long (*in testing*)
 

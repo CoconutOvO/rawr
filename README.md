@@ -78,6 +78,10 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   ignoreLostCompanion workaround.)*
 - **Focus after a 1x 50 MP single frame:** the lens is held at its distance for a few frames after the
   still, so the viewfinder no longer jumps. *(Already in Rawr: Ed's #141.)*
+- **A press during a lens switch is not lost:** the shutter pressed while the camera is still switching lenses
+  waits for the new lens (up to 3 s) and takes the photo (it was taken on the closing camera and lost); that first
+  photo is a single frame. A 50 MP photo taken before the new lens has its exposure waits for it (up to 2 s) instead
+  of being dropped.
 - **HDR+ Bracketed** (Settings > Photo > Multiframe > Merge Algorithm, off by default): Ed's merge, which he removed
   from his main earlier, brought back and reworked by Steve (his v26 patch) on top of Ed's HDR+ Quality: a burst
   exposed darker so bright areas do not clip, brightened back, plus frames right after the shutter (brighter ones for
@@ -142,6 +146,16 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   scene comes out a little brighter than the viewfinder, more when the viewfinder's exposure was at its limit. The
   shutter is a stop square during a run and the screen dims; ASTRO moves to the 1x with focus at infinity. Checked
   on the 17U: 4 frames of 8 s at ISO 640 in a dark room.
+- **NIGHT > STAR TRAILS** (in testing; from apos-fandango's Rawr X14U and this fork): from apos-fandango (release
+  x14u-2026.12.19), the whole star trails engine and its session - 10 s frames added one by one to a running combine
+  (brightness from every frame, colour from the frame where a star was brightest), frames put back in place by the
+  ground, smeared frames left out, planes, satellites and hot pixels taken out - and the sky measured at the press
+  (his night probe and trails plan). From this fork: the session on this fork's photo path; ISO from 800 in a dark
+  sky down to 50 for a city sky, then shorter frames; TIME 10, 20, 30 min, 1 h or until stopped, with the run's real
+  length shown (each frame takes about 1.8 s more to save); the trails building on the picture; the 1x at infinity;
+  OIS off for the run; the frames as DNGs in Documents/Rawr Night, out of the galleries. On the 17U, under street
+  lights: 60 x 10 s with none rejected; the sky probe then picked ISO 80 (sky at 3% of white in the RAW, 35% at ISO
+  800). A fine zigzag in the trails was seen once on the 17U and is not settled yet.
 - **LONG** (in testing; from apos-fandango's Rawr X14U: his CPU stacker, native/astro_stack, and his Smooth /
   Light trails plans): long exposure as its own tab. EFFECT: SMOOTH averages the frames (moving water, clouds and
   crowds blur), TRAILS keeps the brightest of each frame (light and star trails); LENGTH sets how long. In daylight
@@ -149,8 +163,8 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   always, frames of 1/4 s to 4 s on a tripod; TRAILS in a bright scene says TOO BRIGHT. Clipped highlights fade
   into the average (this fork). On the 17U: SMOOTH handheld, 30 frames of 1/18 s stacked in 3.5 s.
 - **DRIVE key** (Photo; the modes after apos-fandango's Rawr X14U, which has a burst, a timed burst and bracketing of
-  its own, in its Burst mode): SINGLE, BURST, INTERVAL and BRACKET in one key, each with its settings in a row across
-  the picture. Here BURST and INTERVAL are recorded through the RAW video's writer instead.
+  its own, in its Burst mode): SINGLE, BURST, INTERVAL, BRACKET, DOUBLE and DIPTYCH in one key (a tray of six in
+  Studio), each with its settings in a row across the picture. Here BURST and INTERVAL are recorded through the RAW video's writer instead.
   **BURST** (in testing): a tap takes 10 to 300 RAW frames at 10, 15 or 30 fps into one .rraw file, so a burst is not
   bound by memory (on the 17U, 300 frames at 30 fps, every frame kept).
   **INTERVAL** (in testing): one RAW frame every 1 to 60 s into one .rraw, for time-lapses, with its own FRAMES
@@ -159,7 +173,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   opens the **burst viewer** (this fork's, reading the .rraw): the frames as small pictures, SAVE
   DNG for one frame, and STACK (aligned and averaged) or TRAILS (lighten) over a range of up to 100 frames into one
   16-bit DNG, with apos-fandango's stacker. It also lists the RAW videos, to look at a frame, save it as a DNG or
-  stack a range.
+  stack a range; recordings deleted with a file manager are left out.
 - **BRACKET** (in testing; the idea from Oleg Seknin (Telegram); designed after apos-fandango's Rawr X14U bracketing: the
   frame and step choices, ISO held, the white balance held for the set and a ruler that slides the set; each photo
   an ordinary one here): a set of ordinary photos around the meter, 3 to
@@ -170,6 +184,21 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   (apos-fandango's StackJni and DNG converter additions): JPG (exposure fusion with deghosting), DNG (one linear
   16-bit DNG with the whole range, for raw editors), BOTH or OFF. On the 17U, 5 photos 2 EV apart: the JPEG in
   28.8 s, the DNG in 3.5 s with 4 EV more highlight room. Not on the 50 MP lenses.
+- **DOUBLE and DIPTYCH** (DRIVE): two presses, two ordinary photos, then a third made from their RAW. DOUBLE is a
+  double exposure (the mean of both, the first brought to the second's white balance, blown highlights kept white),
+  with the first photo as a ghost over the viewfinder while the second is framed; DIPTYCH puts the middle half of each
+  side by side with a thin black line between, the parts left out shaded while framing. The session follows
+  apos-fandango's STAR TRAILS session (from his Rawr X14U). Not on the 50 MP and 200 MP lenses. On the 17U the
+  combine took 47 ms.
+- **AUTO TRIGGER** (in testing; Photo; the TIMER key's menu or Settings > Display & Control): the shutter fires by
+  itself on **Motion** (part of the frame changes) or **Lightning** (the whole frame flashes brighter), each Low,
+  Medium or High. Each viewfinder RAW frame is read as a 16x12 grid with the exposure taken out and compared with a
+  slowly following background; a cell counts only past several times its own frame-to-frame noise; flickering,
+  clipped and near-black cells are left out; a light switched on or off restarts the background; it starts watching
+  3 s after it is armed, not in NIGHT or LONG. Lightning builds the photo on the frame that fired. On the 17U, every
+  hand pass fired in the last Motion rounds and a blind lowered and raised did not; 7 of 7 Lightning photos show
+  the flash. Not tried yet on a real thunderstorm.
+- **TIMER menu:** the TIMER key opens the self-timer (3, 5, 10 s) and AUTO TRIGGER, in Studio as two trays of keys.
 - **PANO** (in testing; from apos-fandango's Rawr X14U: his pano set, guide overlay and on-phone stitch with
   OpenCV): the fifth tab, Wide or 3x3; each frame takes itself when the phone holds still on the next place, and
   the phone stitches them into one JPEG beside the frames. On the 17U: a Wide set of about 180 degrees stitched
@@ -251,13 +280,22 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   continuous AF takes over again (4 s, as before, by default). From apos-fandango's Rawr X14U (dd8556fa).
 - **AF-L holds the lens by distance** once it has focused, where the camera reports a calibrated focus distance
   (some Xiaomi cameras drop an AF lock after a few seconds and refocus). From apos-fandango's Rawr X14U (f0b4127a,
-  the native part).
+  the native part); also from him (7faaa4f8, 3e49437a, 91ead44f), the held distance now survives a failed photo and
+  a trip to Settings.
+- **METER > Spot** (Rawr AE; from apos-fandango's Rawr X14U, b061d563, the Spot part; in both viewfinders, the rail
+  and the quick drawer this fork's): a tap meters a small spot where it focuses, shown by the AE circle. The long
+  press still meters a spot without moving focus (his long press, AF-L, not taken).
+- **Pick lists everywhere:** a key with several values opens them to pick from, as FORMAT does (a tray of keys in
+  Studio and Minimal, a list at the key elsewhere), never a key tapped round and round: the NIGHT, LONG and DRIVE
+  rows' chips, MTR, SHUT, HL, PEAK LVL, WAVE MODE, LENS BAR, BTN SIZE, video RES and FPS, photo FILE, the other
+  layouts' elements, RACK FOCUS's time and, in Settings, S/I Toggle, Tele Zoom Control and Auto Trigger.
 - Manual ISO shows the standard numbers on the third stops (80, 160, 320, 640, 1250 instead of 79, 159,
   317, 635, 1270).
 - **Top sheet:** the quick panel (AE / metering, highlights, detail, frames per lens) and the eye panels
   (MONITORING, VF CONTROLS) as one sheet docked at the top of the viewfinder, with tabs and one row of chips;
   a swipe down from the top third or the eye button opens it, and the scopes move out of its way (portrait and
-  landscape). Exposure row with tap-to-set slider bar, RESET and UNDO; camera controls persist across restarts.
+  landscape). Exposure row with tap-to-set slider bar, RESET (which also puts MTR back to Matrix and SHUT to Auto)
+  and UNDO; a double tap on MTR or SHUT resets that one; camera controls persist across restarts.
 - AgX quick card with advanced grids, long-press help on controls; a dot marks a changed value on the film,
   AgX and tone cards.
 - **Multi-lens camera** (just for fun, 17 Ultra): the MULTI button at the end of the photo lens bar (hidden by default: Fn > EDIT shows it) shows the 0.6x, 1x
@@ -269,6 +307,11 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
 **Film**
 - **Film sheet:** turning FILM on opens the stocks as cards in tabs (presets, negative, cinema, slide, print
   paper, filter, grain, halation), with the tab's settings above them; tap a card to use it.
+- **FLX Film Lab stocks:** from Felix Jablonka's FLX Film Lab (CC BY-SA 4.0, profiles from the makers' data sheets,
+  used unmodified), through Andrea Volpato's spektrafilm model like the other stocks - not LUTs: Konica Centuria 100
+  and 1600 and Impresa 50, Agfa Optima II 100 and Portrait XPS 160, Kodachrome 25 and 19 black-and-white films in a
+  **B&W** tab, with the Multigrade RC and FB papers and 2302 print film (a black-and-white film prints on Multigrade
+  RC by itself). Their colour print filtration solved by this fork (native/spektrafilm/tools/flx).
 - **Hold a card to compare** without changing anything: the viewfinder splits down the middle, the look in
   use on the left and the held card on the right, with a line and both names. Halation cards fill the whole
   viewfinder, and grain cards open a **grain loupe** (the middle of the frame x4, the grain rendered at about
@@ -319,7 +362,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
 - **Gallery button:** the newest Rawr photo or video that is really there (not in the trash, not a file deleted
   outside the gallery, only Rawr's own folders); a merged photo shows its JPEG; with none, a tap opens the phone's
   gallery. A tap opens the photo as camera apps do, with the rest of the camera roll (Ami's report on Ed's
-  Telegram); galleries without that keep the old way. **Gallery app** (Settings > Viewfinder & Controls; Solarvors's
+  Telegram); galleries without that keep the old way. **Gallery app** (Settings > Display & Control; Solarvors's
   report on Telegram): the app it opens - Automatic (the one Android uses for photos), a gallery, or any app that opens
   photos.
 - **Fn key drawn as a key:** people took Fn's flat disc for a part of the LOOK key it shares a capsule with, and did
@@ -515,6 +558,12 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
 - **Front camera in the video** (in testing; the FRONT key, Settings > Video > Front camera > FRONT button, on by default): PIP, a box at the top of
   the recording, or DUAL, half of the picture as the stock dual video, drawn on the GPU in the picture's own encoding.
 
+- **RACK FOCUS** (Video, with manual focus): A and B store two focus points, a third key glides between them over
+  1 to 10 s, easing in and out, also while recording, with no haptic buzz during the glide.
+- **The new lens starts at the last lens's exposure** in Video (Rawr AE, Auto): its ISO scaled by the two
+  apertures, so the first frames after a switch are not too bright or off in tone (Rawr AE took over in 0.29-0.37 s
+  on the 17U, 0.45-0.56 s before).
+
 **Galaxy S23 Ultra**
 - Faster lens switching (median 2.6 s to 0.6-0.7 s) and app launch: the camera stays open across lens
   switches of the same logical camera, and RAW10 buffers are probed up front. *(Already in Rawr: Ed's
@@ -615,6 +664,12 @@ Credits are in the commits and in the code comments.
 | DRIVE: BURST, INTERVAL, burst viewer | `burst/BurstDrive.kt`, `burst/BurstViewerActivity.kt`, `cpp/video/RawVideoWriter` (setBurst), `RawVideoConvert` (thumbnail, readRows, mergeDng), `jni/RawVideoJni.cpp` | bd190927, 86adaa69, 723d6da9 | Generic (needs the RAW video path) |
 | BRACKET, HDR merge, preview | `burst/BurstDrive.kt`, `burst/BracketHdr.kt`, `NativeCaptureScreenController` (startBracket, previewBracket), `pano/StackJni.cpp` and `convert/DngConverter` (mergeBracketDng; apos-fandango's), `pipeline/BracketPreview.h` | f6dee68e, 64c1dc03, d1a1f630 | Generic |
 | PANO | `pano/PanoMode.kt`, `pano/PanoMerger.kt`, `ui/PanoOverlay.kt`, `cpp/pano/PanoStitch*` (apos-fandango's, OpenCV built at configure time) | 63685046 (apos-fandango main 98b070c) | Generic; adds OpenCV to the APK |
+| STAR TRAILS | `native/astro_stack` Trails (apos-fandango's, whole), `capture/single/TrailsSession` (his), `NativeCaptureScreenController` (runTrails, trailsProbe), `night/NightPlanner.kt` (trailsForProbe), `SessionFrameCallbacks.cpp` (nightProbe; his) | 8aa04337 (apos-fandango, release x14u-2026.12.19), 948e7a0f, abd3a5ae | Generic |
+| DOUBLE, DIPTYCH | `capture/single/CombineSession`, `CombineMath`, `burst/CombineDrive.kt`, `ui/CombineLayer.kt` | 31f85663 | Generic (Bayer RAW) |
+| AUTO TRIGGER, TIMER menu | `capture/single/AutoTrigger*`, `FrameSubmitCoordinator.cpp`, `model/AutoTriggerSetting.kt`, `ui/ShutterTimerMenu.kt`, `ui/AutoTriggerBadge.kt`; Lightning anchor in `MultiframeCaptureCoordinator.cpp` and `FrozenBurst.h` | d78f6813, f42c27f6, 01d67b37 | Generic |
+| RACK FOCUS | `ui/RackFocus.kt` | fc727210 | Generic where manual focus exists |
+| METER Spot | `ui/SpotMeter.kt`, `settings/model/SettingsModels.kt` | b1d9b4a6 (apos-fandango b061d563) | Generic |
+| Pick lists | `ui/Choices.kt`, NightPanel / top bars / elements | 3f3e7e8f | Generic |
 | Five mode tabs, chip help and reset | `ui/CaptureControls.kt` (ModeSelectorStrip), `ui/NightPanel.kt` (chipHelp, chipReset, RangeRuler) | 31a85366, 1cb8b3c3, e1875718 | Generic |
 | Hot pixels (from 1/30 s; warm pixels in merges) | `merge_rexture/shaders/rx_hot_detect.comp`, `rx_hot_conceal.comp`, `AndroidBurstCoordinator.cpp` (concealHotPixels; Rexture, HDR+, HDR+ Bracketed), `MergeProcessor.cpp`, `develop/HotPixelMemory.cpp`, `develop/HotPixelConceal.cpp` (findIsolatedHotPixels), `capture/single/SingleFrameCaptureDevelop.cpp` | 734923a5, 1612bf1c, fd226784, 14f81de2, cdbb1376, e94a5c5a, 858a54f4 | Generic (bursts and single photos) |
 | Flash and torch | `CameraRequestControls.cpp`, `NativeCameraController.cpp`, `FlashSettings.kt`, `FlashTopBarButton` in `CaptureTopBar.kt` | 9a15b6cd (apos-fandango 88a36648 and later) | Generic where the camera has a flash unit |
