@@ -91,6 +91,13 @@ class NativeCaptureScreenController(
         // profile lenses then reconcile selectedLensId.
         scope.launch {
             while (isActive) {
+                // Rawr 17U fork: the snapshot only feeds the capture screen - while the app is in the background
+                // (and nothing is being captured) it waits instead of polling and parsing 10 times a second.
+                if (foregroundToken() == null && state.value.pendingCaptures.none { !it.terminal } &&
+                    !state.value.bracketHoldActive && !state.value.longExposure.active) {
+                    delay(250L)
+                    continue
+                }
                 val snapshotStart = android.os.SystemClock.uptimeMillis()
                 val snapshotJson = coordinator.cameraControlSnapshot()
                 // Rawr 17U fork: a snapshot that waits on a busy lock leaves the hold-still pill behind (Dec 12).
