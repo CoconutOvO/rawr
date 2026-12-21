@@ -100,10 +100,12 @@ void recordPostDemosaic(RenderResources& resources, RenderCommandSession& comman
         // The noise model the chroma denoise measured from this image (on the GPU: readable once the submission above has finished).
         const auto noise = resources.postDemosaic().lastMeasuredNoise();
         __android_log_print(ANDROID_LOG_INFO, "RawrCamNative",
-                            "DENOISE_CHROMA_MEASURED requestId=%llu merged=%d valid=%d a=%.4g b=%.4g level=%.3f shading=%d dims=%ux%u",
+                            "DENOISE_CHROMA_MEASURED requestId=%llu merged=%d valid=%d a=%.4g b=%.4g level=%.3f shading=%d dims=%ux%u "
+                            "b/a=%.3g bmax=%.3g capped=%d",
                             static_cast<unsigned long long>(rendered.requestId), rendered.chromaMerged ? 1 : 0,
                             noise.valid ? 1 : 0, noise.a, noise.b, noise.levelScale, rendered.lensShading.valid() ? 1 : 0,
-                            rendered.width, rendered.height);
+                            rendered.width, rendered.height, noise.a > 0.0f ? noise.b / noise.a : 0.0f, noise.bMax,
+                            noise.valid && noise.bMax > 0.0f && noise.b >= 0.999f * noise.bMax * noise.a ? 1 : 0);
     }
 }
 // RawTherapee capture sharpening on the demosaiced pre-WB image, in place,
