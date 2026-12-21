@@ -370,14 +370,17 @@ class SettingsActivity : ComponentActivity() {
                                 if (language != null && language != I18n.CUSTOM && language in I18n.choices(this)) {
                                     I18n.select(this, language)
                                 }
-                                val message = restoreMessage(restored.report, ::tr)
+                                val now = viewModel.editor.state.value
+                                val needLut = now.lookLibrary.looks
+                                    .filter { it.look.missingLutIds(now.userLutProfiles.map { p -> p.id }).isNotEmpty() }.map { it.name }
+                                val message = restoreMessage(restored.report, ::tr, needLut)
                                 // Rawr 17U fork: the fork's own preferences came back too (ForkBackup): the app starts
                                 // again to read them. With a report to read first, it asks for that instead.
                                 val forkRestored = com.rawr.camera.settings.preferences.ForkBackup.restored
                                 if (forkRestored && !restored.report.isEmpty) {
                                     Toast.makeText(this, tr("Close and reopen Rawr to load the restored layout"), Toast.LENGTH_LONG).show()
                                 }
-                                if (restored.report.isEmpty) {
+                                if (restored.report.isEmpty && needLut.isEmpty()) {
                                     Toast.makeText(this, if (forkRestored) message + "\n" + tr("Rawr restarts to load it") else message, Toast.LENGTH_SHORT).show()
                                     com.rawr.camera.settings.preferences.ForkBackup.restartAfterRestore(this)
                                 } else {

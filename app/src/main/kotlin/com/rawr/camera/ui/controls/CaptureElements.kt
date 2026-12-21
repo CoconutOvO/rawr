@@ -350,7 +350,16 @@ internal fun ElementButton(element: CaptureElement, context: ElementContext, mod
                 }
             ) { context.onQuickEvent(CaptureQuickEvent.SetHighlightMode(next)) }
         }
-        CaptureElement.DynamicRange -> {
+        CaptureElement.DynamicRange -> if (quick.localTone != null) {
+            val local = quick.localTone
+            SettingElement(
+                context, element, modifier,
+                caption = "LOCAL", value = if (local.on) "ON" else "OFF",
+                active = local.on, enabled = !quick.locked,
+                description = "Local tone ${if (local.on) "on" else "off"}. Tap to turn it ${if (local.on) "off" else "on"}.",
+                onHold = context.openPage(DrawerPage.Look), holdLabel = "Look controls"
+            ) { context.onQuickEvent(CaptureQuickEvent.SetLocalTone(!local.on)) }
+        } else {
             val level = quick.dynamicRange
             val next = AutoKeyExposure.entries[(level.ordinal + 1) % AutoKeyExposure.entries.size]
             SettingElement(

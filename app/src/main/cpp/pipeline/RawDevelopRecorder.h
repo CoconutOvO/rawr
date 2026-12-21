@@ -5,9 +5,12 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 
+#include "color/DcpProfile.h"
 #include "local_tone/ExposureFusion.h"
+#include "tonemap/LookSpec.h"
 #include "diagnostics/timing/GpuTimingTracker.h"
 #include "metadata/FrameMetadataSnapshot.h"
 #include "pipeline/FrameSlotPool.h"
@@ -33,6 +36,9 @@ class RawIntegrityProbe;
 }  // namespace rawrcam::diagnostics
 namespace rawrcam::presentation {
 class SwapchainRenderer;
+}
+namespace rawrcam::develop::rendered {
+class DynamicRangeStage;
 }
 namespace rawrcam::monitoring {
 class MonitoringOverlayProcessor;
@@ -146,7 +152,10 @@ class RawDevelopRecorder final {
                        rawrcam::monitoring::ImageScopesProcessor& imageScopes,
                        rawrcam::presentation::SwapchainRenderer& presentation,
                        rawrcam::diagnostics::GpuTimingTracker& performance, Audit audit,
-                       rawr::local_tone::ExposureFusionProcessor* localTone = nullptr);
+                       rawr::local_tone::ExposureFusionProcessor* localTone = nullptr,
+                       rawrcam::develop::rendered::DynamicRangeStage* dynamicRange = nullptr,
+                       std::function<std::optional<tonemap_integration::LookDynamicRange>()> lookDynamicRange = {},
+                       std::function<void(const color::DcpProfilePtr&)> onDcpProfile = {});
 
     RawDevelopRecordResult record(const RawDevelopRecordInput& input, uint32_t auditSubmitCount) const;
     // Rawr 17U fork: split compare in the film sheet - while a card is held, the second half of the film frame
@@ -185,6 +194,11 @@ class RawDevelopRecorder final {
     Audit audit_;
     // Owned by RealtimePipeline (one low-res set per frame slot); null = off.
     rawr::local_tone::ExposureFusionProcessor* localTone_ = nullptr;
+    // Look engine only: the look's Dynamic Range stage (owned by RealtimePipeline, one slot per frame slot) and the
+    // look's settings for the frame being recorded. It replaces exposure fusion.
+    rawrcam::develop::rendered::DynamicRangeStage* dynamicRange_ = nullptr;
+    std::function<std::optional<tonemap_integration::LookDynamicRange>()> lookDynamicRange_;
+    std::function<void(const color::DcpProfilePtr&)> onDcpProfile_;
 };
 
 }  // namespace rawrcam::pipeline

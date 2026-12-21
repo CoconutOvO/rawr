@@ -63,6 +63,8 @@ rawrcam_module(tonemap
   SOURCES
     tonemap/ColorRenderProfile.cpp
     tonemap/ImportedLutProfileStore.cpp
+    tonemap/LookEngineSync.cpp
+    tonemap/LookSpec.cpp
 )
 
 rawrcam_module(diagnostics_logging
@@ -108,6 +110,7 @@ rawrcam_module(develop
     develop/render/RenderResources.cpp
     develop/render/GainMapFitStage.cpp
     develop/render/DcpRenderStage.cpp
+    develop/render/DynamicRangeStage.cpp
     develop/render/RenderCommandSession.cpp
     develop/render/StillRenderSequence.cpp
     develop/render/FilmRenderStage.cpp

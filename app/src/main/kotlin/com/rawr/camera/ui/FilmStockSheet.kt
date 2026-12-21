@@ -298,7 +298,9 @@ internal fun FilmSheetPanel(
     /** Rawr 17U fork: opens ALL PARAMS (every film parameter); null hides the chip. */
     onAllParams: (() -> Unit)? = null,
     /** Rawr 17U fork: picks a Rawr photo whose film look becomes a preset; null hides "+ FROM PHOTO". */
-    onImportPhoto: (() -> Unit)? = null
+    onImportPhoto: (() -> Unit)? = null,
+    /** Rawr 17U fork: with the look engine on (#230), the LOOKS chip switches to the look library; null hides it. */
+    onLooks: (() -> Unit)? = null
 ) {
     val film = quick.discretes["Film"]?.selectedIndex ?: -1
     var tab by remember { mutableStateOf(filmSheetTabOf(film)) }
@@ -325,6 +327,7 @@ internal fun FilmSheetPanel(
             onClose = onClose,
             onAllParams = onAllParams,
             onImportPhoto = onImportPhoto,
+            onLooks = onLooks,
             onSelectPreset = onSelectPreset,
             onApply = onApply,
             onHold = { edit ->
@@ -356,7 +359,9 @@ internal fun FilmStockSheet(
      * instead of above the sheet; null: no chip.
      */
     groupLabel: String? = null,
-    groupContent: (@Composable () -> Unit)? = null
+    groupContent: (@Composable () -> Unit)? = null,
+    /** Rawr 17U fork: the LOOKS chip (look engine on, #230); null hides it. */
+    onLooks: (() -> Unit)? = null
 ) {
     var showGroup by remember(tab) { mutableStateOf(false) }
     val haptics = LocalCaptureHaptics.current
@@ -401,6 +406,28 @@ internal fun FilmStockSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text("✕", color = Color.White.copy(alpha = .85f), fontSize = 11.sp, style = ViewfinderTextStyle)
+                }
+            }
+            // Rawr 17U fork: with the look engine on (#230) a film look is one of the looks: back to the list.
+            if (onLooks != null) item(key = "looks") {
+                Box(
+                    Modifier
+                        .height(26.dp)
+                        .viewfinderChip(active = false)
+                        .captureCombinedClickable(
+                            shape = CaptureTextRippleShape,
+                            onLongClickLabel = "Explain",
+                            onLongClick = { showHelp("Looks: the look library, to pick another look.") }
+                        ) {
+                            haptics.selection()
+                            onLooks()
+                        }
+                        .padding(horizontal = 10.dp)
+                        .semantics { contentDescription = "Looks" }
+                        .testTag("film_sheet_looks"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(tr("LOOKS"), color = Color.White.copy(alpha = .85f), fontSize = 11.sp, style = ViewfinderTextStyle)
                 }
             }
             item(key = "reset") {

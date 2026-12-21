@@ -2201,5 +2201,8 @@
  "Klipp's Kotlin port of OpenDRT, the base of the HDR shader": "Порт OpenDRT на Kotlin від Klipp, основа HDR-шейдера",
  "The Multi-lens camera (t.me/TadiBlog/1130)": "Багатооб'єктивна камера (t.me/TadiBlog/1130)",
  "The multi-camera sample behind the Multi-lens camera": "Приклад із кількома камерами в основі багатооб'єктивної камери",
- "IDEAS": "ІДЕЇ"
+ "IDEAS": "ІДЕЇ",
+ "Looks": "Луки",
+ "Build and manage your looks on the capture screen": "Створюйте луки екрана зйомки та керуйте ними",
+ "Looks: the look library, to pick another look.": "Луки: бібліотека луків, щоб вибрати інший лук."
 }

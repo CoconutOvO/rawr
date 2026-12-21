@@ -52,6 +52,11 @@ internal class CaptureSettingsSync(
         comparing = active
         val settings = latestSettings()
         runCatching {
+            // The look engine's look: "before" is the saved look the tweaks came from.
+            if (settings.lookEngineEnabled) {
+                val shown = if (active) settings.activeSavedLook()?.look?.let { settings.effectiveLookForMode(it) } else null
+                (shown ?: settings.effectiveLookForMode()).let { previewCoordinator.setLook(it.toControls(), it.lookLutId.orEmpty()) }
+            }
             if (active) {
                 LiveTonemapState.values.value?.let { live ->
                     val contract = com.rawr.camera.model.TonemapControlContract
@@ -63,14 +68,14 @@ internal class CaptureSettingsSync(
                     ))
                 }
                 if (settings.isAgxActive()) previewCoordinator.setAgxParameters(settings.activeAgxDefaults())
-                if (settings.filmSimEnabled && !settings.isVideo) {
+                if (settings.filmOn() && !settings.isVideo) {
                     val base = settings.selectedFilmPreset()?.look
                     if (base != null) previewCoordinator.setFilmSimLook(base.toFloatArray(), base.toIntArray())
                 }
             } else {
                 LiveTonemapState.values.value?.let { previewCoordinator.setTonemapParameters(it) }
                 LiveTonemapState.agx.value?.let { previewCoordinator.setAgxParameters(it) }
-                val shown = settings.filmSimLook.forVideo(settings.isVideo)
+                val shown = settings.filmValues().forVideo(settings.isVideo)
                 previewCoordinator.setFilmSimLook(shown.toFloatArray(), shown.toIntArray())
             }
         }
@@ -183,6 +188,11 @@ internal class CaptureSettingsSync(
             ) it.activeMultiframeTuning.bracketEv else 0f
         }) { previewCoordinator.setHdrPlusHeadroomMaxEv(it) }
         syncSetting({ it.persistentEngineEnabled }) { previewCoordinator.setPersistentEngineEnabled(it) }
+        // The look first, so enabling the engine builds it with the current look (native keeps it while off).
+        syncSetting({ it.effectiveLookForMode().let { l -> l.toControls().toList() to l.lookLutId.orEmpty() } }) { (controls, id) ->
+            previewCoordinator.setLook(controls.toFloatArray(), id)
+        }
+        syncSetting({ it.lookEngineEnabled }) { previewCoordinator.setLookEngineEnabled(it) }
         // Keyed on profile identity + LUT structure (tone normalized out):
         // native profile switches rebuild the tonemap engine, so tone-only
         // edits must not retrigger them (tone flows via setTonemapParameters).
@@ -191,8 +201,8 @@ internal class CaptureSettingsSync(
         }
         // Rawr 17U fork: in Video the viewfinder shows the film only where a recording runs it - not with LOG / HDR
         // on and not above 30 fps (VideoRecorder's filmWanted, videoFilmAllowed): it kept showing the film with LOG
-        // on while the recording had the LOG picture (Paulo, Dec 13).
-        syncSetting({ it.filmSimEnabled && !(it.isVideo && (it.videoLogEnabled || it.videoFps > 30)) }) {
+        // on while the recording had the LOG picture (Paulo, Dec 13). filmOn() so the look engine's film counts too.
+        syncSetting({ it.filmOn() && !(it.isVideo && (it.videoLogEnabled || it.videoFps > 30)) }) {
             previewCoordinator.setFilmSim(it)
         }
         // Rawr 17U fork: Photo and Video each keep their own viewfinder resolution.
@@ -201,7 +211,7 @@ internal class CaptureSettingsSync(
         }
         // Rawr 17U fork: in Video the viewfinder shows the film as a recording runs it (FilmSimLook.forVideo).
         syncSetting({ it.isVideo }) { com.rawr.camera.ui.FilmVideoLimits.video = it }
-        syncSetting({ it.filmSimLook.forVideo(it.isVideo) }) { look ->
+        syncSetting({ it.filmValues().forVideo(it.isVideo) }) { look ->
             if (!comparing) previewCoordinator.setFilmSimLook(look.toFloatArray(), look.toIntArray())
         }
         syncSetting({ it.peakingSensitivityId }) { id ->

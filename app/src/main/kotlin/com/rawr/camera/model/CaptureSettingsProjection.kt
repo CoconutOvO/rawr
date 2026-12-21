@@ -22,7 +22,13 @@ internal fun SettingsValues.toRenderProfileQuickState(): RenderProfileQuickState
             ?: selectedAgxLook()?.let { RenderProfileSelection.SavedAgx(it.id) }.takeIf { isAgxActive() }
             ?: RenderProfileSelection.Agx(regularAgxPreset()).takeIf { regularRenderProfile() == ColorRenderProfile.AgX }
             ?: RenderProfileSelection.BuiltIn(regularRenderProfile().takeIf { it in builtIns } ?: ColorRenderProfile.RawrBase),
-        agx = if (isAgxActive()) AgxQuickState(activeAgxValues(), activeAgxDefaults()) else null
+        agx = if (isAgxActive()) AgxQuickState(activeAgxValues(), activeAgxDefaults()) else null,
+        look = if (lookEngineEnabled) effectiveLook() else null,
+        looks = if (lookEngineEnabled) lookLibrary.enabled.map { LookQuickItem(it.id, it.name, it.look.filmOn, it.builtIn) } else emptyList(),
+        activeLookId = if (lookEngineEnabled) lookLibrary.resolve(activeLookId).id else null,
+        lookModified = lookEngineEnabled && isLookModified(),
+        lookBuiltIn = lookEngineEnabled && activeSavedLook()?.builtIn == true,
+        savedLook = if (lookEngineEnabled) activeSavedLook()?.look else null
     )
 }
 
@@ -48,7 +54,7 @@ internal fun SettingsValues.hdrProfileSelectable(profile: VideoLogProfile): Bool
 // so the preset reads Modified instead of silently deselecting.
 internal fun SettingsValues.toFilmSimQuickState(): FilmSimQuickState {
     val base = selectedFilmPreset()
-    val look = filmSimLook
+    val look = filmValues()
     fun param(control: FilmControl.Numeric): FilmSimQuickParam {
         val spec = FilmSimSpecs.forParameter(control.parameter)
         val clamped = look.numericValue(control.parameter).coerceIn(spec.minimum, spec.maximum)
@@ -85,7 +91,7 @@ internal fun SettingsValues.toFilmSimQuickState(): FilmSimQuickState {
         )
     return FilmSimQuickState(
         activePresetName = base?.name ?: "Custom",
-        selectedPresetId = selectedFilmPresetId,
+        selectedPresetId = filmPresetId(),
         modified = isFilmPresetModified(),
         presets = (filmPresets + FilmFactoryPresets.all).map { FilmSimQuickOption(it.id, it.name) },
         sections = CaptureFilmCatalog.sections,

@@ -60,6 +60,7 @@ internal fun ClassicCaptureLayout(
     onOpenLatestImage: () -> Unit,
     onOpenRenderer: () -> Unit,
     onOpenFilmSimSettings: () -> Unit,
+    onOpenRextone: () -> Unit = {},
     onOpenMultiframeSettings: () -> Unit = {},
     onOpenLensSettings: (String) -> Unit = {},
     modifier: Modifier,

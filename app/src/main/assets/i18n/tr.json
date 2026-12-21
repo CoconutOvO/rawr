@@ -2571,5 +2571,8 @@
  "Klipp's Kotlin port of OpenDRT, the base of the HDR shader": "Klipp'in OpenDRT Kotlin uyarlaması, HDR gölgelendiricinin temeli",
  "The Multi-lens camera (t.me/TadiBlog/1130)": "Çoklu lens kamerası (t.me/TadiBlog/1130)",
  "The multi-camera sample behind the Multi-lens camera": "Çoklu lens kamerasının arkasındaki çoklu kamera örneği",
- "IDEAS": "FİKİRLER"
+ "IDEAS": "FİKİRLER",
+ "Looks": "Görünümler",
+ "Build and manage your looks on the capture screen": "Çekim ekranındaki görünümlerinizi oluşturun ve yönetin",
+ "Looks: the look library, to pick another look.": "Görünümler: görünüm kütüphanesi, başka bir görünüm seçmek için."
 }

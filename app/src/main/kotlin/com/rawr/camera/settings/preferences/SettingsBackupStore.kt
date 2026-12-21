@@ -16,6 +16,7 @@ import com.rawr.camera.settings.model.AgxLook
 import com.rawr.camera.settings.model.ColorRenderProfile
 import com.rawr.camera.settings.model.FilmPreset
 import com.rawr.camera.settings.model.ImportedLutProfile
+import com.rawr.camera.settings.model.SavedLook
 import com.rawr.camera.settings.model.ImportedLutStage
 import com.rawr.camera.settings.model.LensProfile
 import com.rawr.camera.settings.model.SettingsValues
@@ -43,7 +44,7 @@ enum class BackupSection(val id: String, val label: String, val description: Str
     Capture("capture", "Capture", "Capture, exposure and AE, OIS, Multiframe, DNG", true),
     Image("image", "Image & colour", "Current photo and video image settings and JPEG", true),
     Video("video", "Video encoder", "Resolution, frame rate, bitrate, codec, audio, log", true),
-    Looks("looks", "Saved looks", "Looks you made or imported", true),
+    Looks("looks", "Saved looks", "Looks you made or imported. A look that uses a LUT also needs LUT profiles. Reference pictures stay on the phone", true),
     LensProfiles("lens_profiles", "Lens profiles", "Your lenses and their camera profiles", true),
     /** The .cube files plus each profile's gamut/transfer/tone parameters and the selected LUTs. */
     Luts("luts", "LUT profiles", "Imported LUT files and their settings", false);
@@ -66,7 +67,8 @@ enum class BackupSection(val id: String, val label: String, val description: Str
         /** Looks you saved, their unsaved edits and which one is selected. */
         private val lookKeys = setOf(
             "agx_looks", "agx_drafts", "film_presets", "film_drafts", "selected_agx_look_id",
-            "selected_film_preset_id", "video_agx_look_id"
+            "selected_film_preset_id", "video_agx_look_id", "look_library_v1", "active_look_id",
+            "look_engine_look_v1", "experimental_look_engine_enabled"
         )
         private val interfaceKeys = setOf(
             "capture_control_arrangement", "capture_control_layout", "capture_active_scopes", "capture_armed_overlays",
@@ -403,16 +405,10 @@ class SettingsBackupStore(
         var addedFilms = emptyList<FilmPreset>()
         var addedLuts = emptyList<ImportedLutProfile>()
         var addedLenses = emptyList<LensProfile>()
+        var addedEngineLooks = emptyList<SavedLook>()
         try {
             var backup = contents.values
-            if (adding && BackupSection.Looks in chosen) {
-                val agx = LibraryMerge.agxLooks(backup.agxLooks, current.agxLooks)
-                val film = LibraryMerge.filmPresets(backup.filmPresets, current.filmPresets)
-                addedLooks = agx.added
-                addedFilms = film.added
-                added[BackupSection.Looks] = agx.added.size + film.added.size
-                skipped[BackupSection.Looks] = agx.skipped + film.skipped
-            }
+            var lutIds = emptyMap<String, String>()
             if (BackupSection.Luts in chosen) {
                 val wanted = if (adding) {
                     // The same LUT has another id on every phone, so compare what the files hold.
@@ -422,6 +418,7 @@ class SettingsBackupStore(
                     )
                     added[BackupSection.Luts] = result.added.size
                     skipped[BackupSection.Luts] = result.skipped
+                    lutIds = result.idMap
                     result.added
                 } else backup.userLutProfiles
                 val paths = mutableMapOf<String, String>()
@@ -452,6 +449,17 @@ class SettingsBackupStore(
                 }
                 if (adding) addedLuts = profiles else backup = backup.copy(userLutProfiles = profiles)
             }
+            if (adding && BackupSection.Looks in chosen) {
+                val agx = LibraryMerge.agxLooks(backup.agxLooks, current.agxLooks)
+                val film = LibraryMerge.filmPresets(backup.filmPresets, current.filmPresets)
+                // The backup's looks name LUTs by the ids they had there: move them to the ids they have here.
+                val looks = LibraryMerge.looks(backup.lookLibrary.looks, current.lookLibrary, lutIds)
+                addedLooks = agx.added
+                addedFilms = film.added
+                addedEngineLooks = looks.added
+                added[BackupSection.Looks] = agx.added.size + film.added.size + looks.added.size
+                skipped[BackupSection.Looks] = agx.skipped + film.skipped + looks.skipped
+            }
             if (BackupSection.LensProfiles in chosen) {
                 val lenses = if (adding) {
                     val mine = current.effectiveLensProfiles(deviceLensesIfNeeded(current))
@@ -477,7 +485,7 @@ class SettingsBackupStore(
             if (BackupSection.Interface in chosen) ForkBackup.restore(app, contents.lutFiles, contents.info.sameModel)
             return PreparedBackup(
                 backup, chosen, defaults, installed, repository, contents.language, deviceLenses,
-                if (adding) Additions(addedLooks, addedFilms, addedLuts, addedLenses) else null,
+                if (adding) Additions(addedLooks, addedFilms, addedLuts, addedLenses, addedEngineLooks) else null,
                 RestoreReport(added, skipped)
             )
         } catch (t: Throwable) {
@@ -494,12 +502,7 @@ class SettingsBackupStore(
 
     private fun installedCubeKey(stage: ImportedLutStage): String = cubeKey(File(app.filesDir, stage.relativePath))
 
-    private fun cubeKey(file: File): String =
-        runCatching {
-            val lines = file.bufferedReader().useLines { CubeNormalizer.normalize(it) }
-            java.security.MessageDigest.getInstance("SHA-256").digest(lines.joinToString("\n").toByteArray())
-                .joinToString("") { "%02x".format(it) }
-        }.getOrElse { "unreadable:" + file.path }
+    private fun cubeKey(file: File): String = cubeContentKey(file)
 
     fun discard(contents: BackupContents) {
         contents.lutFiles.deleteRecursively()
@@ -561,7 +564,7 @@ class SettingsBackupStore(
         /** Added to the name of a Long setting, which is written as a string. */
         const val LONG_SUFFIX = ".long"
         /** Only meaningful on this phone (folder grant, lens, installed driver); never exported. */
-        val DEVICE_LOCAL_KEYS = setOf("save_location_id", "last_lens_id")
+        val DEVICE_LOCAL_KEYS = setOf("save_location_id", "last_lens_id", "rextone_references_v1")
         /** Debug switches stay on the phone they were set on, like the folder grant and the installed driver. */
         fun isDeviceLocal(key: String) = key in DEVICE_LOCAL_KEYS || key.startsWith("debug_")
         const val LUT_DIR = "luts/"
@@ -601,7 +604,9 @@ internal class Additions(
     val agxLooks: List<AgxLook>,
     val filmPresets: List<FilmPreset>,
     val luts: List<ImportedLutProfile>,
-    val lenses: List<LensProfile>
+    val lenses: List<LensProfile>,
+    /** The look engine's looks (the look library), with their LUT ids already moved to this phone's. */
+    val looks: List<SavedLook> = emptyList()
 )
 
 class PreparedBackup internal constructor(
@@ -664,6 +669,9 @@ class PreparedBackup internal constructor(
                 agxLooks = next.agxLooks + add.agxLooks.filter { it.id !in agxIds },
                 filmPresets = next.filmPresets + add.filmPresets.filter { it.id !in filmIds }
             )
+            next = next.copy(lookLibrary = add.looks.fold(next.lookLibrary) { library, saved ->
+                if (library.byId(saved.id) != null) library else library.add(saved.name, saved.look, saved.id)
+            })
         }
         if (BackupSection.Luts in chosen && add.luts.isNotEmpty()) {
             val ids = next.userLutProfiles.map { it.id }.toSet()

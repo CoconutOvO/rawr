@@ -547,7 +547,10 @@ internal fun LookSheetPanel(
     val haptics = LocalCaptureHaptics.current
     val showHelp = rememberControlHelp()
     val gap = CaptureDimens.ControlGap
-    val profileLabel = profiles.options.firstOrNull { it.id == profiles.selectedId }?.label ?: "RAWR NTRL"
+    // Rawr 17U fork: with the look engine on (#230) the sheet picks from the look library, as Ed's strip does.
+    val engineLooks = profiles.look != null
+    val profileLabel = if (engineLooks) profiles.looks.firstOrNull { it.id == profiles.activeLookId }?.name ?: "RAWR NTRL"
+        else profiles.options.firstOrNull { it.id == profiles.selectedId }?.label ?: "RAWR NTRL"
     val agxQuick = profiles.agx?.let { agxStripState(it, state.renderExposureTenths, profileLabel) }
     val paramTabs: List<String> = when {
         profiles.log -> emptyList()
@@ -722,6 +725,36 @@ internal fun LookSheetPanel(
                 Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) { groupBlock() }
                 return@Column
             }
+            if (engineLooks) {
+                val looks = profiles.looks
+                val lookStart = looks.indexOfFirst { it.id == profiles.activeLookId }.coerceAtLeast(0)
+                val lookList = remember { androidx.compose.foundation.lazy.LazyListState((lookStart - 1).coerceAtLeast(0)) }
+                LazyRow(
+                    state = lookList,
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(looks.size, key = { "saved_look_${looks[it].id}" }) { i ->
+                        val item = looks[i]
+                        LookCard(
+                            top = when {
+                                item.id == com.rawr.camera.settings.model.BuiltInLooks.AGX_RAWR_ID -> "AGX"
+                                item.builtIn -> "RAWR"
+                                item.film -> "FILM"
+                                else -> "LOOK"
+                            },
+                            name = item.name,
+                            selected = item.id == profiles.activeLookId,
+                            enabled = !profiles.locked,
+                            tag = CaptureTestTags.renderProfile("saved_look_${item.id}")
+                        ) {
+                            haptics.selection()
+                            onSelectProfile(com.rawr.camera.model.RenderProfileSelection.SavedLook(item.id))
+                        }
+                    }
+                }
+                return@Column
+            }
             val options = profiles.options
             val start = options.indexOfFirst { it.id == profiles.selectedId }.coerceAtLeast(0)
             val list = remember { androidx.compose.foundation.lazy.LazyListState((start - 1).coerceAtLeast(0)) }
@@ -771,6 +804,8 @@ private fun lookCardKind(id: com.rawr.camera.model.RenderProfileSelection): Stri
     // Rawr 17U fork: the HLG and PQ profiles are HDR pictures, not log curves (they only share the LOG key).
     is com.rawr.camera.model.RenderProfileSelection.Log -> if (id.profile.isHdr) "HDR" else "LOG"
     is com.rawr.camera.model.RenderProfileSelection.BuiltIn -> "RAWR"
+    // Rawr 17U fork: the look-engine selections (#230) have their own strip; here they fall back to the base card.
+    else -> "RAWR"
 }
 
 /** The values RESET replaced: tone controls, render exposure and (AgX look) the AgX controls by strip key. */
