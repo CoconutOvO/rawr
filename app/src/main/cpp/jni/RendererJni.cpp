@@ -526,6 +526,10 @@ Java_com_rawr_camera_renderer_RendererNative_render(JNIEnv* e, jobject, jlong id
             }
         }
         resolveAdaptiveTone(*s, o, loficExtraEv);
+        // A black level with a fraction (per-row and per-column offsets folded into it) changes every decoded value, so
+        // it is part of the cache identity; whole-number levels keep the existing names.
+        for (double level : s->source.black)
+            if (level != std::floor(level)) path += "-bl" + std::to_string(level);
         const auto proxyPath = path + ".proxy";
         if (o.bayerBin2x) path += "-natural2x-f32-v1";
         // Calibration participates in both binning and demosaic cache identity.
