@@ -206,6 +206,12 @@ internal fun CaptureSettings(state: SettingsUiState, dispatch: SettingsDispatch)
             }
             SettingDivider()
             SettingsSwitchRow(
+                title = "Face Detection",
+                checked = state.values.faceDetectionEnabled,
+                testTag = SettingsTestTags.row("Capture", "face_detection")
+            ) { dispatch.invoke(SetFaceDetectionEnabled(it)) }
+            SettingDivider()
+            SettingsSwitchRow(
                 title = "Location Tagging",
                 checked = state.values.locationTagging && locationGranted,
                 testTag = SettingsTestTags.row("Capture", "location_tagging")
