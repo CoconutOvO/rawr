@@ -2462,5 +2462,7 @@
  "• Colour for colour changes.": "• Колір — для змін кольору.",
  "• Curves for contrast.": "• Криві — для контрасту.",
  "• Look LUT for a finished look.": "• Look LUT — для фінального лука.",
- "• Spatial for scenes with very bright and very dark parts.": "• Просторові — для сцен з дуже світлими й дуже темними ділянками."
+ "• Spatial for scenes with very bright and very dark parts.": "• Просторові — для сцен з дуже світлими й дуже темними ділянками.",
+ "Face Detection": "Розпізнавання облич",
+ "Keeps shutter speeds in step with mains lighting so it doesn't band. Applies to both auto exposures; no effect in Manual. Auto follows the phone's flicker sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.": "Узгоджує витримку з мережевим освітленням, щоб не було смуг. Діє для обох автоекспозицій; без ефекту в Ручному. Авто стежить за датчиком мерехтіння телефона, якщо він є. Інакше з rawr AE береться частота мережі країни, де перебуває телефон. Виберіть 50 або 60 Гц, якщо вона неправильна."
 }

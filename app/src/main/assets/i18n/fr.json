@@ -2462,5 +2462,7 @@
  "• Colour for colour changes.": "• Couleur pour les changements de couleur.",
  "• Curves for contrast.": "• Courbes pour le contraste.",
  "• Look LUT for a finished look.": "• Look LUT pour un look final.",
- "• Spatial for scenes with very bright and very dark parts.": "• Spatial pour les scènes avec des zones très claires et très sombres."
+ "• Spatial for scenes with very bright and very dark parts.": "• Spatial pour les scènes avec des zones très claires et très sombres.",
+ "Face Detection": "Détection des visages",
+ "Keeps shutter speeds in step with mains lighting so it doesn't band. Applies to both auto exposures; no effect in Manual. Auto follows the phone's flicker sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.": "Cale la vitesse d'obturation sur l'éclairage secteur pour éviter les bandes. S'applique aux deux expositions auto ; sans effet en Manuel. Auto suit le capteur de scintillement du téléphone s'il en a un. Sinon, avec rawr AE, il suppose la fréquence du secteur du pays où se trouve le téléphone. Choisissez 50 ou 60 Hz si elle est fausse."
 }

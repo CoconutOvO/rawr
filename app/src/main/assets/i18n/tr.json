@@ -2832,5 +2832,7 @@
  "• Colour for colour changes.": "• Renk değişiklikleri için Renk.",
  "• Curves for contrast.": "• Kontrast için Eğriler.",
  "• Look LUT for a finished look.": "• Son bir görünüm için Look LUT.",
- "• Spatial for scenes with very bright and very dark parts.": "• Çok açık ve çok koyu kısımları olan sahneler için Uzamsal."
+ "• Spatial for scenes with very bright and very dark parts.": "• Çok açık ve çok koyu kısımları olan sahneler için Uzamsal.",
+ "Face Detection": "Yüz Algılama",
+ "Keeps shutter speeds in step with mains lighting so it doesn't band. Applies to both auto exposures; no effect in Manual. Auto follows the phone's flicker sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.": "Bantlanmayı önlemek için enstantane hızlarını şebeke aydınlatmasıyla uyumlu tutar. Her iki otomatik pozlama için geçerlidir; Manuel modda etkisi yoktur. Otomatik, telefonun titreşim sensörü varsa onu izler. Yoksa, rawr AE ile telefonun bulunduğu ülkenin şebeke frekansını varsayar. Yanlışsa 50 veya 60 Hz seçin."
 }

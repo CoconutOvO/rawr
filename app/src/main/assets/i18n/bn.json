@@ -2832,5 +2832,7 @@
  "• Colour for colour changes.": "• রং পরিবর্তনের জন্য রং।",
  "• Curves for contrast.": "• কনট্রাস্টের জন্য কার্ভ।",
  "• Look LUT for a finished look.": "• চূড়ান্ত লুকের জন্য Look LUT।",
- "• Spatial for scenes with very bright and very dark parts.": "• খুব হালকা ও খুব গাঢ় অংশের দৃশ্যের জন্য স্থানিক।"
+ "• Spatial for scenes with very bright and very dark parts.": "• খুব হালকা ও খুব গাঢ় অংশের দৃশ্যের জন্য স্থানিক।",
+ "Face Detection": "মুখ শনাক্তকরণ",
+ "Keeps shutter speeds in step with mains lighting so it doesn't band. Applies to both auto exposures; no effect in Manual. Auto follows the phone's flicker sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.": "ব্যান্ডিং এড়াতে শাটার স্পিডকে মেইনস আলোর সাথে তাল মিলিয়ে রাখে। উভয় অটো এক্সপোজারে প্রযোজ্য; ম্যানুয়ালে কোনো প্রভাব নেই। অটো ফোনের ফ্লিকার সেন্সর থাকলে সেটি অনুসরণ করে। না থাকলে, rawr AE দিয়ে ফোনটি যে দেশে আছে সেখানকার বিদ্যুৎ লাইনের ফ্রিকোয়েন্সি ধরে নেয়। ভুল হলে 50 বা 60 Hz বেছে নিন।"
 }
