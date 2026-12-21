@@ -117,6 +117,14 @@ the Xiaomi 17 Ultra.
 ## Look
 *Tone & colour, film simulation, dynamic range, LUT*
 
+### Looks
+Shown when **Rextone Engine** is on (System > Experimental). The look library - the built-in RAWR NTRL and AgX
+RAWR and your own looks. Drag to reorder, untick to hide from the capture screen, tap to open a look in
+Rextone. Built-in looks can be duplicated, not edited. **Add**, **Import** and **Export** (a .zip carries the
+look's LUTs). Rextone builds the look in tabs, left to right: **Spatial** (Local tone, Dehaze), **Colour**,
+**Curves**, **Tonemap**, **Look LUT** (a LUT made for the screen; one that expects log goes in Tonemap as a
+**Technical LUT**) and **Film**. **⋮ > Save** keeps the changes.
+
 ### Tone & Color
 
 - **Lens / Own look for (lens):** off, the lens uses the shared look; on, the profile, tone sliders, AgX choice
@@ -351,6 +359,9 @@ profile, long exposure up to 120 s.
   Turkish, Ukrainian). The translations are machine-made: **Export language file**, fix or fill the texts, and
   **Import language file**; empty texts stay in English.
 - **Experimental:**
+  - **Rextone Engine:** Ed's new look engine. Each look becomes one recipe (tonemap, colour, curves, LUT,
+    Local tone, Dehaze, film) built in Rextone (Settings > Look > Looks). Your current settings become a look
+    of their own, so the picture does not change.
   - **Zero Copy:** a faster way for the RAW preview to reach the GPU. It can show corrupted RAW on some
     camera and driver combinations.
   - **Fine Detail Sharpening:** capture sharpening that boosts fine texture by its own noise level instead of
