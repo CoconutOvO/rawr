@@ -1407,15 +1407,41 @@ fun antibandingModeFor(value: AntiFlicker): Int = when (value) {
 }
 
 /**
- * Auto follows the phone's flicker sensor when it has confirmed mains flicker (100 Hz -> 50HZ,
- * 120 Hz -> 60HZ) and otherwise leaves the decision to the camera's own detection. The explicit
- * choices always win.
+ * The mains frequency of a country (ISO region code): 50 or 60 Hz, or null where both are in use (Japan, Brazil, Saudi
+ * Arabia, Bolivia) or the region is unknown. A guide only, for lights the camera's own flicker detection cannot report.
  */
-fun antibandingModeFor(value: AntiFlicker, sensedFlickerHz: Int?): Int = when {
+fun mainsHzForRegion(region: String): Int? = when (region.uppercase()) {
+    "", "JP", "BR", "SA", "BO" -> null
+    "US", "CA", "MX", "GT", "SV", "HN", "NI", "CR", "PA", "CU", "DO", "PR", "CO", "VE", "EC", "PE", "TW", "KR", "PH",
+    "BS", "BZ", "JM", "TT", "GY", "SR", "LR" -> 60
+    else -> 50
+}
+
+/**
+ * The antibanding mode to send. rawr AE turns the camera's own auto exposure off, and with it the flicker detection
+ * that Auto relies on, so with rawr AE on, Auto uses the region's mains frequency (the shutter then snaps to whole
+ * flicker periods). A set 50 / 60 Hz or Off is always sent as chosen.
+ */
+fun antibandingModeFor(value: AntiFlicker, rawrAeOn: Boolean, region: String): Int {
+    if (value == AntiFlicker.Auto && rawrAeOn) {
+        when (mainsHzForRegion(region)) {
+            50 -> return antibandingModeFor(AntiFlicker.Hz50)
+            60 -> return antibandingModeFor(AntiFlicker.Hz60)
+        }
+    }
+    return antibandingModeFor(value)
+}
+
+/**
+ * Rawr 17U fork: Auto follows the phone's flicker sensor when it has confirmed mains flicker (100 Hz -> 50HZ,
+ * 120 Hz -> 60HZ); otherwise Ed's rule (#237): with rawr AE, the region's mains frequency, else the camera's own
+ * detection. The explicit choices always win.
+ */
+fun antibandingModeFor(value: AntiFlicker, sensedFlickerHz: Int?, rawrAeOn: Boolean, region: String): Int = when {
     value != AntiFlicker.Auto -> antibandingModeFor(value)
     sensedFlickerHz == 100 -> 1
     sensedFlickerHz == 120 -> 2
-    else -> 3
+    else -> antibandingModeFor(value, rawrAeOn, region)
 }
 
 /** Post-gain soft-knee width in EV for a HighlightProtection level. */

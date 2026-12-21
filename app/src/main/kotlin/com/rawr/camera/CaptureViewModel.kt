@@ -229,7 +229,9 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
             },
             { latestSettings }, previewCoordinator, controller,
             sensedFlicker = auxSensors.flickerFrequency,
-            sensedFlickerPeriodNs = auxSensors.flickerPeriodNs
+            sensedFlickerPeriodNs = auxSensors.flickerPeriodNs,
+            // From Ed's #237: with rawr AE, Auto falls back to the mains frequency of where the phone is.
+            mainsRegion = { com.rawr.camera.integration.MainsRegion.current(application) }
         )
     }
 
