@@ -1061,8 +1061,11 @@ void MfsrCaptureJob::runStages(Published& published) {
                         persistence::resolvedRecipe(work->frozenTonemap, scaledGain, work->filmEnabled, work->filmLook);
                     LOGI("MULTIFRAME_UNDER_LAYER frames=%u outputScale=-%.2fEV", tuning.underFrames, mergeResult->outputScaleEv);
                 }
-                // HDR+ Quality is an exposure-weighted mean on the raw grid; Rexture (per-pixel weights) has no
-                // closed-form noise, keep the reference profile there.
+                // The merged DNG's NoiseProfile is measured from its own mosaic (every algorithm: the reference frame's
+                // sensor profile describes one frame, and on some devices not even that). Where the mosaic cannot be
+                // measured, HDR+ Quality (an exposure-weighted mean on the raw grid) falls back to the reference profile
+                // scaled by its closed-form noise; Rexture (per-pixel weights) has none and keeps the reference profile.
+                mergedDng.measureNoiseProfile = true;
                 if (tuning.mergeAlgorithm != kMergeAlgorithmRexture && job->metadata.size() == job->frames.size()) {
                     mergedDng.noiseVarianceScale = mergedNoiseVarianceScale(
                         job->metadata, job->referenceIndex, tuning.mergeAlgorithm == kMergeAlgorithmHdrPlusBracketed);
