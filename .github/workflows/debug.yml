@@ -158,7 +158,8 @@ jobs:
           rm -rf app/build/outputs/apk wear/build/outputs/apk
           if [ "$VARIANT" = "benchmark" ]; then
             # Test build: skips lint (about a minute); the debug builds and releases still run it.
-            ./gradlew :app:assembleBenchmark -x lintVitalAnalyzeBenchmark -x lintVitalReportBenchmark -x lintVitalBenchmark
+            TESTS=":app:testDebugUnitTest"; [ "$SKIP_TESTS" = "true" ] && TESTS=""
+            ./gradlew $TESTS :app:assembleBenchmark -x lintVitalAnalyzeBenchmark -x lintVitalReportBenchmark -x lintVitalBenchmark
           elif [ "$SKIP_TESTS" = "true" ]; then
             ./gradlew :app:assembleDebug :wear:assembleDebug
           else
