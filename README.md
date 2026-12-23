@@ -106,7 +106,9 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   *(Already in Rawr: Ed's #212.)*
 - **1x 50MP Q, Tele 50MP Q, 1x 50>25 Q and Tele 50>25 Q** (experimental): the main camera's and the tele's 50 MP
   quad RAW (sensor modes 11 and 2) remosaiced by Rawr (Ed's Detail+ with his per-position correction, #191, #164,
-  #166) instead of the camera; the 50>25 Q lenses then resample to 25 MP, like 1x 50>25. In Auto WB the photo takes
+  #166) instead of the camera. On 1x 50MP Q this fork places each sample where its half of the pixel block's lens saw
+  it, instead of Ed's correction: sharp detail in sunlight had 2-pixel steps (1x 50MP still keeps a little more
+  detail there). The 50>25 Q lenses then resample to 25 MP, like 1x 50>25. In Auto WB the photo takes
   the viewfinder's white balance. The camera keeps 8 full-size frames for them, so "Hold still" is about 1.1 s with
   17 frames. With Ed's Quad Merge (#214, #216; Settings > Photo > Capture > Multiframe, off by default) the 1x 50MP Q
   and Tele 50MP Q bursts merge as quad instead (on the 17U, some handheld shots' JPEGs then show 2-pixel steps on
@@ -125,7 +127,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   and Spot metering uses the viewfinder exposure. Each switched frame must match its own capture request
   and sensor result before it can enter the stack. In the first seconds after opening the camera or switching to
   this lens the viewfinder's exposure is still settling, and a photo without a tap can focus short of a bright
-  subject: wait a few seconds or tap to focus. The DNG
+  subject (a known defect of the autofocus without a tap; a tap to focus avoids it until it is fixed). The DNG
   adjustment accounts for the difference between the captured exposure and the displayed brightness. A photo
   is four consecutive pairs stacked onto the steadiest one, the Long and the Short with the same alignment, averaged
   only where they agree within the noise (less noise in smooth areas, no ghosts, detail untouched). The viewfinder shows the Long and the Short merged, so highlights above

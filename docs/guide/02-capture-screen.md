@@ -155,7 +155,7 @@ Under each key's name is the **variant** in use: the same camera run in another 
 | **Normal** | All | The everyday mode: the sensor's binned 4:3 RAW (4096x3072, about 12 MP), fast and clean |
 | **DCG / DSG / DAG** | 1x, 3.2x / 0.6x / Front | The sensor's 14-bit dual-gain readout, with a lower top ISO. Front DAG is 16:9 |
 | **50MP** | 0.6x, 1x, 3.2x | The full 50 MP photo; the viewfinder stays binned at 30 fps. The camera does the remosaic |
-| **50MP Q** | 1x, 3.2x | *Experimental.* 50 MP from the sensor's quad RAW, remosaiced by Rawr instead of the camera |
+| **50MP Q** | 1x, 3.2x | *Experimental.* 50 MP from the sensor's quad RAW, remosaiced by Rawr instead of the camera. For fine detail in sunlight, the plain 1x 50MP keeps a little more |
 | **50>25** | 1x | The 50 MP photo resampled to 25 MP: faster merges, half-size DNGs |
 | **200>50 / 200>25** | 3.2x | The tele's 200 MP frames merged (up to 6) into a 50 MP or 25 MP DNG |
 | **200 SF** | 3.2x | One full 200 MP DNG (about 200 MB, DNG only) |

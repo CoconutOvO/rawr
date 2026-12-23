@@ -31,6 +31,8 @@ the Xiaomi 17 Ultra.
   value (**ISO Priority Value**, **Shutter Priority Value**). Picked from a list: Off, **Top bar** (a button next to
   the timer; a long press goes back to Auto) or **Exposure cell** (an S or I tab on the exposure cell). Photo mode
   only.
+- **Face Detection:** boxes on faces, and focus that goes to the face or the eye. Off, only the camera's own
+  autofocus is left.
 - **Location Tagging:** writes where the photo was taken (GPS, with the lens's heading) into the photo.
 
 #### Multiframe
@@ -79,9 +81,9 @@ the Xiaomi 17 Ultra.
     At the shutter, Matrix, Centre, Average and Highlight use both Long and Short. Highlight protection can
     shorten the shutter by up to 2 EV in Matrix, Centre and Average or 5 EV in Highlight. Auto and I use the
     same **Slowest Shutter** limit as 1x DCG. The gyro helps select the steadiest frame without changing
-    the shutter time. S holds shutter, I holds ISO and Spot uses the viewfinder exposure. After opening the
-    camera or switching to this lens, wait a few seconds or tap to focus: until the exposure settles, a photo
-    without a tap can focus short of a bright subject.
+    the shutter time. S holds shutter, I holds ISO and Spot uses the viewfinder exposure. Known
+    defect: just after the camera opens or this lens is picked, a photo without a tap can focus short of a bright
+    subject. A tap to focus avoids it until it is fixed.
   - **Night Look:** how dim scenes are shown: **Natural** (they stay dark, as they look), **Bright** (only
     slightly darker than day) or **Off** (every scene at day brightness).
   - **Slowest Shutter:** in dim light the shutter never goes slower than this; ISO makes up the rest. Auto is
@@ -92,7 +94,8 @@ the Xiaomi 17 Ultra.
     BaselineExposure). Maximum has no limit and gets noisy in the dark.
   - **Adaptation Speed:** how fast the exposure follows the scene.
 - **Anti-flicker:** keeps shutter speeds in step with mains lighting so it does not band. Both auto exposures;
-  no effect in Manual. Auto follows the phone's flicker sensor when it has one.
+  no effect in Manual. Auto follows the phone's flicker sensor when it has one; without one, with Rawr AE, it
+  assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.
 - **Brightness Boost:** digital gain the camera adds in low light, evenly over the whole image. **Boost Limit**
   caps it, and **Above the Limit** sets how far highlights may go past that limit: **Soft** (up to 2 EV more,
   brightest, most clipping), **Normal** (1 EV) or **Hard** (0.5 EV, safest highlights).
@@ -349,6 +352,10 @@ The lenses on the capture screen, in order: drag to reorder, untick to hide, tap
 **Add lens**, **Load device profile** (a built-in lens set for this phone) and **Reset to device default**.
 Each lens's setup is for advanced use: the camera and sensor mode, streams, vendor keys, levels, the DCP
 profile, long exposure up to 120 s.
+
+**Colour matrix** (in a lens's setup) picks what turns the camera's colours into the photo's: **HAL** is the camera's
+own for each frame, **DNG Spec** the sensor's standard calibration, and **Auto** chooses for the phone (on the
+17 Ultra's 1x and tele, HAL). It is not used with a DCP profile.
 
 ## System
 *Storage, language, experimental, debug, backup*

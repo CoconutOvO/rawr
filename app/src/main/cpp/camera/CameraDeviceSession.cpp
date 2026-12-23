@@ -433,6 +433,16 @@ std::optional<LensRoute> CameraDeviceSession::select(const LensRoute& requested,
     parsed->photoReduced25 = route.photoReduced25;
     parsed->photoHalf = route.photoHalf;
     parsed->photoPhaseFit = route.photoPhaseFit;
+    // Rawr 17U fork: the 17 Ultra's main sensor at 50 MP (1x 50MP Q) has one lens per 2x2 block, whose halves see the
+    // image apart by depth: its samples are placed (QuadPlacement.h). By sensor, not by profile, so lens profiles
+    // saved earlier get it too. The 200 MP tele and every other phone keep Ed's correction.
+    {
+        char device[PROP_VALUE_MAX] = {};
+        __system_property_get("ro.product.device", device);
+        parsed->photoPlacement = route.photoPhaseFit && route.photoSensorLayoutBlock == 2u && !route.photoHalf &&
+                                 !route.photoReduced && !route.photoReduced25 && route.cameraId == "2" &&
+                                 std::string(device) == "nezha";
+    }
     parsed->cfaLiveQuality = route.liveRemosaic;
     parsed->cfaPhotoQuality = route.photoRemosaic;
     parsed->profileDistortion = route.distortion;
