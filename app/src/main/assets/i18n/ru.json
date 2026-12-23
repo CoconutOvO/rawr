@@ -2464,5 +2464,11 @@
  "• Look LUT for a finished look.": "• Look LUT — для финального стиля.",
  "• Spatial for scenes with very bright and very dark parts.": "• Пространственные — для сцен с очень светлыми и очень тёмными участками.",
  "Face Detection": "Распознавание лиц",
- "Keeps shutter speeds in step with mains lighting so it doesn't band. Applies to both auto exposures; no effect in Manual. Auto follows the phone's flicker sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.": "Подстраивает выдержку под сетевое освещение, чтобы не было полос. Действует на обе автоэкспозиции; в ручном режиме не влияет. Авто следует датчику мерцания телефона, если он есть. Иначе с rawr AE берётся частота сети страны, где находится телефон. Выберите 50 или 60 Гц, если она неверна."
+ "Keeps shutter speeds in step with mains lighting so it doesn't band. Applies to both auto exposures; no effect in Manual. Auto follows the phone's flicker sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.": "Подстраивает выдержку под сетевое освещение, чтобы не было полос. Действует на обе автоэкспозиции; в ручном режиме не влияет. Авто следует датчику мерцания телефона, если он есть. Иначе с rawr AE берётся частота сети страны, где находится телефон. Выберите 50 или 60 Гц, если она неверна.",
+ "Colour matrix": "Цветовая матрица",
+ "Picks HAL or DNG Spec for this phone.": "Выбирает HAL или DNG Spec для этого телефона.",
+ "The camera's own colour transform for each frame. Warmer and more saturated.": "Собственное цветовое преобразование камеры для каждого кадра. Теплее и насыщеннее.",
+ "The standard DNG colour calibration of the sensor. Cooler and more neutral.": "Стандартная цветовая калибровка DNG для сенсора. Холоднее и нейтральнее.",
+ "Which matrix turns the camera's colours into sRGB for photos and the viewfinder.": "Матрица, которая переводит цвета камеры в sRGB для фото и видоискателя.",
+ "Not used while a DCP profile is selected: the profile's own matrices apply.": "Не используется, если выбран профиль DCP: действуют матрицы самого профиля."
 }

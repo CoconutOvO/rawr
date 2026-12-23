@@ -2464,5 +2464,11 @@
  "• Look LUT for a finished look.": "• Look LUT do końcowego looku.",
  "• Spatial for scenes with very bright and very dark parts.": "• Przestrzenne do scen z bardzo jasnymi i bardzo ciemnymi częściami.",
  "Face Detection": "Wykrywanie twarzy",
- "Keeps shutter speeds in step with mains lighting so it doesn't band. Applies to both auto exposures; no effect in Manual. Auto follows the phone's flicker sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.": "Dopasowuje czasy do oświetlenia sieciowego, aby nie było pasów. Dotyczy obu autoekspozycji; bez wpływu w Manualnym. Auto korzysta z czujnika migotania telefonu, jeśli jest. W przeciwnym razie, z rawr AE, przyjmuje częstotliwość sieci kraju, w którym jest telefon. Wybierz 50 lub 60 Hz, jeśli jest błędna."
+ "Keeps shutter speeds in step with mains lighting so it doesn't band. Applies to both auto exposures; no effect in Manual. Auto follows the phone's flicker sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.": "Dopasowuje czasy do oświetlenia sieciowego, aby nie było pasów. Dotyczy obu autoekspozycji; bez wpływu w Manualnym. Auto korzysta z czujnika migotania telefonu, jeśli jest. W przeciwnym razie, z rawr AE, przyjmuje częstotliwość sieci kraju, w którym jest telefon. Wybierz 50 lub 60 Hz, jeśli jest błędna.",
+ "Colour matrix": "Macierz kolorów",
+ "Picks HAL or DNG Spec for this phone.": "Wybiera HAL lub DNG Spec dla tego telefonu.",
+ "The camera's own colour transform for each frame. Warmer and more saturated.": "Własna transformacja kolorów aparatu dla każdej klatki. Cieplejsza i bardziej nasycona.",
+ "The standard DNG colour calibration of the sensor. Cooler and more neutral.": "Standardowa kalibracja kolorów DNG matrycy. Chłodniejsza i bardziej neutralna.",
+ "Which matrix turns the camera's colours into sRGB for photos and the viewfinder.": "Macierz przeliczająca kolory aparatu na sRGB, dla zdjęć i wizjera.",
+ "Not used while a DCP profile is selected: the profile's own matrices apply.": "Nieużywana, gdy wybrano profil DCP: obowiązują macierze profilu."
 }

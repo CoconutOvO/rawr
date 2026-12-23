@@ -2464,5 +2464,11 @@
  "• Look LUT for a finished look.": "• Look LUT para um look final.",
  "• Spatial for scenes with very bright and very dark parts.": "• Espacial para cenas com zonas muito claras e muito escuras.",
  "Face Detection": "Deteção de rostos",
- "Keeps shutter speeds in step with mains lighting so it doesn't band. Applies to both auto exposures; no effect in Manual. Auto follows the phone's flicker sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.": "Mantém as velocidades do obturador em sintonia com a iluminação da rede para não haver bandas. Aplica-se às duas exposições automáticas; sem efeito em Manual. Auto segue o sensor de cintilação do telemóvel quando existe. Se não tiver, com o rawr AE assume a frequência da rede elétrica do país onde o telemóvel está. Escolha 50 ou 60 Hz se estiver errado."
+ "Keeps shutter speeds in step with mains lighting so it doesn't band. Applies to both auto exposures; no effect in Manual. Auto follows the phone's flicker sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.": "Mantém as velocidades do obturador em sintonia com a iluminação da rede para não haver bandas. Aplica-se às duas exposições automáticas; sem efeito em Manual. Auto segue o sensor de cintilação do telemóvel quando existe. Se não tiver, com o rawr AE assume a frequência da rede elétrica do país onde o telemóvel está. Escolha 50 ou 60 Hz se estiver errado.",
+ "Colour matrix": "Matriz de cor",
+ "Picks HAL or DNG Spec for this phone.": "Escolhe HAL ou DNG Spec para este telemóvel.",
+ "The camera's own colour transform for each frame. Warmer and more saturated.": "A transformação de cor da própria câmara em cada fotograma. Mais quente e mais saturada.",
+ "The standard DNG colour calibration of the sensor. Cooler and more neutral.": "A calibração de cor DNG padrão do sensor. Mais fria e mais neutra.",
+ "Which matrix turns the camera's colours into sRGB for photos and the viewfinder.": "A matriz que converte as cores da câmara em sRGB, nas fotos e no visor.",
+ "Not used while a DCP profile is selected: the profile's own matrices apply.": "Não é usada com um perfil DCP selecionado: valem as matrizes do próprio perfil."
 }

@@ -2464,5 +2464,11 @@
  "• Look LUT for a finished look.": "• Look LUT — для фінального лука.",
  "• Spatial for scenes with very bright and very dark parts.": "• Просторові — для сцен з дуже світлими й дуже темними ділянками.",
  "Face Detection": "Розпізнавання облич",
- "Keeps shutter speeds in step with mains lighting so it doesn't band. Applies to both auto exposures; no effect in Manual. Auto follows the phone's flicker sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.": "Узгоджує витримку з мережевим освітленням, щоб не було смуг. Діє для обох автоекспозицій; без ефекту в Ручному. Авто стежить за датчиком мерехтіння телефона, якщо він є. Інакше з rawr AE береться частота мережі країни, де перебуває телефон. Виберіть 50 або 60 Гц, якщо вона неправильна."
+ "Keeps shutter speeds in step with mains lighting so it doesn't band. Applies to both auto exposures; no effect in Manual. Auto follows the phone's flicker sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.": "Узгоджує витримку з мережевим освітленням, щоб не було смуг. Діє для обох автоекспозицій; без ефекту в Ручному. Авто стежить за датчиком мерехтіння телефона, якщо він є. Інакше з rawr AE береться частота мережі країни, де перебуває телефон. Виберіть 50 або 60 Гц, якщо вона неправильна.",
+ "Colour matrix": "Матриця кольору",
+ "Picks HAL or DNG Spec for this phone.": "Обирає HAL або DNG Spec для цього телефона.",
+ "The camera's own colour transform for each frame. Warmer and more saturated.": "Власне перетворення кольору камери для кожного кадру. Тепліше й насиченіше.",
+ "The standard DNG colour calibration of the sensor. Cooler and more neutral.": "Стандартне калібрування кольору DNG для сенсора. Холодніше й нейтральніше.",
+ "Which matrix turns the camera's colours into sRGB for photos and the viewfinder.": "Матриця, що переводить кольори камери в sRGB для фото та видошукача.",
+ "Not used while a DCP profile is selected: the profile's own matrices apply.": "Не використовується, якщо вибрано профіль DCP: діють матриці самого профілю."
 }
