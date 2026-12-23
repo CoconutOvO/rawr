@@ -1120,6 +1120,8 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
         put("film", l.filmSimEnabled)
         put("filmLook", FilmSimCodec.encodeLook(l.filmSimLook))
         l.selectedFilmPresetId?.let { put("filmPreset", it) }
+        l.look?.let { put("look", it.toJson()) }
+        l.activeLookId?.let { put("activeLook", it) }
     }
 
     private fun decodeLensLook(o: org.json.JSONObject): LensLook {
@@ -1134,7 +1136,9 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
             selectedAgxLookId = o.optString("agxLook").takeIf { it.isNotBlank() },
             filmSimEnabled = o.optBoolean("film", d.filmSimEnabled),
             filmSimLook = FilmSimCodec.decodeLook(o.optString("filmLook").takeIf { it.isNotBlank() }) ?: d.filmSimLook,
-            selectedFilmPresetId = o.optString("filmPreset").takeIf { it.isNotBlank() }
+            selectedFilmPresetId = o.optString("filmPreset").takeIf { it.isNotBlank() },
+            look = o.optJSONObject("look")?.let { com.rawr.camera.settings.model.LookSettings.fromJson(it) },
+            activeLookId = o.optString("activeLook").takeIf { it.isNotBlank() }
         )
     }
 

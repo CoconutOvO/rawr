@@ -1465,13 +1465,18 @@ data class LensLook(
     val selectedAgxLookId: String?,
     val filmSimEnabled: Boolean,
     val filmSimLook: FilmSimLook,
-    val selectedFilmPresetId: String?
+    val selectedFilmPresetId: String?,
+    /** With the look engine on, the look and the library look it came from; null: saved without it. */
+    val look: LookSettings? = null,
+    val activeLookId: String? = null
 )
 
 val SettingsValues.currentLook: LensLook
     get() = LensLook(
         colorRenderProfile, selectedUserLutProfileId, rawrBaseTone, srgbTone, agxTone, agxPreset,
-        selectedAgxLookId, filmSimEnabled, filmSimLook, selectedFilmPresetId
+        selectedAgxLookId, filmSimEnabled, filmSimLook, selectedFilmPresetId,
+        look = if (lookEngineEnabled) effectiveLook() else null,
+        activeLookId = if (lookEngineEnabled) activeLookId else null
     )
 
 fun SettingsValues.withLook(look: LensLook): SettingsValues = copy(
@@ -1485,7 +1490,12 @@ fun SettingsValues.withLook(look: LensLook): SettingsValues = copy(
     filmSimEnabled = look.filmSimEnabled,
     filmSimLook = look.filmSimLook,
     selectedFilmPresetId = look.selectedFilmPresetId?.takeIf { id -> filmPresets.any { it.id == id } }
-)
+).let { v ->
+    // The look engine renders the look, not the fields above. A lens look saved without one leaves the look in use.
+    val saved = look.look
+    if (!lookEngineEnabled || saved == null) v
+    else v.copy(look = saved, activeLookId = look.activeLookId?.takeIf { id -> lookLibrary.looks.any { it.id == id } } ?: v.activeLookId)
+}
 
 val SettingsValues.activeLensHasOwnLook: Boolean
     get() = lastLensId?.let { it in lookByLens } == true

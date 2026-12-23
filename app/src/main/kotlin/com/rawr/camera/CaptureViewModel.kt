@@ -39,6 +39,7 @@ import com.rawr.camera.model.withToneParameter
 import com.rawr.camera.settings.architecture.SetFilmSimDiscreteValue
 import com.rawr.camera.settings.architecture.SetFilmSimFlag
 import com.rawr.camera.settings.architecture.SetFilmSimNumericValue
+import com.rawr.camera.settings.architecture.withFilmLook
 import com.rawr.camera.settings.architecture.capturePreferences
 import com.rawr.camera.settings.architecture.editActiveProfileTone
 import com.rawr.camera.settings.architecture.withAgxDefault
@@ -624,7 +625,7 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
             // compare), the settings and the first half stay as they are; null ends the compare. Halation cards
             // cover the whole viewfinder (mode 1) and grain cards show the grain loupe (mode 2, the middle of the
             // frame enlarged so the grain is rendered at about the photo's pixel size).
-            val current = latestSettings.filmSimLook
+            val current = latestSettings.filmValues()  // the look's film with the look engine on
             val look = event.edit?.invoke(current)
             android.util.Log.i("RawrFilmSheet", if (look == null) "HOLD_LOOK end" else
                 "HOLD_LOOK film=${look.film} paper=${look.paper} process=${look.process} mode=${event.mode} current=${current.film}")
@@ -634,7 +635,7 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
         val next = settingsEditor.update { current ->
             when (event) {
                 is com.rawr.camera.architecture.CaptureFilmEvent.HoldLook -> current
-                is com.rawr.camera.architecture.CaptureFilmEvent.ApplyLook -> current.copy(filmSimLook = event.edit(current.filmSimLook))
+                is com.rawr.camera.architecture.CaptureFilmEvent.ApplyLook -> current.withFilmLook(event.edit)
                 is com.rawr.camera.architecture.CaptureFilmEvent.SelectPreset -> current.withFilmPreset(event.id)
                 is com.rawr.camera.architecture.CaptureFilmEvent.ImportPreset -> {
                     // Rawr 17U fork: the photo's look as a new saved preset, put in use straight away. A look that a
