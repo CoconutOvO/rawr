@@ -32,6 +32,10 @@ namespace rawrcam::develop::rendered {
 // guided upsample, so the viewfinder matches the photo.
 // halfPyramid: the remapped pyramid in fp16 (stills) or fp32 (viewfinder, video).
 rawr::local_tone::LlfConfig dynamicRangeConfig(bool halfPyramid = true) noexcept;
+// Rawr 17U fork: stills keep the fp16 pyramid except on Adreno GPUs before the 800 series, where it is not trusted: Ed's
+// #241 found it corrupting the viewfinder and video on Adreno 750 (white areas, black holes), and two Galaxy S24 Ultra
+// photos with Local tone on (Dec 24, Telegram; the same GPU) came out that way.
+bool stillHalfPyramid(std::uint32_t vendorId, const char* deviceName) noexcept;
 rawr::local_tone::LlfParams llfParams(const tonemap_integration::LookDynamicRange& dr) noexcept;
 rawr::local_tone::DehazeParams dehazeParams(const tonemap_integration::LookDynamicRange& dr) noexcept;
 // Stored camera RGB -> the luminance the filter works on (AP1 Y, as rendered).
