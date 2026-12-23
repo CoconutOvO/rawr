@@ -2840,5 +2840,6 @@
  "The camera's own colour transform for each frame. Warmer and more saturated.": "প্রতিটি ফ্রেমের জন্য ক্যামেরার নিজস্ব রঙ রূপান্তর। বেশি উষ্ণ ও বেশি গাঢ়।",
  "The standard DNG colour calibration of the sensor. Cooler and more neutral.": "সেন্সরের আদর্শ DNG রঙ ক্যালিব্রেশন। বেশি শীতল ও বেশি নিরপেক্ষ।",
  "Which matrix turns the camera's colours into sRGB for photos and the viewfinder.": "যে ম্যাট্রিক্স ছবি ও ভিউফাইন্ডারের জন্য ক্যামেরার রঙকে sRGB-তে রূপান্তর করে।",
- "Not used while a DCP profile is selected: the profile's own matrices apply.": "DCP প্রোফাইল বাছা থাকলে ব্যবহার হয় না: প্রোফাইলের নিজস্ব ম্যাট্রিক্স প্রযোজ্য।"
+ "Not used while a DCP profile is selected: the profile's own matrices apply.": "DCP প্রোফাইল বাছা থাকলে ব্যবহার হয় না: প্রোফাইলের নিজস্ব ম্যাট্রিক্স প্রযোজ্য।",
+ "Draws boxes on faces and steers the focus to the face or the eye. Off, the camera's own autofocus is all that is left. Applies to every lens.": "মুখে ফ্রেম আঁকে এবং ফোকাস মুখ বা চোখের দিকে নেয়। বন্ধ থাকলে শুধু ক্যামেরার নিজস্ব অটোফোকাস থাকে। সব লেন্সে প্রযোজ্য।"
 }

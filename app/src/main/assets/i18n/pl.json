@@ -2470,5 +2470,6 @@
  "The camera's own colour transform for each frame. Warmer and more saturated.": "Własna transformacja kolorów aparatu dla każdej klatki. Cieplejsza i bardziej nasycona.",
  "The standard DNG colour calibration of the sensor. Cooler and more neutral.": "Standardowa kalibracja kolorów DNG matrycy. Chłodniejsza i bardziej neutralna.",
  "Which matrix turns the camera's colours into sRGB for photos and the viewfinder.": "Macierz przeliczająca kolory aparatu na sRGB, dla zdjęć i wizjera.",
- "Not used while a DCP profile is selected: the profile's own matrices apply.": "Nieużywana, gdy wybrano profil DCP: obowiązują macierze profilu."
+ "Not used while a DCP profile is selected: the profile's own matrices apply.": "Nieużywana, gdy wybrano profil DCP: obowiązują macierze profilu.",
+ "Draws boxes on faces and steers the focus to the face or the eye. Off, the camera's own autofocus is all that is left. Applies to every lens.": "Rysuje ramki na twarzach i kieruje ostrość na twarz lub oko. Po wyłączeniu zostaje tylko autofokus samego aparatu. Dotyczy wszystkich obiektywów."
 }

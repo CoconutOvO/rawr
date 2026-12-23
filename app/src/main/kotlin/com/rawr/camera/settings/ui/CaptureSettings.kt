@@ -208,6 +208,7 @@ internal fun CaptureSettings(state: SettingsUiState, dispatch: SettingsDispatch)
             SettingsSwitchRow(
                 title = "Face Detection",
                 checked = state.values.faceDetectionEnabled,
+                supportingText = "Draws boxes on faces and steers the focus to the face or the eye. Off, the camera's own autofocus is all that is left. Applies to every lens.",  // help text from this fork; the setting is Ed's #239
                 testTag = SettingsTestTags.row("Capture", "face_detection")
             ) { dispatch.invoke(SetFaceDetectionEnabled(it)) }
             SettingDivider()

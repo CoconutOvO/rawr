@@ -2470,5 +2470,6 @@
  "The camera's own colour transform for each frame. Warmer and more saturated.": "Собственное цветовое преобразование камеры для каждого кадра. Теплее и насыщеннее.",
  "The standard DNG colour calibration of the sensor. Cooler and more neutral.": "Стандартная цветовая калибровка DNG для сенсора. Холоднее и нейтральнее.",
  "Which matrix turns the camera's colours into sRGB for photos and the viewfinder.": "Матрица, которая переводит цвета камеры в sRGB для фото и видоискателя.",
- "Not used while a DCP profile is selected: the profile's own matrices apply.": "Не используется, если выбран профиль DCP: действуют матрицы самого профиля."
+ "Not used while a DCP profile is selected: the profile's own matrices apply.": "Не используется, если выбран профиль DCP: действуют матрицы самого профиля.",
+ "Draws boxes on faces and steers the focus to the face or the eye. Off, the camera's own autofocus is all that is left. Applies to every lens.": "Рисует рамки на лицах и наводит фокус на лицо или глаз. Если выключено, остаётся только автофокус самой камеры. Действует для всех объективов."
 }

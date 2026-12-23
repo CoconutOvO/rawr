@@ -2840,5 +2840,6 @@
  "The camera's own colour transform for each frame. Warmer and more saturated.": "Kameranın her kare için kendi renk dönüşümü. Daha sıcak ve daha doygun.",
  "The standard DNG colour calibration of the sensor. Cooler and more neutral.": "Sensörün standart DNG renk kalibrasyonu. Daha soğuk ve daha nötr.",
  "Which matrix turns the camera's colours into sRGB for photos and the viewfinder.": "Kamera renklerini fotoğraflar ve vizör için sRGB'ye çeviren matris.",
- "Not used while a DCP profile is selected: the profile's own matrices apply.": "Bir DCP profili seçiliyken kullanılmaz: profilin kendi matrisleri geçerlidir."
+ "Not used while a DCP profile is selected: the profile's own matrices apply.": "Bir DCP profili seçiliyken kullanılmaz: profilin kendi matrisleri geçerlidir.",
+ "Draws boxes on faces and steers the focus to the face or the eye. Off, the camera's own autofocus is all that is left. Applies to every lens.": "Yüzlere çerçeve çizer ve odağı yüze veya göze yönlendirir. Kapalıyken yalnızca kameranın kendi otomatik odağı kalır. Tüm lensler için geçerlidir."
 }
