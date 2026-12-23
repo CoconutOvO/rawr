@@ -89,6 +89,24 @@ on the same five places. Not in Classic. The places are saved with the other set
 
 MEM is iG0Lka_ru's idea (Telegram); Ed built his on it (his #225).
 
+### Long press on a key
+
+A long press on most keys explains what the key does: RES, FORMAT, FPS, LOG, FILE, TIMER, TORCH, VIEW, SETUP and EDIT.
+On these it does something instead:
+
+| Key | Long press |
+|---|---|
+| **FILM**, **MULTI-F**, **STAB**, **CODEC**, **LOOK**, **DCP**, a lens | Opens its settings |
+| **DRIVE** | Opens the burst viewer |
+| **FLASH** (photo) | Turns the torch on and off |
+| **MEM** | Goes back to the settings before |
+| **P.FRAME** | Turns the photo frame on or off |
+| **PEAKING**, **SCOPE** | Opens VIEW |
+| **ISO**, **SHUTTER**, **WB**, **AF** | Locks the value in use |
+| The last photo | Opens the Renderer |
+
+The same list is in **Settings > Display & Control > Long press on the keys**.
+
 ## 2.3 The exposure values
 
 Under the picture in Studio, or in one slim line in Minimal: **ISO**, **SHUTTER**, **EV**, **WB** and
