@@ -40,7 +40,7 @@
   version they build on, e.g. `0.5.1-17u.1`, and each one installs over the previous.
 - Watch Remote (written by Steve): the watch app is `rawr17u-remote-wear-<version>.apk` on the same release, installed on a Wear
   OS watch paired with the phone (same version as the phone app).
-- Test build: [rawr-debug.apk](https://github.com/utalpt/rawr/releases/download/debug/rawr-debug.apk)
+- Test build: [rawr17u-debug.apk](https://github.com/utalpt/rawr/releases/download/debug/rawr17u-debug.apk)
   ([release page](https://github.com/utalpt/rawr/releases/tag/debug)). Every push to `xiaomi-17u` rebuilds it;
   install it over the previous one.
 - Lens setup (50 MP, 200 MP tele, vendor keys, merge limits) is built into the APK. If you restored an older
