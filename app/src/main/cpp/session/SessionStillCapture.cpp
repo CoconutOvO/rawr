@@ -83,6 +83,7 @@ uint64_t SessionEngine::requestRawStillCapture(rawrcam::encoding::dng::DngCaptur
         auto capturedTone = std::make_shared<tonemap::TonemapParams>(*dngContext.captureTone);
         // The frame is picked later; noise-limit by the latest viewfinder frame.
         applyAutoKey(*capturedTone, latestLiftNoise(capturedTone->aePostGain * std::exp2(capturedTone->exposureEV)));
+        capturedTone->exposureNote = exposureNoteNow();
         dngContext.captureTone = std::move(capturedTone);
     }
     // Long exposure: the viewfinder runs a shorter shutter, so the capture is
@@ -424,6 +425,18 @@ uint32_t SessionEngine::adoptCollectedBurst(
                ? prepared
                : 0u;
 }
+// Rawr 17U fork: how the shot is metered as the shutter is pressed, for the photo's details.
+tonemap::ExposureNote SessionEngine::exposureNoteNow() const {
+    tonemap::ExposureNote note{};
+    const auto* controller = cameraControls_.controller();
+    if (!controller) return note;
+    const auto context = controller->rawrAeContext();
+    note.mode = context.manualActive ? 3 : !context.engaged ? 4 : std::clamp(context.mode, 0, 2);
+    note.metering = context.spotActive ? 4 : std::clamp(context.config.metering, 0, 3);
+    note.focusArea = context.focusArea ? 1 : 0;
+    note.userEv = context.userEv;
+    return note;
+}
 uint64_t SessionEngine::startPreparedMultiframeCapture(
     rawrcam::encoding::dng::DngCaptureContext baseDng, rawrcam::encoding::dng::DngCaptureContext mergedDng,
     rawrcam::capture::JpegCaptureRequest mergedJpeg, bool dumpRzslRequested,
@@ -471,14 +484,17 @@ uint64_t SessionEngine::startPreparedMultiframeCapture(
                                  frames);
         }
         applyAutoKey(tone, noise);
+        tone.exposureNote = exposureNoteNow();
         if (baseDng.captureTone) {
             auto capturedTone = std::make_shared<tonemap::TonemapParams>(*baseDng.captureTone);
             applyAutoKey(*capturedTone, noise);
+            capturedTone->exposureNote = tone.exposureNote;
             baseDng.captureTone = std::move(capturedTone);
         }
         if (mergedDng.captureTone) {
             auto capturedTone = std::make_shared<tonemap::TonemapParams>(*mergedDng.captureTone);
             applyAutoKey(*capturedTone, noise);
+            capturedTone->exposureNote = tone.exposureNote;
             mergedDng.captureTone = std::move(capturedTone);
         }
         baseDng.autoKeyEv = tone.adaptiveTone.liftEv;

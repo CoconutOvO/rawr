@@ -246,6 +246,15 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
     auto filterPolicy = ae::filterPolicyForSpeed(context.video && !responsiveVideo ? 0 : context.config.speed);
     filterPolicy.sensorLeadsDarkening = responsiveVideo;
     if (const auto step = rawrAe_.update(f, settings, context.userEv, meterPolicy, filterPolicy)) {
+        // Rawr 17U fork: about every 2 s, what the meter saw, to read a photo's exposure from the log.
+        if ((rawrAeLogCounter_++ % 60u) == 0u)
+            __android_log_print(ANDROID_LOG_INFO, "RawrAe",
+                                "RAWR_AE_METER mode=%d metering=%d spot=%d focusArea=%d video=%d ev100=%.1f needEv=%.2f "
+                                "guardEv=%.2f headroomEv=%.2f userEv=%.2f t=%lldus iso=%d",
+                                context.mode, context.config.metering, context.spotActive ? 1 : 0,
+                                context.focusArea ? 1 : 0, context.video ? 1 : 0, double(step->metered.sceneEv100),
+                                step->metered.highlightNeedEv, double(step->metered.guardEv), double(step->headroomEv),
+                                double(context.userEv), (long long)(step->request.shutterNs / 1000), step->request.iso);
         int64_t normalNs = 0;
         if (loficPhoto && !context.spotActive && settings.mode != ae::Mode::ShutterPriority) {
             normalNs = lae::normalShutter(step->metered, settings, loficNormal_, timestampNs, filterPolicy);

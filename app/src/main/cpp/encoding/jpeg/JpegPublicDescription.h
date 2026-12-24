@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <iomanip>
 #include <sstream>
 #include <string>
@@ -55,6 +56,24 @@ inline OutputParameters outputParametersFrom(const develop::DevelopSettings& dev
     return out;
 }
 
+// Rawr 17U fork (Paulo, Dec 23: two builds gave half a stop apart and the files could not say why): the exposure mode,
+// metering and EV of the shot.
+inline std::string formatExposureNote(const tonemap::ExposureNote& note) {
+    if (note.mode < 0) return {};
+    static constexpr const char* kModes[] = {"Rawr AE, auto", "Rawr AE, shutter priority", "Rawr AE, ISO priority", "manual",
+                                             "device AE"};
+    static constexpr const char* kMetering[] = {"Matrix", "Centre", "Average", "Highlight", "Spot"};
+    std::ostringstream out;
+    out << "Exposure:\n- Mode: " << kModes[std::clamp(note.mode, 0, 4)] << '\n';
+    if (note.mode <= 2) {
+        out << "- Metering: " << kMetering[std::clamp(note.metering, 0, 4)];
+        if (note.metering == 0 && note.focusArea != 0) out << ", leaning to the focus area";
+        out << '\n';
+    }
+    if (note.mode != 3) out << "- EV: " << std::showpos << std::fixed << std::setprecision(2) << note.userEv << '\n';
+    return out.str();
+}
+
 // Tonemap sliders plus the AgX block when the colour render profile renders
 // through AgX (resolved here, so callers pass the tone as frozen).
 inline ToneParameters toneParametersFrom(const tonemap::TonemapParams& tone,
@@ -64,6 +83,7 @@ inline ToneParameters toneParametersFrom(const tonemap::TonemapParams& tone,
     ToneParameters out;
     out.lookDescription = lookDescription;
     out.lookDescriptionFilm = lookDescriptionFilm;
+    out.exposureNote = formatExposureNote(tone.exposureNote);
     out.exposureEV = tone.exposureEV;
     out.blacks = tone.blackPointEV;
     out.shadows = tone.shadowLiftEV;

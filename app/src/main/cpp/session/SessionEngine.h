@@ -180,6 +180,7 @@ class SessionEngine {
                                             rawrcam::capture::multiframe::MultiframeBaseFrameMode baseFrameMode =
                                                 rawrcam::capture::multiframe::MultiframeBaseFrameMode::Sharpest);
     void cancelPreparedMultiframeCapture();
+    [[nodiscard]] tonemap::ExposureNote exposureNoteNow() const;  // Rawr 17U fork
     void setPersistentDiagnosticsEnabled(bool enabled);
     void flushDiagnostics();
     void setLensShadingCorrectionEnabled(bool enabled);

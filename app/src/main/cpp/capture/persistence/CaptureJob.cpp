@@ -240,6 +240,9 @@ struct Reader {
         bytes(&n, sizeof(n));
         if (n == sizeof(v)) {
             bytes(&v, sizeof(v));
+        } else if (n == offsetof(tonemap::TonemapParams, exposureNote)) {
+            v = {};
+            bytes(&v, n);  // Before the exposure note; the photo's details leave it out.
         } else if (n == offsetof(tonemap::TonemapParams, localTone) + offsetof(tonemap::LocalToneParams, sigma)) {
             v = {};
             bytes(&v, n);  // Two-field local tone recipe; new controls keep their defaults.

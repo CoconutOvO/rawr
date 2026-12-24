@@ -2882,7 +2882,9 @@ struct NativeCameraController::Impl final : CameraEventSink {
         c.spotActive = control.spotAeActive && control.exposureMode == ExposureControlMode::Auto;
         c.spotX = spotMetering.point().x;
         c.spotY = spotMetering.point().y;
-        if (const auto& af = focusControls.afRegion(); af && deviceSession.cameraContext())
+        // Rawr 17U fork (Paulo, Dec 23): a tap's area kept past its hold keeps steering the autofocus (PR #18) but no longer
+        // the exposure, as in Ed's, where the area goes with the hold. Matrix kept leaning to a wall tapped long before.
+        if (const auto& af = focusControls.afRegion(); af && !control.tapKept && deviceSession.cameraContext())
             c.focusArea = normalizedRegion(deviceSession.cameraContext()->geometry, *af);
         {
             std::lock_guard<std::mutex> published(rawrAeContextMutex);

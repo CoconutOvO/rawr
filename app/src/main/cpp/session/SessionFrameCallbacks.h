@@ -116,6 +116,7 @@ class SessionFrameCallbacks final : public pipeline::FrameLifecyclePort,
     rawrcam::imaging::lofic_ae::PreviewIso loficPreviewIso_;
     rawrcam::color::rawr_ae::ExposureFilter loficNormal_;
     std::uint32_t loficAeLogCounter_ = 0;
+    std::uint32_t rawrAeLogCounter_ = 0;
     std::uint64_t rawrAeCameraGeneration_ = 0;
     bool rawrAeEngaged() const;
     // WB sampler: turns the measured sample into a Manual WB request. Rawr 17U fork.
