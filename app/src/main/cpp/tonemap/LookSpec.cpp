@@ -206,6 +206,22 @@ LookDynamicRange decodeDynamicRange(const LookSpec& spec) {
     return out;
 }
 
+void addSceneTone(LookSpec& spec, float shadows, float rangeCut, float highlightsCut) {
+    namespace c = look_controls;
+    if (!(shadows > 0.0f) && !(rangeCut > 0.0f) && !(highlightsCut > 0.0f)) return;
+    const auto dr = decodeDynamicRange(spec);
+    if (!(dr.target > 0.0f) && dr.shadows == 0.0f) return;  // Local tone switched off
+    // An older look has fewer values than the Local tone's: the ones in between take their defaults.
+    constexpr std::size_t last = std::max(c::kDrShadows, c::kDrHighlights);
+    if (spec.controls.size() <= last) {
+        if (spec.controls.size() <= c::kLookLutStrength) return;  // too old to extend safely
+        spec.controls.resize(last + 1, 0.0f);
+    }
+    spec.controls[c::kDrTarget] = withSceneRangeCut(dr.target, rangeCut);
+    spec.controls[c::kDrShadows] = withSceneShadows(dr.shadows, shadows);
+    spec.controls[c::kDrHighlights] = withSceneHighlightsCut(dr.highlights, highlightsCut);
+}
+
 std::string formatLookControls(const std::vector<float>& controls) {
     std::ostringstream s;
     s.precision(9);

@@ -89,7 +89,10 @@ internal fun CaptureTopBar(
     fun cell(id: String, content: @Composable () -> Unit) {
         if (!part(id)) return
         if (dockSplit && !DockLayout.editing && DockLayout.isHidden(dockMode, id)) return
-        cells += id to content
+        // A long press explains the keys that have no other use for it (FLASH in Studio and Minimal turns the torch on).
+        val help = if (id == "flash" && DockLayout.on) null else KeyHelp.of(id)
+        val explained: @Composable () -> Unit = { if (help == null) content() else ExplainOnHold(help, content) }
+        cells += id to explained
     }
     // Peaking and the waveform scope as cells (the VIEW sheet's chips): a tap cycles, a long press opens VIEW.
     val dockPeaking: @Composable () -> Unit = {
@@ -583,12 +586,13 @@ internal fun CaptureTopBar(
         // "-" / "+" hides or shows it, a long press drags it along its row; RESET puts the mode back as it came.
         if (dockSplit && dockPart == 2) {
             if (DockLayout.editing) TopBarSlot {
-                DockToggleCell("RESET", "ALL", false, o, onLongClick = {}) {
+                DockToggleCell("RESET", "ALL", false, o, onLongClick = { KeyHelp.of("reset")?.let { memHelp?.show(it) } }) {
                     DockLayout.reset(dockContext, dockMode, dockVideo)
                 }
             }
             TopBarSlot {
-                DockToggleCell("EDIT", if (DockLayout.editing) "DONE" else "\u00B7\u00B7\u00B7", DockLayout.editing, o, onLongClick = {}) {
+                DockToggleCell("EDIT", if (DockLayout.editing) "DONE" else "\u00B7\u00B7\u00B7", DockLayout.editing, o,
+                    onLongClick = { KeyHelp.of("edit")?.let { memHelp?.show(it) } }) {
                     DockLayout.editing = !DockLayout.editing
                 }
             }

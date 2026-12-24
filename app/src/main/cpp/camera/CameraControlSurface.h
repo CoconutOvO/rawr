@@ -56,6 +56,7 @@ class CameraControlSurface final {
     void setRawrAeConfig(const RawrAeConfig& config);
     void setAutoMinFps(int fps);
     void setAePriorityDisabled(bool disabled);
+    void setFaceDetectionEnabled(bool enabled);
     void setVideoMode(bool video, int fps);
     bool setRecordingFps(int fps);
     // Rawr 17U fork: RAW video's monitor surface (ownership passes on; nullptr removes it) and its targeting.

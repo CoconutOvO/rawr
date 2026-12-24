@@ -103,6 +103,15 @@ internal fun DisplayControlsSettings(state: SettingsUiState, dispatch: SettingsD
             ) { com.rawr.camera.settings.model.LandscapeLayoutSettings.update(it) }
         }
         SettingsGroup(title = "Controls") {
+            // Rawr 17U fork: what a long press does on the capture screen's keys (Paulo, Dec 23).
+            if (!original) {
+                SettingsRow(
+                    title = "Long press on the keys",
+                    supportingText = "On most keys of the capture screen a long press explains the key. On these it does something: FILM, MULTI-F, STAB, CODEC, LOOK, DCP and the lenses open their settings. DRIVE opens the burst viewer. FLASH turns the torch on and off. MEM goes back to the settings before. P.FRAME turns the frame on or off. PEAKING and SCOPE open VIEW. ISO, SHUTTER, WB and AF lock the value in use. The last photo opens the Renderer.",
+                    testTag = SettingsTestTags.row("DisplayControls", "long_press")
+                )
+                SettingDivider()
+            }
             LensBarGroupingRow(state.values.lensBarGrouping, original) { dispatch.invoke(SetLensBarGrouping(it)) }
             SettingDivider()
             LensBarSizeRow(state.values.lensBarSize, original) { dispatch.invoke(SetLensBarSize(it)) }
@@ -301,6 +310,7 @@ internal fun DisplayControlsSettings(state: SettingsUiState, dispatch: SettingsD
                 SettingDivider()
                 SettingsSwitchRow(
                     title = "Reverse the ring",
+                    supportingText = "Turning the ring zooms or focuses the other way round.",
                     checked = ring.reverse,
                     enabled = ring.use != com.rawr.camera.integration.LeitzRing.Use.Off
                 ) { ring.setReverse(gripContext, it) }

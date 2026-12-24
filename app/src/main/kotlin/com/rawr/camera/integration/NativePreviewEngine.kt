@@ -167,6 +167,7 @@ class NativePreviewEngine {
 
     external fun setAutoMinFps(handle: Long, fps: Int)
     external fun setAePriorityDisabled(handle: Long, disabled: Boolean)
+    external fun setFaceDetectionEnabled(handle: Long, enabled: Boolean)
     external fun setRawrAutoExposure(
         handle: Long,
         enabled: Boolean,
@@ -178,7 +179,8 @@ class NativePreviewEngine {
         balanceEv: Float,
         maxDigitalGainEv: Float,
         speed: Int,
-        metering: Int
+        metering: Int,
+        tuned17u: Boolean
     )
 
     external fun setPersistentDiagnosticsEnabled(handle: Long, enabled: Boolean)

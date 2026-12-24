@@ -89,6 +89,24 @@ on the same five places. Not in Classic. The places are saved with the other set
 
 MEM is iG0Lka_ru's idea (Telegram); Ed built his on it (his #225).
 
+### Long press on a key
+
+A long press on most keys explains what the key does: RES, FORMAT, FPS, LOG, FILE, TIMER, TORCH, VIEW, SETUP and EDIT.
+On these it does something instead:
+
+| Key | Long press |
+|---|---|
+| **FILM**, **MULTI-F**, **STAB**, **CODEC**, **LOOK**, **DCP**, a lens | Opens its settings |
+| **DRIVE** | Opens the burst viewer |
+| **FLASH** (photo) | Turns the torch on and off |
+| **MEM** | Goes back to the settings before |
+| **P.FRAME** | Turns the photo frame on or off |
+| **PEAKING**, **SCOPE** | Opens VIEW |
+| **ISO**, **SHUTTER**, **WB**, **AF** | Locks the value in use |
+| The last photo | Opens the Renderer |
+
+The same list is in **Settings > Display & Control > Long press on the keys**.
+
 ## 2.3 The exposure values
 
 Under the picture in Studio, or in one slim line in Minimal: **ISO**, **SHUTTER**, **EV**, **WB** and
@@ -155,7 +173,7 @@ Under each key's name is the **variant** in use: the same camera run in another 
 | **Normal** | All | The everyday mode: the sensor's binned 4:3 RAW (4096x3072, about 12 MP), fast and clean |
 | **DCG / DSG / DAG** | 1x, 3.2x / 0.6x / Front | The sensor's 14-bit dual-gain readout, with a lower top ISO. Front DAG is 16:9 |
 | **50MP** | 0.6x, 1x, 3.2x | The full 50 MP photo; the viewfinder stays binned at 30 fps. The camera does the remosaic |
-| **50MP Q** | 1x, 3.2x | *Experimental.* 50 MP from the sensor's quad RAW, remosaiced by Rawr instead of the camera |
+| **50MP Q** | 1x, 3.2x | *Experimental.* 50 MP from the sensor's quad RAW, remosaiced by Rawr instead of the camera. For fine detail in sunlight, the plain 1x 50MP keeps a little more |
 | **50>25** | 1x | The 50 MP photo resampled to 25 MP: faster merges, half-size DNGs |
 | **200>50 / 200>25** | 3.2x | The tele's 200 MP frames merged (up to 6) into a 50 MP or 25 MP DNG |
 | **200 SF** | 3.2x | One full 200 MP DNG (about 200 MB, DNG only) |

@@ -380,10 +380,11 @@ class RawPreviewCoordinator(application: Application) : AutoCloseable {
 
     fun setAutoMinFps(fps: Int) = postNative { native.setAutoMinFps(nativeHandle, fps) }
     fun setAePriorityDisabled(disabled: Boolean) = postNative { native.setAePriorityDisabled(nativeHandle, disabled) }
-    fun setRawrAutoExposure(s: com.rawr.camera.settings.model.RawrAeSettings) = postNative {
+    fun setFaceDetectionEnabled(enabled: Boolean) = postNative { native.setFaceDetectionEnabled(nativeHandle, enabled) }
+    fun setRawrAutoExposure(s: com.rawr.camera.settings.model.RawrAeSettings, daylight: Boolean) = postNative {
         native.setRawrAutoExposure(
             nativeHandle, s.enabled, s.nightLook.nativeId, 0, 0, 0L,
-            s.maxShutterNs, s.balance.ev, s.digitalGain.ev, s.speed.nativeId, s.metering.nativeId
+            s.maxShutterNs, s.balance.ev, s.digitalGain.ev, s.speed.nativeId, s.metering.nativeId, daylight
         )
     }
 

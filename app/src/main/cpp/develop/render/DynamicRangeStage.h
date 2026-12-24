@@ -30,7 +30,12 @@ namespace rawrcam::develop::rendered {
 
 // One resolution for viewfinder, video and stills: the filter on Gaussian level 2 (1/4 per axis) and the
 // guided upsample, so the viewfinder matches the photo.
-rawr::local_tone::LlfConfig dynamicRangeConfig() noexcept;
+// halfPyramid: the remapped pyramid in fp16 (stills) or fp32 (viewfinder, video).
+rawr::local_tone::LlfConfig dynamicRangeConfig(bool halfPyramid = true) noexcept;
+// Rawr 17U fork: stills keep the fp16 pyramid except on Adreno GPUs before the 800 series, where it is not trusted: Ed's
+// #241 found it corrupting the viewfinder and video on Adreno 750 (white areas, black holes), and two Galaxy S24 Ultra
+// photos with Local tone on (Dec 24, Telegram; the same GPU) came out that way.
+bool stillHalfPyramid(std::uint32_t vendorId, const char* deviceName) noexcept;
 rawr::local_tone::LlfParams llfParams(const tonemap_integration::LookDynamicRange& dr) noexcept;
 rawr::local_tone::DehazeParams dehazeParams(const tonemap_integration::LookDynamicRange& dr) noexcept;
 // Stored camera RGB -> the luminance the filter works on (AP1 Y, as rendered).
@@ -56,7 +61,10 @@ class DynamicRangeStage final {
     using Diagnostic = std::function<void(const std::string&)>;
     // slots: frames in flight (each slot is reused only after its previous command buffer completed).
     // Processors are created on first use.
-    DynamicRangeStage(const rawr::vk::GpuContext& gpu, std::uint32_t slots, Diagnostic diagnostic = {});
+    // halfPyramid: fp16 remapped pyramid (stills). The realtime users pass false: fp16 corrupts the live picture on
+    // Adreno 750 (white areas, black holes, posterised edges, black frames) while fp32 is clean.
+    DynamicRangeStage(const rawr::vk::GpuContext& gpu, std::uint32_t slots, Diagnostic diagnostic = {},
+                      bool halfPyramid = true);
     ~DynamicRangeStage();
     DynamicRangeStage(const DynamicRangeStage&) = delete;
     DynamicRangeStage& operator=(const DynamicRangeStage&) = delete;
@@ -89,6 +97,7 @@ class DynamicRangeStage final {
         bool analysed = false;
     };
     rawr::vk::GpuContext gpu_;
+    bool halfPyramid_;
     std::uint32_t slotCount_;
     Diagnostic diagnostic_;
     std::unique_ptr<rawr::local_tone::LocalLaplacianProcessor> llf_;

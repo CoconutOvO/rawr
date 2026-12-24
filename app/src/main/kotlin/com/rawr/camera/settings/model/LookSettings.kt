@@ -246,6 +246,12 @@ data class LookSettings(
     val filmOn: Boolean = false,
     val film: FilmSimLook = FilmFactoryPresets.baseLook,
     val filmPresetId: String? = null,
+    /**
+     * Rawr 17U fork: photos follow the light ([BuiltInLooks.Rawr17U]). In strong daylight, with Rawr AE in Matrix, the
+     * exposure rises where the highlights have room, Local tone Shadows go up (less when the look already lifts them)
+     * and the RAW keeps a bright sky. The camera session does it (SessionFrameCallbacks.cpp); the 17 Ultra only.
+     */
+    val daylight: Boolean = false,
     /** The [LookControl]s that differ from their defaults (kept normalised by [with], so equal looks compare equal). */
     val params: Map<LookControl, Float> = emptyMap()
 ) {
@@ -358,6 +364,7 @@ data class LookSettings(
         put("dynamicRangeDetail", localToneDetail.toDouble())
         put("dehaze", dehaze.toDouble()); put("dehazeDistance", dehazeDistance.toDouble())
         put("localToneInVideo", localToneInVideo); put("dehazeInVideo", dehazeInVideo)
+        if (daylight) put("daylight", true)
         if (filmOn || film != FilmFactoryPresets.baseLook || filmPresetId != null) {
             put("filmOn", filmOn)
             put("film", com.rawr.camera.settings.preferences.FilmSimCodec.encodeLook(film))
@@ -435,6 +442,7 @@ data class LookSettings(
                 dehazeOn = if (j.has("dehazeOn")) j.optBoolean("dehazeOn") else f("dehaze", 0f) > 0f,
                 dehaze = f("dehaze", d.dehaze).takeIf { it > 0f || j.has("dehazeOn") }?.coerceIn(0f, 1f) ?: d.dehaze,
                 dehazeDistance = f("dehazeDistance", d.dehazeDistance).coerceIn(0f, 1f),
+                daylight = j.optBoolean("daylight", false),
                 // A look saved with the single "use in video" switch applies it to both tools.
                 localToneInVideo = if (j.has("localToneInVideo")) j.optBoolean("localToneInVideo", true) else j.optBoolean("useInVideo", true),
                 dehazeInVideo = if (j.has("dehazeInVideo")) j.optBoolean("dehazeInVideo", true) else j.optBoolean("useInVideo", true),

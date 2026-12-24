@@ -180,6 +180,7 @@ class SessionEngine {
                                             rawrcam::capture::multiframe::MultiframeBaseFrameMode baseFrameMode =
                                                 rawrcam::capture::multiframe::MultiframeBaseFrameMode::Sharpest);
     void cancelPreparedMultiframeCapture();
+    [[nodiscard]] tonemap::ExposureNote exposureNoteNow() const;  // Rawr 17U fork
     void setPersistentDiagnosticsEnabled(bool enabled);
     void flushDiagnostics();
     void setLensShadingCorrectionEnabled(bool enabled);
@@ -497,6 +498,9 @@ class SessionEngine {
     // The prepared HDR+ Bracketed capture froze its long-frame slots as burst
     // frames (long frames would be skipped). Guarded by mu_.
     bool bracketSkippedForPending_ = false;
+    // Rawr 17U fork: the shot's metering and the look's scene adjustments at the shutter press (guarded by mu_).
+    tonemap::ExposureNote pressedNote_{};
+    SessionFrameCallbacks::Daylight17u pressedDaylight_{};
     // Image > Shadow Lift: photo local tone mapping shadows EV (0 = adaptive curve).
     // Settings > Experimental > Look Engine as the viewfinder runs it (read on the frame and capture threads).
     std::atomic<bool> lookEngineActive_{false};

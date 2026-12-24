@@ -40,7 +40,7 @@
   version they build on, e.g. `0.5.1-17u.1`, and each one installs over the previous.
 - Watch Remote (written by Steve): the watch app is `rawr17u-remote-wear-<version>.apk` on the same release, installed on a Wear
   OS watch paired with the phone (same version as the phone app).
-- Test build: [rawr-debug.apk](https://github.com/utalpt/rawr/releases/download/debug/rawr-debug.apk)
+- Test build: [rawr17u-debug.apk](https://github.com/utalpt/rawr/releases/download/debug/rawr17u-debug.apk)
   ([release page](https://github.com/utalpt/rawr/releases/tag/debug)). Every push to `xiaomi-17u` rebuilds it;
   install it over the previous one.
 - Lens setup (50 MP, 200 MP tele, vendor keys, merge limits) is built into the APK. If you restored an older
@@ -55,7 +55,7 @@
 
 Everything the fork adds, kept here also once Ed has taken it into Rawr: those items say *(Already in
 Rawr: Ed's #N)*, with the pull request it came in. Entry by entry, with how each was checked:
-[CHANGELOG.md](CHANGELOG.md). Synced with Ed's main up to #227 (18 Dec 2026; his capture elements UI, #188 and #193, is the Original layout; his #209-#213 took in this fork's own changes, and his #225 is MEM in his screen, built on this fork's). Where each feature lives in the code,
+[CHANGELOG.md](CHANGELOG.md). Synced with Ed's main up to #242 (23 Dec 2026; his capture elements UI, #188 and #193, is the Original layout; his #209-#213 took in this fork's own changes, and his #225 is MEM in his screen, built on this fork's). Where each feature lives in the code,
 its commits and whether it is generic or 17U-only: [Porting notes](#porting-notes-for-ed-and-other-forks).
 
 **Photo: 50 and 200 MP**
@@ -106,7 +106,9 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   *(Already in Rawr: Ed's #212.)*
 - **1x 50MP Q, Tele 50MP Q, 1x 50>25 Q and Tele 50>25 Q** (experimental): the main camera's and the tele's 50 MP
   quad RAW (sensor modes 11 and 2) remosaiced by Rawr (Ed's Detail+ with his per-position correction, #191, #164,
-  #166) instead of the camera; the 50>25 Q lenses then resample to 25 MP, like 1x 50>25. In Auto WB the photo takes
+  #166) instead of the camera. On 1x 50MP Q this fork places each sample where its half of the pixel block's lens saw
+  it, instead of Ed's correction: sharp detail in sunlight had 2-pixel steps (1x 50MP still keeps a little more
+  detail there). The 50>25 Q lenses then resample to 25 MP, like 1x 50>25. In Auto WB the photo takes
   the viewfinder's white balance. The camera keeps 8 full-size frames for them, so "Hold still" is about 1.1 s with
   17 frames. With Ed's Quad Merge (#214, #216; Settings > Photo > Capture > Multiframe, off by default) the 1x 50MP Q
   and Tele 50MP Q bursts merge as quad instead (on the 17U, some handheld shots' JPEGs then show 2-pixel steps on
@@ -125,7 +127,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   and Spot metering uses the viewfinder exposure. Each switched frame must match its own capture request
   and sensor result before it can enter the stack. In the first seconds after opening the camera or switching to
   this lens the viewfinder's exposure is still settling, and a photo without a tap can focus short of a bright
-  subject: wait a few seconds or tap to focus. The DNG
+  subject (a known defect of the autofocus without a tap; a tap to focus avoids it until it is fixed). The DNG
   adjustment accounts for the difference between the captured exposure and the displayed brightness. A photo
   is four consecutive pairs stacked onto the steadiest one, the Long and the Short with the same alignment, averaged
   only where they agree within the noise (less noise in smooth areas, no ghosts, detail untouched). The viewfinder shows the Long and the Short merged, so highlights above
@@ -290,6 +292,11 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   manually or sets EV, shutter, ISO or the tele's optics (Settings > Display & Control > Focus ring, only on
   phones that have it), with speed and direction settings (reversed by default). The ring's reading comes from the fork author's Tele
   Zoom (utalpt/x17u-telezoom). Asked for by Psychofedex.
+- **RAWR 17U LUMA** (in testing; 17 Ultra only, in LOOKS with Ed's Rextone on, with Rawr AE and Matrix metering): RAWR
+  NTRL that follows the light, for photos. Brighter by day where the highlights have room and against the sun, a little
+  brighter at night and in dim rooms, shadows lifted, sky and lamps held down.
+- **Help on the keys:** a long press on a key with no other use for it says what the key does, and Settings > Display &
+  Control lists what a long press does on the others.
 - Each lens can keep its own frame count, look, tone and film.
 - **Tap focus holds for** (Settings > Display & Control): 2, 4, 6, 10, 20 or 30 s, or until the next tap, before
   continuous AF takes over again (4 s, as before, by default). From apos-fandango's Rawr X14U (dd8556fa).
