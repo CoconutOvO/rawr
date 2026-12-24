@@ -60,17 +60,22 @@ inline OutputParameters outputParametersFrom(const develop::DevelopSettings& dev
 // metering and EV of the shot.
 inline std::string formatExposureNote(const tonemap::ExposureNote& note) {
     if (note.mode < 0) return {};
-    static constexpr const char* kModes[] = {"Rawr AE, auto", "Rawr AE, shutter priority", "Rawr AE, ISO priority", "manual",
-                                             "device AE"};
+    static constexpr const char* kModes[] = {", auto", ", shutter priority", ", ISO priority", "manual", "device AE"};
     static constexpr const char* kMetering[] = {"Matrix", "Centre", "Average", "Highlight", "Spot"};
     std::ostringstream out;
-    out << "Exposure:\n- Mode: " << kModes[std::clamp(note.mode, 0, 4)] << '\n';
+    out << "Exposure:\n- Mode: ";
+    if (note.mode <= 2) out << "Rawr AE";
+    out << kModes[std::clamp(note.mode, 0, 4)] << '\n';
     if (note.mode <= 2) {
         out << "- Metering: " << kMetering[std::clamp(note.metering, 0, 4)];
         if (note.metering == 0 && note.focusArea != 0) out << ", leaning to the focus area";
         out << '\n';
     }
     if (note.mode != 3) out << "- EV: " << std::showpos << std::fixed << std::setprecision(2) << note.userEv << '\n';
+    if (note.mode <= 2 && note.tuned17u != 0) {
+        out << "- RAWR 17U LUMA: exposure " << std::showpos << std::fixed << std::setprecision(2) << note.brightLiftEv
+            << " EV, shadows " << std::setprecision(0) << note.sceneShadows << '\n';
+    }
     return out.str();
 }
 

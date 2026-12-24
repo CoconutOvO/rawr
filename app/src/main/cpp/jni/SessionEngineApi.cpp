@@ -67,7 +67,7 @@ void setSensedFlickerPeriodNs(EngineHandle h, int64_t periodNs) noexcept {
 }
 void setRawrAutoExposure(EngineHandle h, bool enabled, int nightLook, int isoMin, int isoMax, int64_t shutterStartNs,
                          int64_t shutterMaxNs, float balanceEv, float maxDigitalGainEv, int speed,
-                         int metering) noexcept {
+                         int metering, bool tuned17u) noexcept {
     if (!h) return;
     rawrcam::camera::RawrAeConfig c;
     c.enabled = enabled;
@@ -80,6 +80,7 @@ void setRawrAutoExposure(EngineHandle h, bool enabled, int nightLook, int isoMin
     c.maxDigitalGainEv = std::isfinite(maxDigitalGainEv) ? std::clamp(maxDigitalGainEv, 0.0f, 16.0f) : 2.0f;
     c.speed = std::clamp(speed, 0, 2);
     c.metering = std::clamp(metering, 0, 3);
+    c.tuned17u = tuned17u;
     engine(h)->cameraControls().setRawrAeConfig(c);
 }
 std::string exportCameraControls(EngineHandle h) noexcept {

@@ -179,7 +179,8 @@ class NativePreviewEngine {
         balanceEv: Float,
         maxDigitalGainEv: Float,
         speed: Int,
-        metering: Int
+        metering: Int,
+        tuned17u: Boolean
     )
 
     external fun setPersistentDiagnosticsEnabled(handle: Long, enabled: Boolean)

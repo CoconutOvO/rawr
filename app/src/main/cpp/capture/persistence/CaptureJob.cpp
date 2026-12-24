@@ -240,6 +240,9 @@ struct Reader {
         bytes(&n, sizeof(n));
         if (n == sizeof(v)) {
             bytes(&v, sizeof(v));
+        } else if (n == offsetof(tonemap::TonemapParams, exposureNote) + offsetof(tonemap::ExposureNote, tuned17u)) {
+            v = {};
+            bytes(&v, n);  // Before the RAWR 17U LUMA look's part of the exposure note.
         } else if (n == offsetof(tonemap::TonemapParams, exposureNote)) {
             v = {};
             bytes(&v, n);  // Before the exposure note; the photo's details leave it out.

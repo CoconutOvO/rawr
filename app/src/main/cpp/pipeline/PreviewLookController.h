@@ -89,7 +89,21 @@ class PreviewLookController final {
     // off. Live: changes need no engine rebuild.
     std::optional<tonemap_integration::LookDynamicRange> dynamicRange() const {
         std::lock_guard<std::mutex> lock(dynamicRangeMutex_);
-        return dynamicRange_;
+        auto out = dynamicRange_;
+        // Rawr 17U fork: what a bright scene changes in the look's Local tone (viewfinder; stills carry it in their look).
+        // Not when Local tone is switched off.
+        if (out && (out->target > 0.0f || out->shadows != 0.0f)) {
+            out->shadows = tonemap_integration::withSceneShadows(out->shadows, sceneShadows_.load(std::memory_order_relaxed));
+            out->target = tonemap_integration::withSceneRangeCut(out->target, sceneRangeCut_.load(std::memory_order_relaxed));
+            out->highlights =
+                tonemap_integration::withSceneHighlightsCut(out->highlights, sceneHighlightsCut_.load(std::memory_order_relaxed));
+        }
+        return out;
+    }
+    void setSceneTone(float shadows, float rangeCut, float highlightsCut) noexcept {
+        sceneShadows_.store(shadows, std::memory_order_relaxed);
+        sceneRangeCut_.store(rangeCut, std::memory_order_relaxed);
+        sceneHighlightsCut_.store(highlightsCut, std::memory_order_relaxed);
     }
     void suppressForVideo(bool suppressed);
     std::optional<rawrcam::tonemap_integration::RenderTransformLut> videoRenderLut() const;
@@ -158,6 +172,7 @@ class PreviewLookController final {
     void publishDynamicRange();
     mutable std::mutex dynamicRangeMutex_;
     std::optional<tonemap_integration::LookDynamicRange> dynamicRange_;  // lookEngine_ ? decoded lookSpec_ : none
+    std::atomic<float> sceneShadows_{0.0f}, sceneRangeCut_{0.0f}, sceneHighlightsCut_{0.0f};  // Rawr 17U fork
     std::mutex filmBuildMutex_;
     std::condition_variable filmBuildCv_;
     std::optional<FilmBuildRequest> pendingFilmBuild_;

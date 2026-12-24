@@ -448,9 +448,10 @@ extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_integration_NativePreview
 }
 extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_integration_NativePreviewEngine_setRawrAutoExposure(
     JNIEnv*, jobject, jlong h, jboolean enabled, jint nightLook, jint isoMin, jint isoMax, jlong shutterStartNs,
-    jlong shutterMaxNs, jfloat balanceEv, jfloat maxDigitalGainEv, jint speed, jint metering) {
+    jlong shutterMaxNs, jfloat balanceEv, jfloat maxDigitalGainEv, jint speed, jint metering, jboolean tuned17u) {
     rawrcam::session::setRawrAutoExposure(handle(h), enabled == JNI_TRUE, nightLook, isoMin, isoMax, shutterStartNs,
-                                          shutterMaxNs, balanceEv, maxDigitalGainEv, speed, metering);
+                                          shutterMaxNs, balanceEv, maxDigitalGainEv, speed, metering,
+                                          tuned17u == JNI_TRUE);
 }
 // Rawr 17U fork: lens switch while recording.
 extern "C" JNIEXPORT jboolean JNICALL Java_com_rawr_camera_integration_NativePreviewEngine_videoLensFits(JNIEnv* env,

@@ -121,6 +121,7 @@ int main(int argc, char** argv) {
                                    uint32_t(offsetof(tonemap::TonemapParams, agx)),
                                    uint32_t(offsetof(tonemap::TonemapParams, localTone)),
                                    uint32_t(offsetof(tonemap::TonemapParams, exposureNote)),
+                                   uint32_t(offsetof(tonemap::TonemapParams, exposureNote) + offsetof(tonemap::ExposureNote, tuned17u)),
                                    uint32_t(offsetof(tonemap::TonemapParams, localTone) + offsetof(tonemap::LocalToneParams, sigma))}) {
         std::ifstream in(path, std::ios::binary);
         std::string bytes((std::istreambuf_iterator<char>(in)), {});
@@ -145,12 +146,13 @@ int main(int argc, char** argv) {
         const bool hadLocal = oldSize > offsetof(tonemap::TonemapParams, localTone);
         assert(old.tone.localTone.shadowsEv == (hadLocal ? 2.5f : 0.0f));
         assert(old.tone.localTone.highlightsEv == (hadLocal ? 1.5f : 2.0f));
-        if (oldSize == offsetof(tonemap::TonemapParams, exposureNote)) {  // all but the exposure note
+        if (oldSize >= offsetof(tonemap::TonemapParams, exposureNote)) {  // all but the exposure note
             assert(old.tone.localTone.sigma == 3.5f && old.tone.localTone.coarsestMip == 8u && old.tone.localTone.boostLocalContrast);
         } else {
             assert(old.tone.localTone.sigma == 5.0f && old.tone.localTone.coarsestMip == 6u && !old.tone.localTone.boostLocalContrast);
         }
-        assert(old.tone.exposureNote.mode == -1);
+        assert(old.tone.exposureNote.mode == (oldSize > offsetof(tonemap::TonemapParams, exposureNote) ? j.tone.exposureNote.mode : -1));
+        assert(old.tone.exposureNote.tuned17u == 0);
         std::filesystem::remove(oldPath);
     }
 

@@ -101,6 +101,36 @@ static float rawrAeFocusShare() {
     return share;
 }
 
+// Rawr 17U fork, the RAWR 17U LUMA look (Paulo, Dec 23, beach photos): RAWR NTRL plus four daylight adjustments, for
+// photos in Matrix without a spot, not on the LOFIC lens. Plain Rawr AE stays Ed's.
+constexpr float k17uBrightLiftEv = 0.8f;      // MeterPolicy::brightLiftEv: the key, where the highlights have room
+// Settings::extraHeadroomEv: the RAW keeps a bright sky; needs a burst. Every EV of it is an EV less light in the shade,
+// so only the main camera's large sensor takes it: on the tele (17:20, sun on the sea) 1 EV of it made the shadows' noise
+// 2.4 times RAWR NTRL's.
+constexpr float k17uExtraHeadroomEv = 0.75f;
+constexpr float k17uMainMaxAperture = 2.0f;  // the main is f/1.67; tele, ultra-wide and front are slower
+constexpr float k17uShadows = 45.0f;          // added to the look's Local tone Shadows (LookSpec.h, withSceneShadows)
+// Paulo on the 17:27 pair (60 and half the guard, twice RAWR NTRL's median): a little less, so a quarter off both.
+// Against the sun: part of the guard's darkening given back (MeterPolicy::guardRecoverShare); each EV of it takes 2 stops
+// off the look's Range, which left the clouds as RAWR NTRL has them on three photos' DNGs (Dec 23).
+constexpr float k17uGuardRecover = 0.4f;
+constexpr float k17uRangeCutPerEv = 2.0f;
+constexpr float k17uShadowsTauSec = 0.4f;
+// Dim scenes, from three RAWR NTRL photos' DNGs (Dec 23, 18:38: beach at dusk EV100 0.2, bedroom 4.1, garden under a
+// bright sky -2): median 30 -> 47, 52 -> 73 and 35 -> 61, highlights as they were.
+constexpr float k17uDimLiftEv = 0.8f;      // MeterPolicy::dimLiftEv
+constexpr float k17uDimLiftFullEv = 0.6f;  // MeterPolicy::dimLiftFullEv
+constexpr float k17uDimDarkScale = 0.6f;   // MeterPolicy::dimDarkScale: exposure and shadows, for a night that stays night
+// Lamps and lit walls held down (Paulo, 19:16, a bedroom with its bathroom lit: "the lights blow out"): off the look's
+// Range, per EV the highlights had no room for or 0.6 of the lift, and off its Highlights. The DNGs of 18:51 put the
+// bright parts at 206 and 217 with it, under RAWR NTRL's 221 and 228.
+constexpr float k17uDimRangeCutPerEv = 4.0f;
+constexpr float k17uDimRangeLiftShare = 0.6f;
+constexpr float k17uDimHighlights = 25.0f;
+constexpr float k17uDimHighlightsFullEv = 0.35f;  // the lift at which all of it applies
+constexpr float k17uPeakPercentile = 0.998f;  // MeterPolicy::peakPercentile
+constexpr float k17uDimHeadroomEv = 0.75f;    // Settings::dimHeadroomEv; the main camera only, as k17uExtraHeadroomEv
+
 static int loficFramesSetting() {
     static std::atomic<uint32_t> calls{0};
     static std::atomic<int> cached{4};
@@ -163,6 +193,7 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
         loficPreviewIso_.reset();
         loficNormal_.reset();
         rawrAeCameraGeneration_ = generation;
+        setSceneTone(0.0f, 0.0f, 0.0f, timestampNs);
         if (!context.engaged) return;
     }
     // One-shot bracket/probe exposures say nothing about the repeating scene.
@@ -198,6 +229,12 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
         }
         settings.headroomEv = std::max(settings.headroomEv, ceilingEv);
     }
+    const bool daylight17u = context.config.tuned17u && context.config.metering == 0 && !context.spotActive &&
+                             !context.video && !loficActive;
+    if (daylight17u && multiframeEnabled() && metadata.aperture.value_or(99.0f) < k17uMainMaxAperture) {
+        settings.extraHeadroomEv = k17uExtraHeadroomEv;
+        settings.dimHeadroomEv = k17uDimHeadroomEv;
+    }
     // S: the user's shutter, up to what the sensor can do (not the handheld cap).
     const int64_t shutterMax =
         settings.mode == ae::Mode::ShutterPriority ? std::max(context.shutterMaxNs, context.sensorShutterMaxNs)
@@ -219,6 +256,16 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
     }
     // A tapped spot meters with the default highlight handling.
     auto meterPolicy = context.spotActive ? ae::MeterPolicy{} : ae::meterPolicyFor(context.config.metering);
+    if (daylight17u) {
+        meterPolicy.brightLiftEv = k17uBrightLiftEv;
+        if (multiframeEnabled()) {
+            meterPolicy.guardRecoverShare = k17uGuardRecover;
+            meterPolicy.dimLiftEv = k17uDimLiftEv;
+            meterPolicy.dimLiftFullEv = k17uDimLiftFullEv;
+            meterPolicy.dimDarkScale = k17uDimDarkScale;
+            meterPolicy.peakPercentile = k17uPeakPercentile;
+        }
+    }
     lae::adjustLoficMeterPolicy(meterPolicy, settings, scaleEv, loficPhoto && !context.spotActive);
     // A still grab or shutter override is temporary. Pause before reading the live meter so frames
     // during a multi-frame capture never reset loficAe_, drive the filter, or overwrite the repeating request.
@@ -246,15 +293,28 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
     auto filterPolicy = ae::filterPolicyForSpeed(context.video && !responsiveVideo ? 0 : context.config.speed);
     filterPolicy.sensorLeadsDarkening = responsiveVideo;
     if (const auto step = rawrAe_.update(f, settings, context.userEv, meterPolicy, filterPolicy)) {
+        const float toneWeight =
+            std::max(ae::backlitSceneWeight(step->metered.sceneEv100, step->metered.highlightNeedEv, meterPolicy),
+                     std::min(1.0f, step->metered.dimLiftEv / k17uDimLiftFullEv) * step->metered.dimScale);
+        setSceneTone(daylight17u ? k17uShadows * toneWeight : 0.0f,
+                     k17uRangeCutPerEv * step->metered.guardRecoverEv +
+                         k17uDimRangeCutPerEv *
+                             std::max(step->metered.dimOverEv, k17uDimRangeLiftShare * step->metered.dimLiftEv),
+                     k17uDimHighlights * std::min(1.0f, step->metered.dimLiftEv / k17uDimHighlightsFullEv), timestampNs);
         // Rawr 17U fork: about every 2 s, what the meter saw, to read a photo's exposure from the log.
         if ((rawrAeLogCounter_++ % 60u) == 0u)
             __android_log_print(ANDROID_LOG_INFO, "RawrAe",
                                 "RAWR_AE_METER mode=%d metering=%d spot=%d focusArea=%d video=%d ev100=%.1f needEv=%.2f "
-                                "guardEv=%.2f headroomEv=%.2f userEv=%.2f t=%lldus iso=%d",
+                                "guardEv=%.2f headroomEv=%.2f userEv=%.2f t=%lldus iso=%d tuned17u=%d brightLiftEv=%.2f recoverEv=%.2f shadows=%.0f "
+                                "rangeCut=%.2f dimLiftEv=%.2f dimOverEv=%.2f peakNeedEv=%.2f highlights=-%.0f",
                                 context.mode, context.config.metering, context.spotActive ? 1 : 0,
                                 context.focusArea ? 1 : 0, context.video ? 1 : 0, double(step->metered.sceneEv100),
                                 step->metered.highlightNeedEv, double(step->metered.guardEv), double(step->headroomEv),
-                                double(context.userEv), (long long)(step->request.shutterNs / 1000), step->request.iso);
+                                double(context.userEv), (long long)(step->request.shutterNs / 1000), step->request.iso,
+                                daylight17u ? 1 : 0, double(step->metered.brightLiftEv),
+                                double(step->metered.guardRecoverEv), double(sceneShadows_), double(sceneRangeCut_),
+                                double(step->metered.dimLiftEv), double(step->metered.dimOverEv),
+                                double(step->metered.peakNeedEv), double(sceneHighlightsCut_));
         int64_t normalNs = 0;
         if (loficPhoto && !context.spotActive && settings.mode != ae::Mode::ShutterPriority) {
             normalNs = lae::normalShutter(step->metered, settings, loficNormal_, timestampNs, filterPolicy);
@@ -317,6 +377,30 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
         }
         controller->setRawrAeRequest(step->request.shutterNs, iso);
     }
+}
+
+// Rawr 17U fork: eased, so the shadows do not jump as the light changes; 0 at once when the look stops applying.
+void SessionFrameCallbacks::setSceneTone(float shadows, float rangeCut, float highlightsCut, std::uint64_t timestampNs) {
+    if (!(shadows > 0.0f) || sceneToneNs_ == 0) {
+        sceneShadows_ = std::max(0.0f, shadows);
+        sceneRangeCut_ = shadows > 0.0f ? std::max(0.0f, rangeCut) : 0.0f;
+        sceneHighlightsCut_ = shadows > 0.0f ? std::max(0.0f, highlightsCut) : 0.0f;
+    } else if (timestampNs > sceneToneNs_) {
+        const double dt = std::min(double(timestampNs - sceneToneNs_) * 1e-9, 0.2);
+        const float a = float(1.0 - std::exp(-dt / double(k17uShadowsTauSec)));
+        sceneShadows_ += (shadows - sceneShadows_) * a;
+        sceneRangeCut_ += (std::max(0.0f, rangeCut) - sceneRangeCut_) * a;
+        sceneHighlightsCut_ += (std::max(0.0f, highlightsCut) - sceneHighlightsCut_) * a;
+    }
+    sceneToneNs_ = timestampNs;
+    engine_->look_.setSceneTone(sceneShadows_, sceneRangeCut_, sceneHighlightsCut_);
+}
+
+SessionFrameCallbacks::Daylight17u SessionFrameCallbacks::daylight17u() const {
+    std::lock_guard<std::mutex> lock(rawrAeMutex_);
+    const auto step = rawrAe_.last();
+    return {step ? step->metered.brightLiftEv + step->metered.guardRecoverEv + step->metered.dimLiftEv : 0.0f, sceneShadows_, sceneRangeCut_,
+            sceneHighlightsCut_};
 }
 
 float SessionFrameCallbacks::postGainFor(const rawrcam::metadata::FrameMetadataSnapshot& metadata) {

@@ -151,6 +151,8 @@ int main() {
         assert(contains(lines(), "- Metering: Spot\n- EV: +0.00\n"));
         shot.exposureNote = {3, 0, 0, 0.0f};
         assert(contains(lines(), "- Mode: manual\n\n"));
+        shot.exposureNote = {0, 0, 0, 0.0f, 1, 0.5f, 45.0f};
+        assert(contains(lines(), "- Mode: Rawr AE, auto\n- Metering: Matrix\n- EV: +0.00\n- RAWR 17U LUMA: exposure +0.50 EV, shadows +45\n"));
     }
     std::puts("public_description_test ok");
     return 0;

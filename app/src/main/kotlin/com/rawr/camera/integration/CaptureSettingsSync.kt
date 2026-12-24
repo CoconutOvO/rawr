@@ -156,7 +156,10 @@ internal class CaptureSettingsSync(
         }
         syncSetting({ it.aePriorityDisabled }) { previewCoordinator.setAePriorityDisabled(it) }
         syncSetting({ it.faceDetectionEnabled }) { previewCoordinator.setFaceDetectionEnabled(it) }
-        syncSetting({ it.rawrAe }) { previewCoordinator.setRawrAutoExposure(it) }
+        // Rawr 17U fork: the look in use may add the daylight adjustments (LookSettings.daylight).
+        syncSetting({
+            it.rawrAe to (it.lookEngineEnabled && com.rawr.camera.settings.model.BuiltInLooks.on17Ultra && it.effectiveLook().daylight)
+        }) { (ae, daylight) -> previewCoordinator.setRawrAutoExposure(ae, daylight) }
         syncSetting({ it.autoMinFpsId }) {
             previewCoordinator.setAutoMinFps(com.rawr.camera.settings.model.autoMinFpsForId(it))
         }

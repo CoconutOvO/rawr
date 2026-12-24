@@ -128,6 +128,14 @@ look's LUTs). Rextone builds the look in tabs, left to right: **Spatial** (Local
 **Curves**, **Tonemap**, **Look LUT** (a LUT made for the screen; one that expects log goes in Tonemap as a
 **Technical LUT**) and **Film**. **⋮ > Save** keeps the changes.
 
+**RAWR 17U LUMA** *(17 Ultra)* is RAWR NTRL that follows the light. In strong daylight, photos get up to 0.8 EV more
+exposure when the highlights have room, about 40% of the darkening back when the sun or its glitter made Matrix darken
+the picture (the clouds are held down), lifted shadows, and, on the main camera, up to 0.75 EV more kept in the RAW
+for a bright sky (with Multiframe). At night and in dim rooms (with Multiframe) photos get up to 0.8 EV more
+(0.6 EV when lamps or a bright sky leave no room, and about half in the dark, so night stays night), lifted shadows, and
+lamps and lit walls held down; in a dim room the main camera also keeps up to 0.75 EV more of them in the RAW. It needs Rawr AE with
+Matrix metering; in video, with a spot and on the LOFIC lens it is the same as RAWR NTRL. A photo's details say what it did.
+
 ### Tone & Color
 
 - **Lens / Own look for (lens):** off, the lens uses the shared look; on, the profile, tone sliders, AgX choice

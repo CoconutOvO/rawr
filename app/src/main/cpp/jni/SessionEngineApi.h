@@ -43,7 +43,7 @@ void setSensedFlickerPeriodNs(EngineHandle handle, int64_t periodNs) noexcept;
 // rawr auto exposure: opt-in app-owned AE (NativeCameraController::RawrAeConfig).
 void setRawrAutoExposure(EngineHandle handle, bool enabled, int nightLook, int isoMin, int isoMax,
                          int64_t shutterStartNs, int64_t shutterMaxNs, float balanceEv, float maxDigitalGainEv,
-                         int speed, int metering) noexcept;
+                         int speed, int metering, bool tuned17u) noexcept;
 void selectLens(EngineHandle handle, const std::string& lensId) noexcept;
 // Rawr 17U fork: whether the lens's RAW fills the running recording (true when not recording).
 bool videoLensFits(EngineHandle handle, const std::string& lensId) noexcept;

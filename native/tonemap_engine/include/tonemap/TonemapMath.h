@@ -42,6 +42,10 @@ struct ExposureNote {
     int metering = 0;     // 0 Matrix, 1 Centre, 2 Average, 3 Highlight, 4 a spot
     int focusArea = 0;    // 1: Matrix leaned to a tapped or face focus area
     float userEv = 0.0f;  // the user's exposure compensation
+    // The RAWR 17U LUMA look (appended; journals accept the note without them): on, and what its daylight adjustments did.
+    int tuned17u = 0;
+    float brightLiftEv = 0.0f;   // exposure raised, EV
+    float sceneShadows = 0.0f;   // Local tone Shadows added to the look's, slider units
 };
 
 struct TonemapParams {

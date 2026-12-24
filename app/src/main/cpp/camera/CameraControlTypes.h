@@ -68,6 +68,8 @@ struct RawrAeConfig {
     float maxDigitalGainEv = 2.0f;
     int speed = 1;  // 0 slow, 1 normal, 2 fast
     int metering = 0;  // rawr_ae::Metering id
+    // Rawr 17U fork: the look in use is RAWR 17U LUMA, daylight adjustments on (SessionFrameCallbacks.cpp).
+    bool tuned17u = false;
 };
 
 struct CameraProfileLens {

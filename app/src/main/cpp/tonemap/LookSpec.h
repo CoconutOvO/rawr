@@ -1,4 +1,6 @@
 #pragma once
+
+#include <algorithm>
 #include <tonemap/look/LookBake.h>
 #include <tonemap/look/LookTonemap.h>
 
@@ -139,6 +141,25 @@ struct LookDynamicRange {
     bool operator!=(const LookDynamicRange& o) const noexcept { return !(*this == o); }
 };
 LookDynamicRange decodeDynamicRange(const LookSpec& spec);
+
+// Rawr 17U fork: the look's Local tone Shadows with what a bright scene adds (the RAWR 17U LUMA look, 0..45). The
+// more the look already lifts them the less is added, none from 70 up; a look that darkens them keeps its difference.
+inline float withSceneShadows(float look, float scene) noexcept {
+    if (!(scene > 0.0f)) return look;
+    return look + scene * std::clamp(1.0f - std::max(look, 0.0f) / 70.0f, 0.0f, 1.0f);
+}
+// Rawr 17U fork: the look's Range with cutStops taken off, for a scene shown brighter than its highlights allow (against
+// the sun): the bright side comes down by about what the exposure went up. Not below 4.5 stops; 0 (automatic off) stays.
+inline float withSceneRangeCut(float target, float cutStops) noexcept {
+    if (!(target > 0.0f) || !(cutStops > 0.0f)) return target;
+    return std::min(target, std::max(4.5f, target - cutStops));
+}
+// Rawr 17U fork: the look's Local tone Highlights, further down by `cut` (lamps in a dim room).
+inline float withSceneHighlightsCut(float look, float cut) noexcept {
+    return cut > 0.0f ? std::max(-100.0f, look - cut) : look;
+}
+// All on a capture's own look, so the photo and its later re-developments render as the viewfinder showed.
+void addSceneTone(LookSpec& spec, float shadows, float rangeCut, float highlightsCut = 0.0f);
 
 // The controls decoded to engine settings. Invalid tonemap settings fall back to that tonemap's defaults.
 struct DecodedLook {
