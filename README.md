@@ -55,7 +55,7 @@
 
 Everything the fork adds, kept here also once Ed has taken it into Rawr: those items say *(Already in
 Rawr: Ed's #N)*, with the pull request it came in. Entry by entry, with how each was checked:
-[CHANGELOG.md](CHANGELOG.md). Synced with Ed's main up to #227 (18 Dec 2026; his capture elements UI, #188 and #193, is the Original layout; his #209-#213 took in this fork's own changes, and his #225 is MEM in his screen, built on this fork's). Where each feature lives in the code,
+[CHANGELOG.md](CHANGELOG.md). Synced with Ed's main up to #242 (23 Dec 2026; his capture elements UI, #188 and #193, is the Original layout; his #209-#213 took in this fork's own changes, and his #225 is MEM in his screen, built on this fork's). Where each feature lives in the code,
 its commits and whether it is generic or 17U-only: [Porting notes](#porting-notes-for-ed-and-other-forks).
 
 **Photo: 50 and 200 MP**
@@ -292,6 +292,11 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   manually or sets EV, shutter, ISO or the tele's optics (Settings > Display & Control > Focus ring, only on
   phones that have it), with speed and direction settings (reversed by default). The ring's reading comes from the fork author's Tele
   Zoom (utalpt/x17u-telezoom). Asked for by Psychofedex.
+- **RAWR 17U LUMA** (in testing; 17 Ultra only, in LOOKS with Ed's Rextone on, with Rawr AE and Matrix metering): RAWR
+  NTRL that follows the light, for photos. Brighter by day where the highlights have room and against the sun, a little
+  brighter at night and in dim rooms, shadows lifted, sky and lamps held down.
+- **Help on the keys:** a long press on a key with no other use for it says what the key does, and Settings > Display &
+  Control lists what a long press does on the others.
 - Each lens can keep its own frame count, look, tone and film.
 - **Tap focus holds for** (Settings > Display & Control): 2, 4, 6, 10, 20 or 30 s, or until the next tap, before
   continuous AF takes over again (4 s, as before, by default). From apos-fandango's Rawr X14U (dd8556fa).
