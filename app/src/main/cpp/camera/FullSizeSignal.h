@@ -31,7 +31,21 @@ inline int64_t fullSizeStillShutterNs(int64_t shutterNs, int32_t iso, bool moreS
 inline double fullSizeMatchedLogExposure(double logExposure, double requestedLogExposure, bool moreSignal) {
     constexpr double kMatchEv = 0.15;
     if (!moreSignal || std::abs(logExposure - requestedLogExposure) < kMatchEv) return logExposure;
-    const double counted = logExposure + kFullSizeSignalEv;
-    return std::abs(counted - requestedLogExposure) < kMatchEv ? counted : logExposure;
+    // Shortened in part too, where the mode's shortest shutter stopped it (64 us metered: 54, not 48).
+    const double under = requestedLogExposure - logExposure;
+    return under > 0.0 && under < kFullSizeSignalEv + kMatchEv ? logExposure + kFullSizeSignalEv : logExposure;
+}
+
+// How far from the viewfinder's request a still may be and still be shown as it: one shortened in part is up to 0.25 over.
+inline double fullSizeMatchTolerance(bool moreSignal) { return moreSignal ? 0.3 : 0.15; }
+
+// The shortest shutter the full-size mode ran on Dec 25 was 54 us (asked for 38, metered at 51, the sun in the frame):
+// the still could not be shortened, so its stronger signal comes off its gain instead. matched: a still found to be at
+// the viewfinder's request, as fullSizeMatchedLogExposure returned it.
+constexpr double kFullSizeShortestShutterNs = 60'000.0;
+inline double fullSizeShownLogExposure(double matched, double logExposure, double shutterNs, double iso, bool moreSignal) {
+    const bool unshortened = matched == logExposure;
+    return moreSignal && unshortened && shutterNs < kFullSizeShortestShutterNs && iso <= kFullSizeSignalMaxIso + 1.0
+               ? logExposure + kFullSizeSignalEv : matched;
 }
 }  // namespace rawrcam::camera

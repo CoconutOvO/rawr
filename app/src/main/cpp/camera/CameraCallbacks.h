@@ -8,7 +8,6 @@
 
 #include "camera/CameraCallbackLifetime.h"
 #include "camera/CameraRequest.h"
-#include "camera/SessionIdle.h"
 namespace rawrcam::camera {
 class CameraEventSink {
    public:
@@ -46,8 +45,8 @@ struct CameraSessionCallbackContext {
     bool ignoreLostCompanion = false;
     // Rawr 17U fork (Dec 23), camera 0 route: one session streams several lenses of a logical camera, each with its
     // own generation (its reader's). Each physical result is reported with its lens's generation; the other events
-    // with the lens in use's (lensGeneration, moved at each switch). `generation` stays the session's (SessionIdle,
-    // the close). lensGenerations is set before the session is created and never changes after.
+    // with the lens in use's (lensGeneration, moved at each switch). `generation` stays the session's (its
+    // close). lensGenerations is set before the session is created and never changes after.
     std::vector<std::pair<std::string, uint64_t>> lensGenerations = {};
     std::atomic<uint64_t> lensGeneration{0};
     uint64_t eventGeneration() const {
@@ -99,13 +98,8 @@ class CameraCallbacks final {
     static void onDisconnected(void*, ACameraDevice*);
     static void onError(void*, ACameraDevice*, int);
     static void onClosed(void*, ACameraCaptureSession*);
-    // SessionIdle: when the session last went idle (a close beside others waits for it).
-    static void onReady(void* context, ACameraCaptureSession*) {
-        if (context) SessionIdle::ready(static_cast<CameraSessionCallbackContext*>(context)->generation);
-    }
-    static void onActive(void* context, ACameraCaptureSession*) {
-        if (context) SessionIdle::active(static_cast<CameraSessionCallbackContext*>(context)->generation);
-    }
+    static void onReady(void*, ACameraCaptureSession*) {}
+    static void onActive(void*, ACameraCaptureSession*) {}
     static void onStarted(void*, ACameraCaptureSession*, const ACaptureRequest*, int64_t);
     static void onCompleted(void*, ACameraCaptureSession*, ACaptureRequest*, const ACameraMetadata*);
     static void onLogicalCompleted(void*, ACameraCaptureSession*, ACaptureRequest*, const ACameraMetadata*, size_t,

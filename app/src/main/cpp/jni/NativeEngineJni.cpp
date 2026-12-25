@@ -5,6 +5,7 @@
 #include <sys/system_properties.h>
 #include <tonemap/TonemapMath.h>
 #include "camera/DigitalZoom.h"
+#include "camera/logical/LensSwitchMode.h"
 #include "encoding/ProcessingParameters.h"
 #include "encoding/SoftwareName.h"
 
@@ -486,13 +487,13 @@ extern "C" JNIEXPORT jboolean JNICALL Java_com_rawr_camera_integration_NativePre
                                                                                                          jstring v) {
     return rawrcam::session::videoLensFits(handle(h), jString(env, v)) ? JNI_TRUE : JNI_FALSE;
 }
-extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_integration_NativePreviewEngine_prewarmLens(JNIEnv* env, jobject,
+extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_integration_NativePreviewEngine_prepareLens(JNIEnv* env, jobject,
                                                                                                    jlong h, jstring v) {
-    rawrcam::session::prewarmLens(handle(h), jString(env, v));
+    rawrcam::session::prepareLens(handle(h), jString(env, v));
 }
 extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_integration_NativePreviewEngine_setLensSwitchMode(JNIEnv*, jobject,
                                                                                                          jint mode) {
-    rawrcam::camera::setLensSwitchMode(mode);
+    rawrcam::camera::lensSwitchModeSetting().store(mode, std::memory_order_relaxed);
 }
 extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_integration_NativePreviewEngine_selectLens(JNIEnv* env, jobject,
                                                                                                   jlong h, jstring v) {

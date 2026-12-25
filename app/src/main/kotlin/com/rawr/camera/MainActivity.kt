@@ -241,101 +241,20 @@ class MainActivity : ComponentActivity() {
                 refreshAutoTrigger()
             }
         }
-        // Rawr 17U fork (Dec 15): Lens switch "Seamless, all lenses": a moment after the camera settles on a lens (and
-        // after a mode change, which restarts it alone), every other rear lens starts beside it and keeps running, so
-        // no zoom ever opens or closes a camera (that clicked and froze).
+        // Rawr 17U fork: Lens switch at Seamless (camera 0): in Video the other lenses' recording stages are built ahead,
+        // so that the first switch of a recording does not wait for one. Those already built cost nothing.
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
                 kotlinx.coroutines.flow.combine(
-                    captureViewModel.controller.state.map { Triple(it.selectedLensId, it.captureMode, it.capabilities.lenses.size) }
-                        .distinctUntilChanged(),
-                    com.rawr.camera.settings.model.LensSwitchSettings.mode,
-                    captureViewModel.recording.state.map { it.recording }.distinctUntilChanged()
-                ) { lens, mode, recording -> Triple(lens, mode, recording) }.collectLatest { (_, mode, recording) ->
-                    val keepAll = mode == com.rawr.camera.settings.model.LensSwitchSettings.Mode.KeepAll
-                    if (!keepAll) {
-                        // A lower setting stops the lenses over its limit (native prewarmLens trims first).
-                        captureViewModel.controller.dispatch(
-                            com.rawr.camera.architecture.PrewarmLens(captureViewModel.controller.state.value.selectedLensId)
-                        )
-                        // Classic parks nothing; "Seamless, two lenses" keeps the lens a switch left: the idle stop
-                        // below covers it too (Dec 23 audit: it streamed until the next restart).
-                        if (mode == com.rawr.camera.settings.model.LensSwitchSettings.Mode.Classic) return@collectLatest
-                    }
-                    // Again every 2 s: a restart the app does not see (a frame-rate change restarts the lens in use
-                    // alone) closes the others. While recording too, or every first switch of it opens a lens (a
-                    // click in the file). A lens already running costs nothing.
-                    // Rawr 17U fork (Dec 22, power): a parked lens streams full RAW (~0.75-1.5 GB/s, its own ISP, 3A,
-                    // segmentation) and nothing stopped it. Idle for a minute (no touch, no zoom, not recording), the
-                    // lens in use restarts alone (CAMERA_PARKED_IDLE) and the loop waits; the next zoom brings
-                    // them back (~0.45 s; the zoom's approach prewarm too). In Video one lens parks (native
-                    // maxParked): the neighbour the zoom last moved toward.
-                    kotlinx.coroutines.delay(1500)
-                    val loopStart = android.os.SystemClock.uptimeMillis()
+                    captureViewModel.controller.state.map { it.selectedLensId to it.captureMode }.distinctUntilChanged(),
+                    com.rawr.camera.settings.model.LensSwitchSettings.mode
+                ) { (lens, capture), mode -> Triple(lens, capture, mode) }.collectLatest { (lens, capture, mode) ->
+                    if (capture != CaptureMode.Video || mode == com.rawr.camera.settings.model.LensSwitchSettings.Mode.Classic)
+                        return@collectLatest
                     while (true) {
-                        val state = captureViewModel.controller.state.value
-                        val now = android.os.SystemClock.uptimeMillis()
-                        // Rawr 17U fork (Dec 23, power audit): only the zoom keeps the other lenses running (a lens
-                        // change restarts this loop: loopStart); any touch kept three cameras streaming all session.
-                        val lastActive = maxOf(stockZoomAt, loopStart)
-                        // Nobody touching is not idle while the camera shoots by itself (INTERVAL, AUTO TRIGGER, a
-                        // timer, a capture still being taken).
-                        val shooting = com.rawr.camera.burst.BurstDrive.run.value != null ||
-                            autoTriggerJob?.isActive == true || state.selfTimerRemainingMs != null ||
-                            state.pendingCaptures.isNotEmpty()
-                        // Review 3: not while a hand is on the screen (the stop restarts the lens in use: a freeze,
-                        // the focus point and rawr AE reset, a shutter press refused); a pause of a few seconds does.
-                        // Review 4: idle while touching does nothing at all (the prewarm below brought every lens
-                        // back on a tap, and the stop restarted the lens 3 s later, at every tap).
-                        val touching = (pointerDown && now - lastInteractionAt < 30_000L) || now - lastInteractionAt < PARKED_IDLE_TOUCH_GRACE_MS  // a lost UP never blocks it for good
-                        if (!recording && !shooting && now - lastActive > PARKED_IDLE_MS) {
-                            // Every second: native refuses it while busy (nothing parked: a no-op).
-                            if (!touching)
-                                captureViewModel.controller.dispatch(com.rawr.camera.architecture.PrewarmLens(PARKED_IDLE_LENS))
-                            kotlinx.coroutines.delay(1000)
-                            continue
-                        }
-                        val optics = stockZoomOptics(state)
-                        // Dec 23 audit: no rear lens runs beside the front camera (selected, or the PIP/DUAL one the
-                        // native side cannot see: its closes would break the close-ordering rules). They stop once.
-                        // Asked again every second: native refuses it while recording or shooting (nothing parked:
-                        // a no-op), and maxParked is 0 while PIP / DUAL runs, so a switch parks nothing there.
-                        if (frontPipRunning(state) || optics.none { it.lens.id == state.selectedLensId }) {
-                            captureViewModel.controller.dispatch(com.rawr.camera.architecture.PrewarmLens(PARKED_IDLE_LENS))
-                            kotlinx.coroutines.delay(1000)
-                            continue
-                        }
-                        // lens8 log: a restart (mode, frame rate) dropped the lenses, the loop opened the tele again
-                        // and the idle stop closed it 3.5 s later. None in the last seconds before the stop (audit 9:
-                        // only when a stop can come; while recording or shooting none does, and they stay ready).
-                        // Audit 9: and only once the zoom has been used lately. A user who never zooms ran three cameras
-                        // for 20 s after every launch, mode change and recording, then had the lens in use restart to
-                        // drop them (a freeze, the focus point and rawr AE reset). The zoom's approach prewarm and the
-                        // swap itself (the lens left parks) still make a zooming user's switches seamless.
-                        // Recording or shooting, no stop comes: a zoom any time before keeps the lenses ready.
-                        val zoomedLately = stockZoomAt != 0L &&
-                            (recording || shooting || now - stockZoomAt < PARKED_IDLE_MS - PARKED_IDLE_NO_PREWARM_MS)
-                        if (!keepAll || !zoomedLately ||
-                            (!recording && !shooting && now - lastActive > PARKED_IDLE_MS - PARKED_IDLE_NO_PREWARM_MS)) {
-                            kotlinx.coroutines.delay(1000)
-                            continue
-                        }
-                        val fits = !recording || optics.size <= 1
-                        val others = optics.filter { it.lens.id != state.selectedLensId && (fits || stockZoomFits(it.lens.id)) }
-                        // RAW-less parking (on unless debug.rawr.rawless_park 0): parked lenses write no RAW, so Video keeps
-                        // both other lenses too (native maxParked allows it only when each can go RAW-less).
-                        val rawlessPark = com.rawr.camera.integration.SystemPropertiesUtil.get("debug.rawr.rawless_park") != "0"  // on by default (lens8)
-                        val wanted = if (state.captureMode != CaptureMode.Video || others.size <= 1 || rawlessPark) others else {
-                            val at = optics.indexOfFirst { it.lens.id == state.selectedLensId }
-                            val toward = optics.getOrNull(at + stockZoomDirection)?.takeIf { it in others }
-                                ?: optics.getOrNull(at - stockZoomDirection)?.takeIf { it in others }
-                            listOfNotNull(toward ?: others.firstOrNull())
-                        }
-                        wanted.forEach {
-                            captureViewModel.controller.dispatch(com.rawr.camera.architecture.PrewarmLens(it.lens.id))
-                        }
-                        // 1 s (was 2): the front PIP opens 1.2 s after it is turned on; the lenses must stop first.
-                        kotlinx.coroutines.delay(1000)
+                        kotlinx.coroutines.delay(1500)
+                        stockZoomOptics(captureViewModel.controller.state.value).filter { it.lens.id != lens }
+                            .forEach { captureViewModel.previewCoordinator.prepareLens(it.lens.id) }
                     }
                 }
             }
@@ -959,36 +878,10 @@ class MainActivity : ComponentActivity() {
     // off, or RAW video) only the lens changes and the tele's optics move. While recording the lens stays.
     private var stockZoom = 0.0
     private var stockZoomAt = 0L
-    private var stockZoomDirection = 1  // +1 toward the tele, -1 toward the wide: the way the zoom last moved
-    @Volatile private var lastInteractionAt = 0L
-
-    // The front PIP / DUAL camera actually runs: the setting on, in Video with a non-RAW codec (CaptureViewfinder,
-    // FrontPipOverlay). The setting alone left on in Photo restarted the camera after every switch (Dec 23 review).
-    private fun frontPipRunning(state: com.rawr.camera.model.CaptureUiState): Boolean =
-        com.rawr.camera.video.FrontPip.enabled && state.captureMode == CaptureMode.Video &&
-            com.rawr.camera.video.VideoCodecSettings.codec != com.rawr.camera.video.VideoCodecSettings.Codec.Raw
-
-    override fun onUserInteraction() {
-        super.onUserInteraction()
-        lastInteractionAt = android.os.SystemClock.uptimeMillis()
-    }
-    // Review 4: every move of a drag or a hold on a dial too, not only the finger going down.
-    // A finger held still sends no moves (review 5): down until it lifts.
-    @Volatile private var pointerDown = false
-    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        lastInteractionAt = android.os.SystemClock.uptimeMillis()
-        when (ev.actionMasked) {
-            android.view.MotionEvent.ACTION_DOWN -> pointerDown = true
-            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> pointerDown = false
-        }
-        return super.dispatchTouchEvent(ev)
-    }
     private var stockZoomSwitchTo: String? = null
     private var stockZoomResetLens: String? = null  // the optic to set back to 1x once a deferred switch is taken
     private var stockZoomResetAt = 0L
     private var stockZoomSwitchAt = 0L
-    private var stockZoomPrewarm: String? = null
-    private var stockZoomPrewarmAt = 0L
     // Rawr 17U fork (Dec 23, audit 10, zoom per lens): optics a switch left, and when; each goes back to 1x once none
     // of its frames is drawn (the viewfinder, the recording, its look-ahead), not at the tap.
     private val stockZoomLeftLenses = LinkedHashMap<String, Long>()
@@ -1193,7 +1086,6 @@ class MainActivity : ComponentActivity() {
         }
         stockZoom = zoom
         stockZoomAt = now
-        if (factor != 1.0) stockZoomDirection = if (factor > 1.0) 1 else -1
         var rest = zoom / target.base
         if (target.movable) {
             val mm = Math.round(com.rawr.camera.model.TeleOpticalZoom.MIN_MM * rest).toInt()
@@ -1201,19 +1093,6 @@ class MainActivity : ComponentActivity() {
             if (mm != state.teleZoomMm) captureViewModel.controller.dispatch(com.rawr.camera.architecture.SetTeleZoomMm(mm))
             rest /= mm.toDouble() / com.rawr.camera.model.TeleOpticalZoom.MIN_MM
             if (mm < com.rawr.camera.model.TeleOpticalZoom.MAX_MM) rest = 1.0  // the optics cover it, to the millimetre
-        }
-        // Rawr 17U fork: the zoom nears the next optic in the way it moves: that lens may start early, so the switch
-        // to it is instant (Settings > Capture > Lens switch: keep last lens). Within 30% of its switch point.
-        if (!recording && factor != 1.0 && !frontPipRunning(state)) {
-            val at = optics.indexOf(target)
-            val next = if (factor > 1.0) optics.getOrNull(at + 1)?.takeIf { zoom >= it.base * 0.7 }
-                else optics.getOrNull(at - 1)?.takeIf { zoom <= target.base * 1.4 }
-            if (next != null && (next.lens.id != stockZoomPrewarm || now - stockZoomPrewarmAt > 1000)) {
-                stockZoomPrewarm = next.lens.id
-                stockZoomPrewarmAt = now
-                // '+': the zoom is heading there; in Video (one lens parks) it may replace the parked one (native).
-                captureViewModel.controller.dispatch(com.rawr.camera.architecture.PrewarmLens("+" + next.lens.id))
-            }
         }
         if (target.lens.id != current.lens.id) {
             // The next lens's zoom is in place before the lens changes: selected first, its first frames took the zoom
@@ -1473,12 +1352,7 @@ class MainActivity : ComponentActivity() {
         // Zoom like the stock camera: 2% per lever repeat (60 ms: 0.6x to 4.3x in about 6 s held), 6% per dial click.
         const val STOCK_ZOOM_STEP = 1.02
         const val STOCK_ZOOM_CLICK = 1.06
-        // Parked lenses stop after this long without a touch or a zoom (not while recording).
-        const val PARKED_IDLE_MS = 20_000L
-        const val PARKED_IDLE_TOUCH_GRACE_MS = 3_000L
-        const val PARKED_IDLE_NO_PREWARM_MS = 5_000L
         const val STOCK_ZOOM_RESET_WINDOW_MS = 10_000L
-        const val PARKED_IDLE_LENS = "-idle"  // native NativeCameraController.prewarmLens: stop the parked lenses
         const val EXTRA_CAMERA_ROUTE = "camera_route"
         const val EXTRA_DIAGNOSTIC_MODE = "diagnostic_mode"
         const val EXTRA_CPU_RAW_COPY_PROBE_FRAMES = "cpu_raw_copy_probe_frames"

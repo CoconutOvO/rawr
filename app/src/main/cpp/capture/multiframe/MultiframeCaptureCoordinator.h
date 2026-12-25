@@ -21,6 +21,10 @@ class MultiframeCaptureCoordinator final {
     // camera start, so configure() builds neither the viewfinder-size ZSL ring nor a warm arena for that size.
     void setFullSizeExpected(bool expected) noexcept { fullSizeExpected_ = expected; }
     void configure(uint32_t width, uint32_t height, uint32_t cfa);
+    // Rawr 17U fork: whether a video is being recorded (session lock held, as every call here). A lens switch in one
+    // leaves the ring (~0.8 GB) and the merge engines alone and unused; they are rebuilt for the lens in use on the
+    // first frame after the recording. Rebuilding them at each switch held the recording up ~0.1 s.
+    void setRecordingProbe(std::function<bool()> probe) { recordingProbe_ = std::move(probe); }
     // Capture-stream lens: merges take full-size bursts (adoptPreparedCapture)
     // at this size, and the viewfinder ZSL ring stays unallocated.
     void configureFullSize(uint32_t width, uint32_t height, uint32_t cfa);
@@ -88,6 +92,10 @@ class MultiframeCaptureCoordinator final {
    private:
     void initializeZslIfNeeded() noexcept;
     void resetZsl() noexcept;
+    // True while a lens switch in a recording has left the ring behind; ends it once the recording is over.
+    bool suspendedForRecording();
+    std::function<bool()> recordingProbe_;
+    bool suspended_ = false;
     vulkan::VulkanContext& vulkanContext_;
     PostGain postGainFor_;
     MfsrCaptureService::Geometry config_{};

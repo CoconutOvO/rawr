@@ -18,25 +18,20 @@
 namespace rawrcam::camera {
 
 struct PreviewCallbacks {
-    // Rawr 17U fork (Dec 15): a lens parked beside the one in use (Lens switch: Seamless): what depends on its size can
-    // be built ahead (the recording's RAW stage). Called with no lock held; may take a while once per lens.
-    std::function<void(uint64_t generation, const metadata::CameraContextMetadata& metadata)> prepareParkedLens;
+    // Rawr 17U fork, from mikebilly's PR #21: camera 0's other lenses (camera/logical/CameraZero.inl). What depends on
+    // a lens's size is built ahead (the recording's RAW stage). No lock held; may take a while once per lens.
+    std::function<void(uint64_t generation, const metadata::CameraContextMetadata& metadata)> prepareGroupLens;
     std::function<bool(uint64_t, const metadata::CameraContextMetadata&, const CameraControlCapabilities&)>
         configurePreview;
     std::function<ANativeWindow*(uint64_t, uint32_t, uint32_t, geometry::RawPixelFormat)> createRawWindow;
     std::function<void(uint64_t)> destroyRawWindow;
-    // Rawr 17U fork, mikebilly (Dec 15), seamless lens switch: the next lens's RAW reader, made beside the one in use
-    // (same buffer usage) before its preview is configured; its frames are dropped until promoteStandbyRawWindow,
-    // called after configurePreview of that generation, makes it the viewfinder's reader. destroyRawWindow takes
-    // either generation (a standby given up, or the reader left behind).
+    // Another lens's RAW reader, made beside the viewfinder's (same buffer usage); its frames are dropped until
+    // promoteStandbyRawWindow, called after configurePreview of that generation, makes it the viewfinder's reader.
+    // destroyRawWindow takes either generation.
     std::function<ANativeWindow*(uint64_t, uint32_t, uint32_t, geometry::RawPixelFormat)> createStandbyRawWindow;
     std::function<bool(uint64_t)> promoteStandbyRawWindow;
-    // Parked lens: the reader a switch left behind (its frames still dropped) is the standby again, to be configured
-    // and promoted as one; false when it is not that reader.
-    std::function<bool(uint64_t)> unparkRawWindow;
-    // Rawr 17U fork (Dec 23), RAW-less parking (debug.rawr.rawless_park): the RAW frames that have reached this
-    // generation's reader while it was not the viewfinder's (0 when none yet). Lock-free: called with the controller's
-    // lock held, to see a parked lens's RAW come back before the swap.
+    // The RAW frames that have reached this generation's reader while it was not the viewfinder's (0: none yet).
+    // Lock-free: called with the controller's lock held, to see a lens's RAW arrive before the swap.
     std::function<uint64_t(uint64_t)> heldRawFrames;
     // Full-size still reader of a LensRoute::photoStream route (same
     // generation lifecycle as the RAW window).
@@ -60,9 +55,8 @@ class NativeCameraController {
 
     void setActive(bool active);
     void setLensId(const std::string& lensId);
-    // Rawr 17U fork: the zoom nears this lens; with the lens switch keeping the last lens, it is brought up beside the
-    // one in use (parked) so the switch to it is only the swap.
-    void prewarmLens(const std::string& lensId);
+    // Rawr 17U fork: camera 0: builds this lens's recording stage before its first switch.
+    void prepareLens(const std::string& lensId);
     // Replaces the lens profile (user configuration). Returns false when a
     // debug setprop pins a built-in profile.
     bool setProfile(CameraProfile profile);
@@ -263,9 +257,5 @@ class NativeCameraController {
 // This device's built-in lens profile (system-property match, or the
 // debug.rawr.camera_profile override); the Lens settings start from it.
 [[nodiscard]] const CameraProfile& deviceBuiltInCameraProfile();
-
-// Rawr 17U fork: Settings > Capture > Lens switch: 0 classic, 1 seamless, 2 seamless keeping the last lens
-// (and bringing the next one up as the zoom nears it). Global, set by the app at start and on change.
-void setLensSwitchMode(int mode);
 
 }  // namespace rawrcam::camera

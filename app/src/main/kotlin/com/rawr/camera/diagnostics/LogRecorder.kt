@@ -8,7 +8,7 @@ import java.io.File
  * with no cable (a frozen lens switch) can still be read afterwards: Settings > Debug > Export Diagnostic Bundle
  * carries it. Android's log buffer only holds the last few seconds of the camera's chatter, so the export alone
  * usually missed the moment. A logcat process of this app (it reads its own lines without any permission) writes
- * files/rawr_log.txt, rotating at 8 MB into .1 to .3 (about 32 MB, the last few minutes).
+ * files/rawr_log.txt, rotating at 2 MB into .1 to .3 (about 8 MB, the last minutes).
  */
 object LogRecorder {
     const val FILE = "rawr_log.txt"
@@ -25,7 +25,7 @@ object LogRecorder {
         process = runCatching {
             ProcessBuilder(
                 "logcat", "-v", "threadtime", "-b", "main,system,crash",
-                "-f", File(context.filesDir, FILE).path, "-r", "8192", "-n", "3"
+                "-f", File(context.filesDir, FILE).path, "-r", "2048", "-n", "3"
             ).redirectErrorStream(true).start()
         }.getOrNull()
         if (!hangWatchStarted) {

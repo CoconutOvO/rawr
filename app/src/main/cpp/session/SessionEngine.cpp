@@ -104,9 +104,10 @@ SessionEngine::SessionEngine(std::string filesDir) : filesDir_(std::move(filesDi
         LOGI("CONFIGURE_PREVIEW_ENTER generation=%llu", static_cast<unsigned long long>(generation));
         std::lock_guard<std::mutex> lock(mu_);
         LOGI("CONFIGURE_PREVIEW_LOCKED generation=%llu", static_cast<unsigned long long>(generation));
-        // A parked lens comes back with its own, older generation (marked standby by unparkRawWindow).
+        // Camera 0: a lens comes back with its own, older generation.
         if (generation < cameraSetupGeneration_ && otherSlotOf(generation) < 0) return false;
         cameraSetupGeneration_ = generation;
+        capture_.multiframe().setRecordingProbe([this] { return videoSession_.ready(); });
         capture_.multiframe().setFullSizeExpected(metadata.photoStream);
         const bool configured = realtime_.configureCamera(generation, metadata);
         lastCameraContext_ = std::make_shared<const rawrcam::metadata::CameraContextMetadata>(metadata);
@@ -143,9 +144,8 @@ SessionEngine::SessionEngine(std::string filesDir) : filesDir_(std::move(filesDi
                                        rawrcam::geometry::RawPixelFormat format) {
         std::lock_guard<std::mutex> lock(mu_);
         if (generation != cameraSetupGeneration_) return static_cast<ANativeWindow*>(nullptr);
-        // Rawr 17U fork: a camera start runs with no other lens (every retire closes a parked one first): a reader
-        // still in the other slot was left by a close that never finished (forced after a provider crash) and kept
-        // every later seamless switch refused (retiring_pending, Dec 15). Drop it.
+        // Rawr 17U fork: a camera start makes the other lenses' readers again: one still in its slot was left by a
+        // close that never finished (forced after a provider crash). Drop it.
         for (int i = 0; i < kRawSlots; ++i) {
             if (i == activeIngressSlot_ || !otherSlotGeneration_[i]) continue;
             LOGI("RAW_READER_OTHER_SLOT_STALE generation=%llu slot=%d",
@@ -266,7 +266,7 @@ SessionEngine::SessionEngine(std::string filesDir) : filesDir_(std::move(filesDi
         std::lock_guard<std::mutex> lock(mu_);
         return createStandbyRawWindowLocked(generation, width, height, format);
     };
-    callbacks.prepareParkedLens = [this](uint64_t generation, const rawrcam::metadata::CameraContextMetadata& metadata) {
+    callbacks.prepareGroupLens = [this](uint64_t generation, const rawrcam::metadata::CameraContextMetadata& metadata) {
         uint32_t width = 0, height = 0;
         rawrcam::video::VideoKeptArea kept{}, keptHighFps{};
         {
@@ -279,17 +279,6 @@ SessionEngine::SessionEngine(std::string filesDir) : filesDir_(std::move(filesDi
             videoSession_.setStagesHighFps(videoHighFps_);
         }
         videoSession_.prebuildLens(width, height, kept, keptHighFps);
-    };
-    callbacks.unparkRawWindow = [this](uint64_t generation) {
-        std::lock_guard<std::mutex> lock(mu_);
-        // A parked lens (brought up early, or left behind by a switch) still has its reader in a slot of its own.
-        if (otherSlotOf(generation) < 0) {
-            LOGE("RAW_READER_UNPARK_REFUSED generation=%llu", static_cast<unsigned long long>(generation));
-            return false;
-        }
-        LOGI("RAW_READER_UNPARKED generation=%llu slot=%d", static_cast<unsigned long long>(generation),
-             otherSlotOf(generation));
-        return true;
     };
     callbacks.heldRawFrames = [this](uint64_t generation) -> uint64_t {
         // No mu_: the controller calls this with its own lock held.
@@ -310,7 +299,7 @@ SessionEngine::SessionEngine(std::string filesDir) : filesDir_(std::move(filesDi
         }
         const int previous = activeIngressSlot_;
         if (cameraReaderGeneration_) rawReaderUsage_.readerDestroyed(cameraReaderGeneration_);
-        // The reader left behind keeps the old lens (parked, or closing): its frames are dropped from here.
+        // The reader left behind keeps the old lens: its frames are dropped from here.
         otherSlotGeneration_[previous] = cameraReaderGeneration_;
         otherSlotShown_[previous] = cameraReaderGeneration_ != 0;
         otherSlotGeneration_[next] = 0;
@@ -781,7 +770,7 @@ void SessionEngine::enqueueRawFrame(imaging::AcquiredRawFrame frame) { ingressQu
 // straight back to the camera; the viewfinder's go on as before.
 void SessionEngine::onRawIngressFrame(int slot, imaging::AcquiredRawFrame frame) {
     if (frameIngressSlot_.load(std::memory_order_acquire) != slot) {
-        // RAW-less parking: the controller watches a parked lens's RAW come back here before it swaps the lens in.
+        // The controller watches a lens's RAW arrive here before it swaps the lens in.
         if (heldFrameGeneration_[slot].load(std::memory_order_relaxed) != frame.generation) {
             heldFrameCount_[slot].store(0, std::memory_order_relaxed);
             heldFrameGeneration_[slot].store(frame.generation, std::memory_order_release);

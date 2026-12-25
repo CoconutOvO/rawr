@@ -100,8 +100,8 @@ void selectLens(EngineHandle h, const std::string& v) noexcept {
     engine(h)->noteLensSwitch(v);  // Rawr 17U fork: a switch while recording
     engine(h)->cameraControls().selectLens(v);
 }
-void prewarmLens(EngineHandle h, const std::string& v) noexcept {
-    if (h) engine(h)->cameraControls().prewarmLens(v);
+void prepareLens(EngineHandle h, const std::string& v) noexcept {
+    if (h) engine(h)->cameraControls().prepareLens(v);
 }
 bool videoLensFits(EngineHandle h, const std::string& v) noexcept { return !h || engine(h)->videoLensFits(v); }
 bool setCameraProfile(EngineHandle h, const std::string& json) noexcept {

@@ -6,6 +6,7 @@
 #include "geometry/ImagePath.h"
 #include "pipeline/RingFillPolicy.h"
 #include "camera/DigitalZoom.h"
+#include "camera/logical/FirstFrameRead.h"
 #include "geometry/StabilizerDiag.h"
 #include "geometry/StabilizerTuning.h"
 
@@ -1924,6 +1925,44 @@ FrameSubmitCoordinator::LoficView FrameSubmitCoordinator::loficView(const Submit
             rawrcam::imaging::loficViewfinderWhite(params.white, range), raw.loficHeadroom};
 }
 
+void FrameSubmitCoordinator::meterFirstFrame(const SubmitParams& params, AImage* image, bool video) {
+    const auto& metadata = *params.metadata;
+    rawrcam::camera::FirstFrameInput in;
+    in.cfa = config_.cfa;
+    in.black = params.black;
+    in.white = params.white;
+    in.wb = params.wb;
+    const auto cameraToAp1 = RawDevelopRecorder::composeCameraToAp1(params.sensorToSrgb);
+    constexpr std::array<float, 3> ap1Luma{0.2722287168f, 0.6740817658f, 0.0536895174f};  // as recordSceneExposure
+    for (size_t c = 0; c < 3; ++c)
+        for (size_t r = 0; r < 3; ++r) in.lumaRow[c] += ap1Luma[r] * cameraToAp1[c * 3 + r];
+    if (config_.lensShadingCorrectionEnabled &&
+        metadata.lensShadingMap.size() >= size_t(metadata.lensShadingMapWidth) * metadata.lensShadingMapHeight * 4u) {
+        in.shading = metadata.lensShadingMap.data();
+        in.shadingWidth = metadata.lensShadingMapWidth;
+        in.shadingHeight = metadata.lensShadingMapHeight;
+    }
+    if (video && videoOutput_) {
+        const auto extent = videoOutput_->extent();
+        const auto kept = rawrcam::video::contextKeptArea(config_.rawWidth, config_.rawHeight, *metadata.cameraContext,
+                                                          videoHighFps_.load(std::memory_order_relaxed));
+        const auto crop = rawrcam::video::videoSourceRect(config_.rawWidth, config_.rawHeight, extent.width,
+                                                          extent.height, kept, rawrcam::video::videoResampleEnabled());
+        if (crop.width > 0 && crop.height > 0) {
+            const float w = float(config_.rawWidth), h = float(config_.rawHeight);
+            in.area = {std::max(0.0f, float(crop.x) / w), std::max(0.0f, float(crop.y) / h),
+                       std::min(1.0f, float(crop.x + crop.width) / w), std::min(1.0f, float(crop.y + crop.height) / h)};
+        }
+    }
+    in.spot = diagnosticsPort_.sceneMeteringSpot();
+    in.focus = diagnosticsPort_.sceneMeteringFocus();
+    in.weighting = diagnosticsPort_.sceneMeteringWeighting();
+    const int64_t beginNs = clockNs(CLOCK_MONOTONIC);
+    const auto stats = rawrcam::camera::readFirstFrame(image, params.ahb, params.acquireFenceFd, in);
+    LOGI("FIRST_FRAME_METER read=%d ms=%.1f", stats ? 1 : 0, double(clockNs(CLOCK_MONOTONIC) - beginNs) * 1e-6);
+    if (stats) diagnosticsPort_.firstFrameMetered(stats->data, stats->clipLuma, metadata, params.timestampNs);
+}
+
 float FrameSubmitCoordinator::previewPostGain(const rawrcam::metadata::FrameMetadataSnapshot& metadata) {
     const float gain = lifecyclePort_.postGainFor(metadata);
     const double exposure = double(metadata.exposureTimeNs) * double(metadata.sensitivity);
@@ -2133,6 +2172,8 @@ bool FrameSubmitCoordinator::submitAhb(uint64_t timestampNs, rawrcam::imaging::R
     }
     const SubmitParams params{timestampNs, ahb, acquireFenceFd, &lease,    black,
                               white,       wb,  sensorToSrgb,   &metadata, &colorState};
+    // Rawr 17U fork (Dec 25): a lens switch's first frame is metered here, before it is shown (FirstFrameMeter.h).
+    if (imageLease && diagnosticsPort_.wantsFirstFrameMeter(metadata)) meterFirstFrame(params, imageLease, videoReady);
     uint32_t slotIndex = 0;
     bool slotSelected = false;
     bool swapchainImageAcquired = false;

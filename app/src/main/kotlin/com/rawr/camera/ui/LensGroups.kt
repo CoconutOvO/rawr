@@ -266,13 +266,15 @@ internal fun LensGroupSelector(
     val visibleIds = (if (DockLayout.on) DockLayout.ordered(lensMode, "lens", entries) { it } else entries)
         .filter { !DockLayout.on || DockLayout.editing || it == selectedGroup || !DockLayout.isHidden(lensMode, it) }
     // Rawr 17U fork: a sideways drag on the lenses opens the zoom dial (ZoomDial.kt); a tap still picks a lens. The
-    // drag keeps going if the row gets disabled under the finger (the tele's bar opening as the dial reaches it).
+    // drag keeps going if the row gets disabled under the finger (the tele's bar opening as the dial reaches it). A row too long
+    // for the screen scrolls instead.
     ZoomDialPopup()
+    val rowScroll = rememberScrollState()
     Row(
         // Scrolls sideways only when the groups don't fit (rare once variants are grouped).
         modifier.then(if (DockLayout.on) Modifier.dockTrack() else Modifier)
-            .zoomDialDrag((enabled || ZoomDialState.dragging) && !DockLayout.editing) { haptics.detent() }
-            .horizontalScroll(rememberScrollState()),
+            .zoomDialDrag((enabled && rowScroll.maxValue == 0 || ZoomDialState.dragging) && !DockLayout.editing) { haptics.detent() }
+            .horizontalScroll(rowScroll),
         horizontalArrangement = Arrangement.spacedBy(if (DockLayout.on && PanelPlace.sideways) 2.dp else 6.dp)
     ) {
         visibleIds.forEach { key ->

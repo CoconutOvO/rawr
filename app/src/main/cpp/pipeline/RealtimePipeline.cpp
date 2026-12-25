@@ -256,7 +256,11 @@ bool RealtimePipeline::configureGeometry(uint64_t generation, uint32_t width, ui
                 // The GPU still waits idle (~15 ms, not the ~50 ms rebuild): realtime_.configure resets the
                 // multiframe ring that in-flight frames copy into, and the old lens's imported camera buffers are
                 // let go (they pinned ~25 MB each).
+                const auto now = [] { return std::chrono::steady_clock::now(); };
+                const auto ms = [](auto a, auto b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
+                const auto t0 = now();
                 vulkanContext_.waitIdle();
+                const auto t1 = now();
                 realtime_.releaseCompletedSlots(true);
                 if (rawAhbImporter_) rawAhbImporter_->forgetAll();
                 // Audit 11: a lens of another size frees the CPU upload pool's images (RAW10 unpack, packed RAW14,
@@ -283,11 +287,14 @@ bool RealtimePipeline::configureGeometry(uint64_t generation, uint32_t width, ui
                 sensorOrientationDegrees_ = sensorOrientationDegrees;
                 capturePort_.configureStillSnapshot(width, height, generation);
                 realtime_.clearPairing();
+                const auto t2 = now();
                 realtime_.configure(pipeline::FrameSubmitConfiguration{
                     generation_, rawWidth_, rawHeight_, previewWidth_, previewHeight_, cfa_, cfaBlock_, cfaQuality_,
                     sensorOrientationDegrees_, realtime_.diagnosticMode(), realtime_.experimentalZeroCopy(),
                     realtime_.lensShadingCorrectionEnabled(),
                     0.25f * (black_[0] + black_[1] + black_[2] + black_[3])});
+                SESSION_LOGI("CONFIGURE_REUSE_TIMING gpuWaitMs=%.1f releaseMs=%.1f configureMs=%.1f", ms(t0, t1),
+                             ms(t1, t2), ms(t2, now()));
                 realtime_.setDisplayRotationDegrees(displayRotationDegrees_);
                 realtime_.setScopeDeviceRotationDegrees(scopeDeviceRotationDegrees_);
                 SESSION_LOGI("configured generation=%llu RAW=%ux%u preview=%ux%u alloc=%ux%u reused=1 resized=%d CFA=%u",

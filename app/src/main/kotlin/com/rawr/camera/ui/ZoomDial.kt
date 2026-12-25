@@ -14,9 +14,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -160,29 +161,26 @@ fun ZoomDialPopup() {
 
 private val DialHeight = 96.dp
 
-/** The scale: log zoom along an arc, the current zoom under the mark at the top, labels at round values and optics. */
+/** The scale: log zoom along an arc, the current zoom under the mark, labels at round values and optics. In the theme's accent: the mark, the optics. The value itself is on the picture (CaptureViewfinder). */
 @Composable
 fun ZoomDial(zoom: Double, low: Double, high: Double, marks: List<Double>, modifier: Modifier = Modifier) {
     val label = formatZoom(zoom)
+    val accent = DockLayout.Accent
     Box(modifier.testTag(CaptureTestTags.ZOOM_DIAL).semantics { contentDescription = "Zoom $label" }) {
         Canvas(Modifier.fillMaxWidth().height(DialHeight)) {
             val octavePx = OctaveDp.toPx()
-            // A circle much wider than the screen: the visible part is a gentle arc.
-            val radius = size.width * 1.1f
+            // A circle much wider than the screen: the visible part is a gentle arc, so that the labels at its ends
+            // stay above the lens buttons.
+            val radius = size.width * 3f
             val centre = Offset(size.width / 2f, size.height * 0.62f + radius)
             val radPerOctave = octavePx / radius
             val angleOf = { z: Double -> (log2(z / zoom) * radPerOctave).toFloat() }  // 0 = the mark, + = right
             val point = { a: Float, r: Float -> Offset(centre.x + r * sin(a), centre.y - r * cos(a)) }
             val maxAngle = (size.width / 2f + 12.dp.toPx()) / radius
-            // The band.
-            drawArc(
-                Color.Black.copy(alpha = .45f), startAngle = (-90f - Math.toDegrees(maxAngle.toDouble()).toFloat()),
-                sweepAngle = 2f * Math.toDegrees(maxAngle.toDouble()).toFloat(), useCenter = false,
-                topLeft = Offset(centre.x - radius + 18.dp.toPx(), centre.y - radius + 18.dp.toPx()),
-                size = androidx.compose.ui.geometry.Size(2f * (radius - 18.dp.toPx()), 2f * (radius - 18.dp.toPx())),
-                style = Stroke(width = 36.dp.toPx())
-            )
-            // Ticks: 10 per octave, labels at round zooms and at the optics.
+            // Its own dark ground, over the exposure values below it (they showed through the scale).
+            val top = centre.y - radius - 3.dp.toPx()
+            drawRect(Color(0xFF101012), topLeft = Offset(0f, top), size = Size(size.width, size.height - top))
+            // Ticks: 10 per octave, and a longer one at each label: round zooms and the optics.
             val labels = (listOf(0.6, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 120.0) + marks).distinct()
             val paint = android.graphics.Paint().apply {
                 isAntiAlias = true
@@ -195,12 +193,8 @@ fun ZoomDial(zoom: Double, low: Double, high: Double, marks: List<Double>, modif
             while (z <= high * 1.0001) {
                 val a = angleOf(z)
                 if (abs(a) <= maxAngle) {
-                    val major = step % 10 == 0
-                    drawLine(
-                        Color.White.copy(alpha = if (major) .9f else .45f),
-                        point(a, radius), point(a, radius - (if (major) 12.dp else 7.dp).toPx()),
-                        strokeWidth = (if (major) 1.5.dp else 1.dp).toPx()
-                    )
+                    drawLine(Color.White.copy(alpha = .45f), point(a, radius), point(a, radius - 7.dp.toPx()),
+                        strokeWidth = 1.dp.toPx())
                 }
                 step++
                 z = low * 2.0.pow(step / 10.0)
@@ -210,18 +204,15 @@ fun ZoomDial(zoom: Double, low: Double, high: Double, marks: List<Double>, modif
                 val a = angleOf(v)
                 if (abs(a) > maxAngle) continue
                 val optic = marks.any { abs(it - v) < 1e-6 }
-                val p = point(a, radius - 24.dp.toPx())
-                paint.color = if (optic) android.graphics.Color.rgb(255, 204, 0) else android.graphics.Color.WHITE
+                drawLine(Color.White.copy(alpha = .9f), point(a, radius), point(a, radius - 12.dp.toPx()),
+                    strokeWidth = 1.5.dp.toPx())
+                val p = point(a, radius - 21.dp.toPx())
+                if (p.y + 4.dp.toPx() > size.height) continue
+                paint.color = (if (optic) DockLayout.AccentText else Color.White).toArgb()
                 drawContext.canvas.nativeCanvas.drawText(formatZoom(v), p.x, p.y + 4.dp.toPx(), paint)
-                if (optic) drawCircle(Color(0xFFFFCC00), 2.dp.toPx(), point(a, radius + 5.dp.toPx()))
+                if (optic) drawCircle(accent, 2.dp.toPx(), point(a, radius + 5.dp.toPx()))
             }
-            // The mark and the value above it.
-            drawLine(Color(0xFFFFCC00), point(0f, radius + 2.dp.toPx()), point(0f, radius - 16.dp.toPx()),
-                strokeWidth = 2.dp.toPx())
-            paint.color = android.graphics.Color.rgb(255, 204, 0)
-            paint.textSize = 15.dp.toPx()
-            paint.isFakeBoldText = true
-            drawContext.canvas.nativeCanvas.drawText(label, centre.x, centre.y - radius - 8.dp.toPx(), paint)
+            drawLine(accent, point(0f, radius + 2.dp.toPx()), point(0f, radius - 16.dp.toPx()), strokeWidth = 2.dp.toPx())
         }
     }
 }

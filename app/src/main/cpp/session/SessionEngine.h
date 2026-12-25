@@ -425,7 +425,7 @@ class SessionEngine {
     std::atomic<int> frameIngressSlot_{0};       // activeIngressSlot_, for the readers' threads
     uint64_t otherSlotGeneration_[kRawSlots]{};  // guarded by mu_; the lens in each slot but the active one (0: none)
     bool otherSlotShown_[kRawSlots]{};
-    // RAW-less parking (PreviewCallbacks::heldRawFrames): per slot, the generation of the last frame dropped there and
+    // PreviewCallbacks::heldRawFrames: per slot, the generation of the last frame dropped there and
     // how many of that generation's frames were. Written by that slot's reader thread only; read lock-free.
     std::atomic<uint64_t> heldFrameGeneration_[kRawSlots]{};
     std::atomic<uint64_t> heldFrameCount_[kRawSlots]{};

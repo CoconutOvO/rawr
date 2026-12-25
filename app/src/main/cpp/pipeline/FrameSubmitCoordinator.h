@@ -305,6 +305,7 @@ class FrameSubmitCoordinator final {
     // lifted to the last repeating frame's exposure so the viewfinder does
     // not flash dark while they pass through.
     float previewPostGain(const rawrcam::metadata::FrameMetadataSnapshot& metadata);
+    void meterFirstFrame(const SubmitParams& params, AImage* image, bool video);
     void submitSplitVideoAndMonitor(const SubmitParams& params, const AcquiredSubmit& acquired, bool& submitted);
     // Rawr 17U fork: while a look-ahead recording renders a frame from 0.17 s ago, the viewfinder shows the live
     // frame through the preview pass (stabilised in real time), as the stock camera does. Submitted last, it carries

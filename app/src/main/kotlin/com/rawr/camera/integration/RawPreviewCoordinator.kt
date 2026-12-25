@@ -317,22 +317,11 @@ class RawPreviewCoordinator(application: Application) : AutoCloseable {
     }
     private val pendingLens = java.util.concurrent.atomic.AtomicReference<String?>(null)
 
-    /** Rawr 17U fork: the zoom nears this lens; brings it up beside the one in use (Lens switch: keep last lens). */
-    fun prewarmLens(lensId: String) {
-        synchronized(pendingPrewarm) { if (!pendingPrewarm.add(lensId)) return }
-        postNative {
-            val id = synchronized(pendingPrewarm) { pendingPrewarm.firstOrNull()?.also { pendingPrewarm.remove(it) } }
-                ?: return@postNative
-            if (pendingLens.get() == null) native.prewarmLens(nativeHandle, id)  // a switch waiting goes first
-        }
+    /** Rawr 17U fork: camera 0: builds this lens's recording stage before its first switch. */
+    fun prepareLens(lensId: String) = postNative {
+        if (pendingLens.get() == null) native.prepareLens(nativeHandle, lensId)  // a switch waiting goes first
     }
-    // Each lens once in the queue (Seamless, all lenses brings up every other lens in turn).
-    private val pendingPrewarm = LinkedHashSet<String>()
-    fun setLensSwitchMode(mode: Int) {
-        native.setLensSwitchMode(mode)
-        // Lenses over the new limit stop now (the native trim), not at the next zoom: parked, they kept streaming.
-        postNative { if (pendingLens.get() == null) native.prewarmLens(nativeHandle, "") }
-    }
+    fun setLensSwitchMode(mode: Int) = native.setLensSwitchMode(mode)
     /** Rawr 17U fork: a lens switch while recording needs a RAW that fills the recording (Open Gate: not the tele). */
     fun videoLensFits(lensId: String): Boolean =
         if (synchronized(this) { closed }) true else native.videoLensFits(nativeHandle, lensId)

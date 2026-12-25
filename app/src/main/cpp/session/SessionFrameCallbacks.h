@@ -75,6 +75,10 @@ class SessionFrameCallbacks final : public pipeline::FrameLifecyclePort,
     std::optional<SceneKeyFeedback> updateSceneKey(std::uint32_t slotIndex,
                                                    const rawrcam::metadata::FrameMetadataSnapshot& metadata,
                                                    std::uint64_t timestampNs, bool recording) override;
+    bool wantsFirstFrameMeter(const rawrcam::metadata::FrameMetadataSnapshot& metadata) override;
+    void firstFrameMetered(const image_scopes::SceneExposureStatsData& stats, float clipLuma,
+                           const rawrcam::metadata::FrameMetadataSnapshot& metadata,
+                           std::uint64_t timestampNs) override;
     bool overlayNeedsRawState() override;
     void recordAuditFrame(const rawrcam::metadata::FrameMetadataSnapshot& metadata,
                           const rawrcam::color::FrameColorTransform& colorState) override;
@@ -130,6 +134,7 @@ class SessionFrameCallbacks final : public pipeline::FrameLifecyclePort,
     std::uint32_t loficAeLogCounter_ = 0;
     std::uint32_t rawrAeLogCounter_ = 0;
     std::uint64_t rawrAeCameraGeneration_ = 0;
+    std::uint64_t firstFrameGeneration_ = 0;  // the lens whose first frame since the last switch was seen (rawrAeMutex_)
     // Rawr 17U fork: what the scene does to the look's Local tone now (rawrAeMutex_).
     float dayBlue_ = 0.0f, dayBlueShown_ = 0.0f;
     void setDayBlue(float weight, bool ease, double dtSec);

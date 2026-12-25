@@ -1,7 +1,6 @@
 package com.rawr.camera.fixtures
 
 import com.rawr.camera.architecture.ActivateSpotAe
-import com.rawr.camera.architecture.PrewarmLens
 import com.rawr.camera.architecture.ApplicationCaptureAction
 import com.rawr.camera.architecture.ApplyCameraCapabilities
 import com.rawr.camera.architecture.SetAgxControl
@@ -175,8 +174,6 @@ class InMemoryCaptureScreenController(
             is SelectLens -> {
                 update { CaptureTransitions.selectLens(it, action.id) }
             }
-
-            is PrewarmLens -> Unit
 
             is SetManualFocus -> {
                 update { CaptureTransitions.setManualFocus(it, action.normalized) }

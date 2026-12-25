@@ -26,6 +26,18 @@ int main() {
     assert(fullSizeMatchedLogExposure(request, request, true) == request);
     assert(fullSizeMatchedLogExposure(request - 2.0, request, true) == request - 2.0);
     assert(fullSizeMatchedLogExposure(request + 1.0, request, true) == request + 1.0);
+    // The mode's shortest shutter (54 us): metered at 64 it is shortened in part, at 51 not at all. Both are shown with
+    // the stronger signal counted.
+    const auto logE = [](double us) { return std::log2(us * 1000.0 * 50.0); };
+    const double part = fullSizeMatchedLogExposure(logE(54), logE(64), true);
+    assert(std::abs(part - (logE(54) + kFullSizeSignalEv)) < 0.001);
+    assert(std::abs(part - logE(64)) < fullSizeMatchTolerance(true));
+    assert(fullSizeShownLogExposure(part, logE(54), 54'000, 50, true) == part);
+    const double none = fullSizeMatchedLogExposure(logE(54), logE(51), true);
+    assert(none == logE(54));
+    assert(std::abs(fullSizeShownLogExposure(none, logE(54), 54'000, 50, true) - logE(54) - kFullSizeSignalEv) < 0.001);
+    assert(fullSizeShownLogExposure(none, logE(54), 54'000, 50, false) == none);
+    assert(fullSizeShownLogExposure(request, request, 234327, 50, true) == request);
     std::cout << "full_size_signal_test passed\n";
     return 0;
 }

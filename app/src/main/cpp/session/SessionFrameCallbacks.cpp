@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <ctime>
 
 #include "camera/FullSizeSignal.h"
@@ -211,6 +212,49 @@ bool SessionFrameCallbacks::rawrAeEngaged() const {
     return controller && controller->rawrAeContext().engaged;
 }
 
+// Rawr 17U fork (Dec 25): each lens switch, once, on the 17 Ultra's lenses with Rawr AE.
+bool SessionFrameCallbacks::wantsFirstFrameMeter(const rawrcam::metadata::FrameMetadataSnapshot& metadata) {
+    static const bool nezha = [] {
+        char device[PROP_VALUE_MAX]{};
+        __system_property_get("ro.product.device", device);
+        return std::strcmp(device, "nezha") == 0;
+    }();
+    if (!nezha || !metadata.cameraContext) return false;
+    const auto generation = metadata.cameraContext->cameraContextGeneration;
+    std::lock_guard<std::mutex> lock(rawrAeMutex_);
+    if (generation == 0 || generation == firstFrameGeneration_) return false;
+    const auto* controller = engine_->cameraControls_.controller();
+    if (!controller) return false;
+    const auto context = controller->rawrAeContext();
+    if ((context.generation != 0 && generation != context.generation) || metadata.loficExposureTransient ||
+        (metadata.optimizedStillRequestId && *metadata.optimizedStillRequestId != 0))
+        return false;
+    const bool first = firstFrameGeneration_ == 0;
+    firstFrameGeneration_ = generation;
+    return !first && context.engaged && !rawrcam::imaging::LoficGrab::instance().active();
+}
+
+void SessionFrameCallbacks::firstFrameMetered(const image_scopes::SceneExposureStatsData& stats, float clipLuma,
+                                              const rawrcam::metadata::FrameMetadataSnapshot& metadata,
+                                              std::uint64_t timestampNs) {
+    if (!(clipLuma > 0.0f) || stats.sampleCount == 0) return;
+    std::optional<double> before;
+    {
+        std::lock_guard<std::mutex> lock(rawrAeMutex_);
+        (void)selectRawrAeLocked(metadata.cameraContext->cameraContextGeneration);
+        if (rawrAe_->last()) before = rawrAe_->last()->targetLogExposure;
+        rawrAe_->restartMeter();
+    }
+    updateRawrAe(&stats, clipLuma, 1.0f, metadata, timestampNs);
+    std::lock_guard<std::mutex> lock(rawrAeMutex_);
+    const auto& last = rawrAe_->last();
+    __android_log_print(ANDROID_LOG_INFO, "RawrAe",
+                        "RAWR_AE_FIRST_FRAME lens=%s samples=%u oldTargetOffEv=%.2f targetEv=%.2f shutterNs=%lld iso=%d",
+                        metadata.cameraContext->lensId.c_str(), stats.sampleCount,
+                        before && last ? *before - last->targetLogExposure : 0.0, last ? last->targetLogExposure : 0.0,
+                        (long long)metadata.exposureTimeNs, metadata.sensitivity);
+}
+
 void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsData* stats, float clipLuma,
                                          float meterScale, const rawrcam::metadata::FrameMetadataSnapshot& metadata,
                                          std::uint64_t timestampNs) {
@@ -342,13 +386,10 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
                                                           meterPolicy.clippedOverEv, reportedPerRequest);
     }
     if (!meter && loficAe_.primed()) loficAe_.reset();
-    // Video upstream: the Slow filter. Rawr 17U fork, responsive video AE (Stabilisation lab, debug.rawr.video_ae_fast,
-    // on by default): the Fast filter whatever the photo setting says, and the sensor leads a darkening so highlights
-    // do not clip during the fade - a pan to a window settles in about a third of a second, like the stock camera
-    // (mikebilly, Dec 14: it stayed blown out ~0.5 s, then dimmed over a second).
+    // Video upstream: the Slow filter. Rawr 17U fork, responsive video AE (Stabilisation lab, debug.rawr.video_ae_fast):
+    // the user's speed, and the sensor leads a darkening so highlights do not clip during the fade.
     const bool responsiveVideo = context.video && rawrcam::geometry::stabilizerTuning().videoAeResponsive;
-    auto filterPolicy =
-        ae::filterPolicyForSpeed(context.video ? (responsiveVideo ? 2 : 0) : context.config.speed);
+    auto filterPolicy = ae::filterPolicyForSpeed(context.video && !responsiveVideo ? 0 : context.config.speed);
     filterPolicy.sensorLeadsDarkening = responsiveVideo;
     // Only the lens in use asks for an exposure: a frame still in flight from the lens just left meters its own
     // controller (kept for its return) but must not set the new lens's exposure.
@@ -537,7 +578,9 @@ float SessionFrameCallbacks::postGainFor(const rawrcam::metadata::FrameMetadataS
                       metadata.cameraContext && metadata.cameraContext->photoPlacement)
                 : exposure->logExposure();
         const bool atRepeating =
-            !tagged || (exposure && (requested || last) && std::abs(frameLog - requestedLog) < 0.15);
+            !tagged || (exposure && (requested || last) && std::abs(frameLog - requestedLog) <
+                            rawrcam::camera::fullSizeMatchTolerance(
+                                metadata.cameraContext && metadata.cameraContext->photoPlacement));
         if (exposure && atRepeating && !otherLens) {
             // Extra attenuation is local to the paired LOFIC preview across all 4 metering modes.
             // Ordinary lenses, recording and tagged stills retain the upstream gain limits.
@@ -551,7 +594,12 @@ float SessionFrameCallbacks::postGainFor(const rawrcam::metadata::FrameMetadataS
                     return std::min(std::exp2(ev), tonemap::kMaxAePostGain);
                 }
             }
-            if (const auto residual = rawrAe_->residualEvFor(metadata.timestampNs, frameLog)) {
+            if (const auto residual = rawrAe_->residualEvFor(
+                    metadata.timestampNs,
+                    tagged ? rawrcam::camera::fullSizeShownLogExposure(
+                                 frameLog, exposure->logExposure(), exposure->shutterNs, exposure->iso,
+                                 metadata.cameraContext && metadata.cameraContext->photoPlacement)
+                           : frameLog)) {
                 if (!tagged) {
                     lastShownResidualEv_ = *residual;
                     lastShownResidualNs_ = metadata.timestampNs;

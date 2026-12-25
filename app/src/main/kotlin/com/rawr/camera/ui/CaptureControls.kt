@@ -433,11 +433,13 @@ internal fun LensSelector(
 ) {
     val haptics = LocalCaptureHaptics.current
     // Rawr 17U fork: a sideways drag on the lenses opens the zoom dial (ZoomDial.kt); a tap still picks a lens.
+    // A row too long for the screen scrolls instead.
     ZoomDialPopup()
+    val rowScroll = androidx.compose.foundation.rememberScrollState()
     // Scrolls sideways when a long lens list exceeds the screen width.
     Row(
-        modifier.zoomDialDrag(true) { haptics.detent() }
-            .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        modifier.zoomDialDrag(rowScroll.maxValue == 0 || ZoomDialState.dragging) { haptics.detent() }
+            .horizontalScroll(rowScroll),
         horizontalArrangement = Arrangement.spacedBy(if (buttons) 6.dp else 3.dp)
     ) {
         // Rawr 17U fork: one tele button (TeleOpticalZoom.visibleLenses).

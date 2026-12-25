@@ -743,6 +743,13 @@ class Controller {
         }
         return step;
     }
+    // Rawr 17U fork (Dec 25): a lens that comes back starts over from its next metered frame, not from the exposure it
+    // left with (camera/logical/FirstFrameMeter.h). What was shown before stays known, for a still finishing late.
+    void restartMeter() noexcept {
+        filter_.reset();
+        headroom_ = extraHeadroom_ = 0.0;
+        headroomNs_ = 0;
+    }
     // Viewfinder/still gain (EV) bringing a frame of realized logExposure to
     // the target in effect at the frame's timestamp (the latest metered frame
     // at or before it), else the current target. A burst's frames are asked
@@ -785,7 +792,8 @@ class Controller {
         if (timestampNs <= kTargetLagNs) return targetAt(timestampNs);
         const std::uint64_t q = timestampNs - kTargetLagNs;
         const auto* before = entryAt(q);
-        if (!before) return targetAt(timestampNs);
+        // One from before the lens was away (restartMeter) is not a neighbour of this frame.
+        if (!before || q - before->timestampNs > kTargetGapNs) return targetAt(timestampNs);
         const TargetEntry* after = nullptr;
         for (const auto& e : targets_)
             if (e.timestampNs > q && e.timestampNs <= timestampNs && (!after || e.timestampNs < after->timestampNs))
@@ -809,6 +817,7 @@ class Controller {
     static constexpr double kRequestDeadbandEv = 1.0 / 48.0;
     static constexpr std::uint64_t kTargetLagNs = 34'000'000;  // smoothTargetAt: two frames at 60 fps
     static constexpr double kTargetLeadSec = 0.05;
+    static constexpr std::uint64_t kTargetGapNs = 500'000'000;  // longer than any viewfinder frame
 
    private:
     static SolveRequest requestFor(double logExposure, const Settings& s) noexcept {

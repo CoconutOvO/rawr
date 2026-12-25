@@ -44,8 +44,8 @@ std::mutex gPendingCloseMutex;
 std::condition_variable gPendingCloseCv;
 int gPendingCloses = 0;
 
-// Rawr 17U fork, mikebilly (Dec 15): one count for every session object, so the next lens brought up beside the
-// one in use (NativeCameraController overlapLensSwitchLocked) never shares a generation with it.
+// Rawr 17U fork, from mikebilly's PR #21: one count for every session object, so camera 0's other lenses (each
+// selected by an object of its own) never share a generation with the lens in use.
 uint64_t nextSessionGeneration() {
     static std::atomic<uint64_t> next{0};
     return next.fetch_add(1, std::memory_order_relaxed) + 1;
@@ -118,7 +118,6 @@ void CameraDeviceSession::releaseRequestOutputs(bool orphan) noexcept {
         companionReader_ = nullptr;
         companionWindow_ = nullptr;
         companionTargeted_ = false;
-        rawUntargeted_ = parkCompanionAdded_ = false;
         companionFromProfile_ = false;
         auxJpegReader_ = nullptr;
     monitorConfigured_ = monitorTargeted_ = false;
@@ -139,7 +138,6 @@ void CameraDeviceSession::releaseRequestOutputs(bool orphan) noexcept {
     stillKeys_.clear();
     companionWindow_ = nullptr;
     companionTargeted_ = false;
-    rawUntargeted_ = parkCompanionAdded_ = false;
     monitorConfigured_ = monitorTargeted_ = false;
     if (companionReader_) AImageReader_delete(companionReader_);
     companionReader_ = nullptr;
@@ -326,11 +324,6 @@ void CameraDeviceSession::closeDeviceDetached(std::function<void()> afterClose) 
         }
         gPendingCloseCv.notify_all();
     }).detach();
-}
-
-bool CameraDeviceSession::waitForDetachedCloses(std::chrono::milliseconds timeout) {
-    std::unique_lock<std::mutex> lock(gPendingCloseMutex);
-    return gPendingCloseCv.wait_for(lock, timeout, [] { return gPendingCloses == 0; });
 }
 
 std::optional<std::pair<uint32_t, uint32_t>> CameraDeviceSession::negotiatedRawSize(const LensRoute& route) const {
@@ -559,154 +552,7 @@ std::optional<LensRoute> CameraDeviceSession::select(const LensRoute& requested,
 CameraControlState CameraDeviceSession::initialControls(const LensRoute& route) const {
     return readInitialCameraControlState(characteristics_, route, generation_);
 }
-CameraControlState CameraDeviceSession::physicalInitialControls(const LensRoute& route) const {
-    CameraControlState state = readInitialCameraControlState(characteristics_, route, generation_);
-    if (route.physicalCameraId.empty()) return state;
-    state.capabilities.cameraId = route.physicalCameraId;  // its controls are remembered per lens, not per camera 0
-    if (!manager_) return state;
-    ACameraMetadata* physical = nullptr;
-    if (!ok(ACameraManager_getCameraCharacteristics(manager_, route.physicalCameraId.c_str(), &physical)) || !physical)
-        return state;
-    // The lens's own sensor and optics limits; modes, ranges and the rest stay the logical camera's (what its
-    // requests are checked against).
-    const CameraControlState own = readInitialCameraControlState(physical, route, generation_);
-    ACameraMetadata_free(physical);
-    auto& c = state.capabilities;
-    const auto& o = own.capabilities;
-    // The request goes to camera 0, which checks it against its own ranges: the lens's limits within those.
-    if (o.sensitivityMax > 0 && std::max(c.sensitivityMin, o.sensitivityMin) <= std::min(c.sensitivityMax, o.sensitivityMax)) {
-        c.sensitivityMin = std::max(c.sensitivityMin, o.sensitivityMin);
-        c.sensitivityMax = std::min(c.sensitivityMax, o.sensitivityMax);
-        c.advertisedSensitivityMax = std::min(c.advertisedSensitivityMax, o.advertisedSensitivityMax);
-    }
-    if (o.exposureTimeMaxNs > 0 &&
-        std::max(c.exposureTimeMinNs, o.exposureTimeMinNs) <= std::min(c.exposureTimeMaxNs, o.exposureTimeMaxNs)) {
-        c.exposureTimeMinNs = std::max(c.exposureTimeMinNs, o.exposureTimeMinNs);
-        c.exposureTimeMaxNs = std::min(c.exposureTimeMaxNs, o.exposureTimeMaxNs);
-        c.advertisedExposureTimeMaxNs = std::min(c.advertisedExposureTimeMaxNs, o.advertisedExposureTimeMaxNs);
-    }
-    if (o.maxFrameDurationNs > 0) c.maxFrameDurationNs = std::min(c.maxFrameDurationNs, o.maxFrameDurationNs);
-    if (o.aperture > 0.0f) c.aperture = o.aperture;
-    c.minimumFocusDistance = o.minimumFocusDistance;
-    c.hyperfocalDistance = o.hyperfocalDistance;
-    c.manualFocusSupported = o.manualFocusSupported;
-    c.focusDistanceReadoutTrustworthy = o.focusDistanceReadoutTrustworthy;
-    c.oisSupported = o.oisSupported;
-    c.tapAfSupported = o.tapAfSupported;
-    return state;
-}
-CameraDeviceSession::GroupLens CameraDeviceSession::takeSelectedAsGroupLens(const LensRoute& selected) const {
-    GroupLens g;
-    g.route = selected;
-    g.generation = generation_;
-    g.context = cameraContext_;
-    g.staticLevels = staticLevelsForStream(selected, false);
-    g.captureStaticLevels = staticLevelsForStream(selected, true);
-    g.control = physicalInitialControls(selected);
-    return g;
-}
-bool CameraDeviceSession::setGroupLensTargeted(const std::string& lensId, bool targeted, const Diagnostic& diag,
-                                               bool resubmit) {
-    if (!session_ || !request_) return false;
-    ANativeWindow* window = nullptr;
-    if (viewfinderRoute_ && viewfinderRoute_->lensId == lensId) window = rawWindow_;
-    for (const auto& g : groupLenses_)
-        if (g.route.lensId == lensId) window = g.window;
-    if (!window) return false;
-    RequestStatus s = targeted ? request_->addTarget(window) : request_->removeTarget(window);
-    if (!ok(s)) {
-        diag("CAMERA_LOGICAL_TARGET lens=" + lensId + " targeted=" + (targeted ? "1" : "0") +
-             " stage=target status=" + statusText(s));
-        return false;
-    }
-    if (!resubmit) return true;  // the caller's next submit sends it
-    int sequenceId = 0;
-    s = session_->setRepeating(*request_, &sequenceId);
-    if (!ok(s)) {
-        (void)(targeted ? request_->removeTarget(window) : request_->addTarget(window));
-        diag("CAMERA_LOGICAL_TARGET lens=" + lensId + " targeted=" + (targeted ? "1" : "0") +
-             " stage=repeating status=" + statusText(s));
-        return false;
-    }
-    return true;
-}
-std::optional<LensRoute> CameraDeviceSession::activateGroupLens(const std::string& lensId, const Diagnostic& diag) {
-    if (!viewfinderRoute_ || !cameraContext_) return std::nullopt;
-    auto it = std::find_if(groupLenses_.begin(), groupLenses_.end(),
-                           [&](const GroupLens& g) { return g.route.lensId == lensId; });
-    if (it == groupLenses_.end()) return std::nullopt;
-    GroupLens out;
-    out.route = *viewfinderRoute_;
-    out.generation = generation_;
-    out.context = cameraContext_;
-    out.window = rawWindow_;
-    out.staticLevels = staticLevels_;
-    out.captureStaticLevels = captureStaticLevels_;
-    // Its own limits: known from its last activation, else read now (generation_ is still its own here).
-    out.control = activeLensControl_ ? *activeLensControl_ : physicalInitialControls(out.route);
-    activeLensControl_ = it->control;
-    GroupLens in = std::move(*it);
-    *it = std::move(out);
-    const LensRoute leaving = it->route;
-    viewfinderRoute_ = in.route;
-    generation_ = in.generation;
-    readerGeneration_ = in.generation;
-    cameraContext_ = in.context;
-    rawWindow_ = in.window;
-    staticLevels_ = in.staticLevels;
-    captureStaticLevels_ = in.captureStaticLevels;
-    if (sessionContext_) sessionContext_->lensGeneration.store(generation_, std::memory_order_release);
-    if (deviceContext_) deviceContext_->generation.store(generation_, std::memory_order_release);
-    // Its request-scope keys (the tele's optics position) on the request, the lens left's off it (one request for
-    // every lens: the tele's zoom code stayed on the 1x's frames); the next submit sends them.
-    if (request_) {
-        const auto keys = keysForLens(in.route);
-        const int cleared = clearCameraKeySettings(request_.get(), characteristics_, resultKeys_, keys,
-                                                   in.route.cameraId.c_str(), CameraKeySetting::Scope::Request);
-        if (cleared > 0) diag("CAMERA_LOGICAL_KEYS_CLEARED lens=" + leaving.lensId + " count=" + std::to_string(cleared));
-        (void)applyCameraKeySettings(request_.get(), characteristics_, keys, in.route.cameraId.c_str(),
-                                     CameraKeySetting::Scope::Request, "lens", diag);
-        resultKeys_ = keys;
-        resultKeysLensId_ = in.route.lensId;
-        resultKeysCameraId_ = in.route.cameraId;
-        resultKeysPending_ = !resultKeys_.empty();
-    }
-    diag("CAMERA_LOGICAL_ACTIVE lens=" + in.route.lensId + " physicalCameraId=" + in.route.physicalCameraId +
-         " generation=" + std::to_string(generation_) + " from=" + leaving.lensId);
-    return leaving;
-}
-bool CameraDeviceSession::applyGroupLensKeys(const std::string& lensId, const Diagnostic& diag) {
-    if (!request_) return false;
-    for (const auto& g : groupLenses_) {
-        if (g.route.lensId != lensId) continue;
-        const auto keys = keysForLens(g.route);
-        // The lens in use's off too, as activateGroupLens does: its frames from the cut request on are not shown.
-        const int cleared = clearCameraKeySettings(request_.get(), characteristics_, resultKeys_, keys,
-                                                   g.route.cameraId.c_str(), CameraKeySetting::Scope::Request);
-        if (cleared > 0) diag("CAMERA_LOGICAL_KEYS_CLEARED lens=" + resultKeysLensId_ + " count=" +
-                              std::to_string(cleared) + " stage=cut");
-        if (keys.empty()) return true;
-        const auto applied = applyCameraKeySettings(request_.get(), characteristics_, keys, g.route.cameraId.c_str(),
-                                                    CameraKeySetting::Scope::Request, "lens", diag);
-        return applied.failures.empty();
-    }
-    return false;
-}
-bool CameraDeviceSession::restoreActiveLensKeys(const std::string& lensId, const Diagnostic& diag) {
-    if (!request_) return false;
-    for (const auto& g : groupLenses_) {
-        if (g.route.lensId != lensId) continue;
-        const auto keys = keysForLens(g.route);
-        (void)clearCameraKeySettings(request_.get(), characteristics_, keys, resultKeys_, g.route.cameraId.c_str(),
-                                     CameraKeySetting::Scope::Request);
-        if (!resultKeys_.empty())
-            (void)applyCameraKeySettings(request_.get(), characteristics_, resultKeys_, resultKeysCameraId_.c_str(),
-                                         CameraKeySetting::Scope::Request, "lens", diag);
-        (void)applyOpticalZoomCode(diag);  // resultKeys_ holds the zoom code it was activated with
-        return true;
-    }
-    return false;
-}
+#include "camera/logical/CameraZeroSession.inl"
 void CameraDeviceSession::closeKeptDevice(const Diagnostic& diag, const std::string& reason) {
     if (!deviceKept_) return;
     deviceKept_ = false;
@@ -939,72 +785,6 @@ bool CameraDeviceSession::detachCompanionTarget(const Diagnostic& diag) {
     companionTargeted_ = false;
     return true;
 }
-// Rawr 17U fork (Dec 23), RAW-less parking. Only the targets change: the request object keeps the controls and the
-// frame-rate range it was last sent with (a range change beside another streaming camera crashed the 17U's provider).
-// The companion is added before RAW goes, so the request never has no target; on failure the targets are put back.
-bool CameraDeviceSession::setRawTargeted(bool targeted, const Diagnostic& diag) {
-    if (!session_ || !request_ || !rawWindow_) return false;
-    if (targeted == !rawUntargeted_) return true;
-    if (!targeted && !canParkRawless()) return false;
-    RequestStatus s = ACAMERA_OK;
-    bool companionAdded = false, companionRemoved = false;
-    const auto undo = [&] {
-        if (targeted) {
-            (void)request_->removeTarget(rawWindow_);
-            if (companionRemoved) (void)request_->addTarget(companionWindow_);
-        } else {
-            (void)request_->addTarget(rawWindow_);
-            if (companionAdded) (void)request_->removeTarget(companionWindow_);
-        }
-    };
-    const auto fail = [&](const char* stage) {
-        diag(std::string("CAMERA_PARK_RAW_TARGET targeted=") + (targeted ? "1" : "0") + " stage=" + stage +
-             " status=" + statusText(s) + " generation=" + std::to_string(generation_));
-        return false;
-    };
-    if (targeted) {
-        s = request_->addTarget(rawWindow_);
-        if (!ok(s)) return fail("add_raw");
-        if (parkCompanionAdded_ && companionWindow_) {
-            s = request_->removeTarget(companionWindow_);
-            if (!ok(s)) {
-                (void)request_->removeTarget(rawWindow_);
-                return fail("remove_companion");
-            }
-            companionRemoved = true;
-        }
-    } else {
-        if (!companionTargeted_) {
-            s = request_->addTarget(companionWindow_);
-            if (!ok(s)) return fail("add_companion");
-            companionAdded = true;
-        }
-        s = request_->removeTarget(rawWindow_);
-        if (!ok(s)) {
-            if (companionAdded) (void)request_->removeTarget(companionWindow_);
-            return fail("remove_raw");
-        }
-    }
-    int sequenceId = 0;
-    s = session_->setRepeating(*request_, &sequenceId);
-    if (!ok(s)) {
-        undo();
-        return fail("repeating");
-    }
-    rawUntargeted_ = !targeted;
-    if (companionAdded) {
-        companionTargeted_ = true;
-        parkCompanionAdded_ = true;
-    }
-    if (companionRemoved) {
-        companionTargeted_ = false;
-        parkCompanionAdded_ = false;
-    }
-    diag(std::string("CAMERA_PARK_RAW_TARGET targeted=") + (targeted ? "1" : "0") + " status=0 companion=" +
-         (companionTargeted_ ? "1" : "0") + " generation=" + std::to_string(generation_) +
-         " sequenceId=" + std::to_string(sequenceId));
-    return true;
-}
 bool CameraDeviceSession::setMonitorTargeted(bool targeted, const Diagnostic& diag) {
     if (!monitorConfigured_ || !monitorWindow_ || !request_ || monitorTargeted_ == targeted) return false;
     const RequestStatus s = targeted ? request_->addTarget(monitorWindow_) : request_->removeTarget(monitorWindow_);
@@ -1095,7 +875,6 @@ bool CameraDeviceSession::createSession(ANativeWindow* window, const std::option
     rawWindow_ = window;
     companionFacts_.reset();
     companionDetachable_ = false;
-    rawUntargeted_ = parkCompanionAdded_ = false;  // a new request_ below targets RAW
     stillGate_ = recipe.gate;
 
     if (!device_ || !rawWindow_) {
@@ -1894,23 +1673,6 @@ constexpr const char* kOpticalZoomTag = "xiaomi.zoomRatio.debug.setZoomRatioCode
 
 std::vector<CameraKeySetting> CameraDeviceSession::keysForLens(const LensRoute& route) const {
     auto keys = route.vendorKeys;
-    // Rawr 17U fork, Dec 15 (test): Xiaomi's camera service turns scene detection on for apps
-    // (CameraImpl executeSceneIdentify, MiStreamUsecase 2, trdCloudSwitch 120), and its CamX TrackerNode scene
-    // segmentation crashed the provider whenever one of two cameras closed. These props set those keys ourselves,
-    // on the session and every request: debug.rawr.xm_usecase, debug.rawr.xm_cloud, debug.rawr.tracker (0/1).
-    const auto debugKey = [&](const char* prop, const char* tag, CameraKeySetting::Type type) {
-        char value[PROP_VALUE_MAX] = {};
-        if (__system_property_get(prop, value) <= 0) return;
-        CameraKeySetting key;
-        key.tag = tag;
-        key.type = type;
-        key.scope = CameraKeySetting::Scope::SessionAndRequest;
-        key.values = {std::strtod(value, nullptr)};
-        keys.push_back(std::move(key));
-    };
-    debugKey("debug.rawr.xm_usecase", "com.xiaomi.sessionparams.MiStreamUsecase", CameraKeySetting::Type::Int32);
-    debugKey("debug.rawr.xm_cloud", "com.xiaomi.sessionparams.trdCloudSwitch", CameraKeySetting::Type::Int64);
-    debugKey("debug.rawr.tracker", "org.quic.camera2.objectTrackingResults.TrackerEnable", CameraKeySetting::Type::Byte);
     if (!opticalZoomCode_) return keys;
     for (auto& key : keys)
         if (key.enabled && key.tag == kOpticalZoomTag && !key.values.empty()) key.values = {*opticalZoomCode_};

@@ -2836,5 +2836,10 @@
  "In testing: Minimal with the options in a drawer that follows your finger, round buttons and their choices inside it.": "测试中：极简布局，选项放在跟随手指的抽屉里，圆形按钮，其选项也在抽屉内。",
  "Minimal with a drawer that follows your finger: pull the handle above the picture down. Round buttons, their choices inside it.": "带有跟随手指的抽屉的极简布局：向下拉画面上方的手柄。圆形按钮，其选项在抽屉内。",
  "Studio, Minimal, Flow, Classic or Original capture screen, its buttons and the colours": "工作室、极简、Flow、经典 或 原始 拍摄屏、它的按钮与颜色",
- "Simplified Chinese": "简体中文"
+ "Simplified Chinese": "简体中文",
+ "Lens switch": "镜头切换",
+ "Seamless": "无缝",
+ "Closes the lens, then opens the next: the viewfinder stops for about 0.6 s": "先关闭当前镜头，再打开下一个：取景器会停顿约 0.6 秒",
+ "0.6x, 1x and Tele (Normal) share one camera, so the viewfinder and a recording go on through a switch. The other lenses still close and open": "0.6x、1x 和 Tele（Normal）共用一个相机，切换时取景和录制都不会中断。其他镜头仍会先关闭再打开",
+ "Digital zoom up to 28x on the lens in use: viewfinder, JPEG and HEVC / APV video. The DNG and RAW video stay the whole frame": "当前镜头最高 28 倍数字变焦：取景器、JPEG 和 HEVC / APV 视频。DNG 和 RAW 视频保持完整画幅"
 }

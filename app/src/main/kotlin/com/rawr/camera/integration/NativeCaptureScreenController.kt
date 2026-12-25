@@ -275,11 +275,6 @@ class NativeCaptureScreenController(
                 selectLens(action.id)
             }
 
-            is PrewarmLens -> {
-                // The lens in use too: native prewarmLens first stops parked lenses over the Lens switch limit.
-                coordinator.prewarmLens(action.id)
-            }
-
             is SetManualFocus -> {
                 setManualFocus(action.normalized)
             }

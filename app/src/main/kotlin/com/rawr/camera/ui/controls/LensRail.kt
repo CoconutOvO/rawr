@@ -96,7 +96,7 @@ internal fun LensRail(
         state = rail,
         // Rawr 17U fork: a sideways drag opens the zoom dial (ui/ZoomDial.kt); a tap still picks a lens.
         modifier = modifier.height(CameraRowHeight).testTag(CaptureTestTags.LENS_RAIL)
-            .zoomDialDrag(enabled || ZoomDialState.dragging) { haptics.detent() }
+            .zoomDialDrag(enabled && !rail.canScrollForward && !rail.canScrollBackward || ZoomDialState.dragging) { haptics.detent() }
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithCache {
                 val fadeWidth = minOf(14.dp.toPx(), size.width / 2f)
