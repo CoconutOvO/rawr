@@ -8,6 +8,7 @@
 #include "camera/CameraResultState.h"
 #include "camera/CameraRouting.h"
 #include "camera/LensShadingRepair.h"
+#include "camera/SunlightWhiteBalance.h"
 #include "imaging/LoficAutoExposure.h"
 #include "metadata/FrameMetadataSnapshot.h"
 namespace rawrcam::camera {
@@ -42,6 +43,7 @@ class CameraResultProcessor final {
     // Kept across sessions: the last normal map of each lens.
     LensShadingRepair shadingRepair_;
     bool shadingRepaired_ = false;
+    bool sunlightRedLimited_ = false;
     imaging::lofic_ae::PreviewRecovery loficRecovery_;
     uint64_t metadataLogCount_ = 0, frameOrdinal_ = 0;
     // The latest valid viewfinder result: colour for results that carry none.

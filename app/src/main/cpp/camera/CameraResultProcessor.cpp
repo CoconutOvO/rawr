@@ -77,6 +77,26 @@ CameraResultActions CameraResultProcessor::process(const CameraRequest* requestC
                  " from=" + (own ? "last" : "built-in"));
         }
     }
+    // Rawr 17U fork: Auto's red held to sunlight's in strong light (SunlightWhiteBalance.h). By the mode the user chose:
+    // a full-size still holds the viewfinder's gains with the camera's own Auto off.
+    if (frame && cameraContext && isXiaomi17Ultra() && control.whiteBalanceMode == WhiteBalanceControlMode::Auto) {
+        const auto lens = sunlightWhiteBalance(cameraContext->cameraId);
+        const float asked = frame->colorCorrectionGainsRggb[0];
+        const bool limited = limitSunlightRed(frame->colorCorrectionGainsRggb, lens,
+                                              sunlightWeight(frame->exposureTimeNs, frame->sensitivity, lens.aperture));
+        if (limited) {
+            const auto& g = frame->colorCorrectionGainsRggb;
+            const float green = 0.5f * (g[1] + g[2]);
+            frame->neutralColorPoint = {green / g[0], 1.0f, green / g[3]};
+            frame->hasNeutralColorPoint = true;
+        }
+        if (limited != sunlightRedLimited_) {
+            sunlightRedLimited_ = limited;
+            diag("CAMERA_SUNLIGHT_WB lens=" + cameraContext->lensId + " limited=" + std::to_string(int(limited)) +
+                 " asked=" + std::to_string(asked) + " red=" + std::to_string(frame->colorCorrectionGainsRggb[0]) +
+                 " blue=" + std::to_string(frame->colorCorrectionGainsRggb[3]));
+        }
+    }
 #ifdef __ANDROID__
     // Rawr 17U fork: RAW video keeps each frame's levels and colour with the frame (the converter's DNG tags).
     if (frame && video::RawVideoWriter::instance().active()) {

@@ -261,6 +261,8 @@ rawr_test(raw_pixel_source_test
   "${APP}/imaging/RawPixelSource.cpp")
 rawr_test(lens_shading_repair_test
   "${RAWR_ROOT}/tests/native/lens_shading_repair_test.cpp")
+rawr_test(sunlight_white_balance_test
+  "${RAWR_ROOT}/tests/native/sunlight_white_balance_test.cpp")
 rawr_test(full_size_signal_test
   "${RAWR_ROOT}/tests/native/full_size_signal_test.cpp")
 rawr_test(full_size_sequence_test
