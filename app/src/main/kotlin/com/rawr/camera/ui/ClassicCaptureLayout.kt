@@ -106,6 +106,9 @@ internal fun ClassicCaptureLayout(
     androidx.compose.runtime.SideEffect {
         DockDcp.current = quick.dcps.firstOrNull { it.lensId == state.selectedLensId }
         DockDcp.select = { file -> onQuickEvent(CaptureQuickEvent.SelectDcp(state.selectedLensId, file)) }
+        DockMeter.current = quick.metering
+        DockMeter.applies = quick.rawrAeEnabled
+        DockMeter.select = { onQuickEvent(CaptureQuickEvent.SetMetering(it)) }
         // Classic: the DCP key in the top bar (Paulo, Dec 10: the shortcut beside the lenses cut the Front key there too).
         DockDcp.classicKey = quick.showDcpQuickSelect && !DockLayout.on
     }

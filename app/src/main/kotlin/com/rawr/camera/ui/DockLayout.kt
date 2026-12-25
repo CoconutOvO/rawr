@@ -143,6 +143,11 @@ object DockLayout {
             photoPins.value = photoPins.value + "drive"
             prefs.edit().putBoolean("drive_pinned_once", true).putStringSet("pins_photo", photoPins.value).apply()
         }
+        // METER (Dec 25, asked for by iG0Lka) joined it the same way: it starts there once.
+        if (!prefs.getBoolean("meter_pinned_once", false)) {
+            photoPins.value = photoPins.value + "meter"
+            prefs.edit().putBoolean("meter_pinned_once", true).putStringSet("pins_photo", photoPins.value).apply()
+        }
         prefs.getStringSet("pins_video", null)?.let { videoPins.value = it.toSet() }
         // FILM (Dec 13) joined video's row above the picture the same way: it starts there once (at the row's end:
         // a cell not in the saved order goes last).
@@ -201,7 +206,7 @@ object DockLayout {
         set(value) { editState.value = value }
 
     // The fixed options (the row above the picture), per mode; kept across launches.
-    private val photoDefault = setOf("format", "drive", "timer", "flash", "film", "multif", "mem")
+    private val photoDefault = setOf("format", "drive", "timer", "flash", "film", "multif", "mem", "meter")
     // FILM in the row above the picture in video too, at its right end (Paulo, Dec 13; it was in the Fn row).
     private val videoDefault = setOf("aspect", "res", "fps", "log", "codec", "stab", "film")
     private val photoPins = mutableStateOf(photoDefault)
@@ -307,6 +312,13 @@ object DockLayout {
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** A saved row with METER just before FILM, or after FLASH where FILM is not in it. */
+    internal fun meterBeforeFilm(saved: List<String>): List<String> {
+        val rest = saved - "meter"
+        val at = if ("film" in rest) rest.indexOf("film") else rest.indexOf("flash") + 1
+        return if (at == 0 && "film" !in rest) saved else rest.toMutableList().apply { add(at, "meter") }
+    }
+
     private fun loadCustom(context: Context) {
         val p = prefs(context)
         hiddenState.value = buildMap {
@@ -319,6 +331,16 @@ object DockLayout {
             Modes.forEach { m -> OrderRows.forEach { r ->
                 p.getString("order_${m}_$r", null)?.takeIf { it.isNotBlank() }?.let { put("$m:$r", it.split(",")) }
             } }
+        }
+        // METER goes between FLASH and FILM (Paulo, Dec 25) in an order saved before it had that place: once.
+        if (!p.getBoolean("meter_placed_once", false)) {
+            val edit = p.edit().putBoolean("meter_placed_once", true)
+            orderState.value["photo:opt1"]?.let { saved ->
+                val placed = meterBeforeFilm(saved)
+                orderState.value = orderState.value + ("photo:opt1" to placed)
+                edit.putString("order_photo_opt1", placed.joinToString(","))
+            }
+            edit.apply()
         }
     }
 

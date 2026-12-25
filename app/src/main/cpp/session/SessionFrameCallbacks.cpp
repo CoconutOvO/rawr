@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <ctime>
 
+#include "camera/FullSizeSignal.h"
 #include "capture/multiframe/BracketExposure.h"
 #include "color/AePostGainCurve.h"
 #include "camera/NativeCameraController.h"
@@ -443,12 +444,18 @@ float SessionFrameCallbacks::postGainFor(const rawrcam::metadata::FrameMetadataS
         // is in (seconds later for 200 MP frames), by which time the viewfinder may have moved on.
         const auto& last = rawrAe_.last();
         const auto requested = rawrAe_.requestLogExposureAt(metadata.timestampNs);
+        const double requestedLog = requested.value_or(
+            last ? std::log2(double(last->request.shutterNs) * double(last->request.iso)) : 0.0);
+        // Rawr 17U fork: a 1x 50MP Q still shortened for its stronger signal counts as the exposure it was metered at.
+        const double frameLog =
+            !exposure ? 0.0
+            : tagged && (requested || last)
+                ? rawrcam::camera::fullSizeMatchedLogExposure(
+                      exposure->logExposure(), requestedLog,
+                      metadata.cameraContext && metadata.cameraContext->photoPlacement)
+                : exposure->logExposure();
         const bool atRepeating =
-            !tagged || (exposure && (requested || last) &&
-                        std::abs(exposure->logExposure() -
-                                 requested.value_or(last ? std::log2(double(last->request.shutterNs) *
-                                                                     double(last->request.iso))
-                                                         : 0.0)) < 0.15);
+            !tagged || (exposure && (requested || last) && std::abs(frameLog - requestedLog) < 0.15);
         if (exposure && atRepeating) {
             // Extra attenuation is local to the paired LOFIC preview across all 4 metering modes.
             // Ordinary lenses, recording and tagged stills retain the upstream gain limits.
@@ -462,7 +469,7 @@ float SessionFrameCallbacks::postGainFor(const rawrcam::metadata::FrameMetadataS
                     return std::min(std::exp2(ev), tonemap::kMaxAePostGain);
                 }
             }
-            if (const auto residual = rawrAe_.residualEvFor(metadata.timestampNs, exposure->logExposure()))
+            if (const auto residual = rawrAe_.residualEvFor(metadata.timestampNs, frameLog))
                 return std::clamp(std::exp2(*residual), 1.0f / 16.0f, tonemap::kMaxAePostGain);
         }
     }

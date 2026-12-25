@@ -265,7 +265,7 @@ private fun CaptureSharpeningLevel.railLabel(): String = when (this) {
     CaptureSharpeningLevel.Sharpest -> "MAX"
 }
 
-private fun RawrMetering.railLabel(): String = when (this) {
+internal fun RawrMetering.railLabel(): String = when (this) {
     RawrMetering.Matrix -> "MATRIX"
     RawrMetering.CenterWeighted -> "CENTRE"
     RawrMetering.Average -> "AVG"

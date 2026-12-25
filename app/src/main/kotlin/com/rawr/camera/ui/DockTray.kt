@@ -112,6 +112,17 @@ internal fun DockTrayView(modifier: Modifier = Modifier) {
 }
 
 /**
+ * Rawr 17U fork (asked for by iG0Lka, Dec 25): Rawr AE's metering for the METER key in the row above the picture; it was
+ * in the VIEW sheet and in Settings only. The capture layout keeps [current] and [select].
+ */
+internal object DockMeter {
+    var current by mutableStateOf(com.rawr.camera.settings.model.RawrMetering.Matrix)
+    /** Rawr AE runs: the metering applies. With the device's own AE the key shows "-". */
+    var applies by mutableStateOf(true)
+    var select: (com.rawr.camera.settings.model.RawrMetering) -> Unit = {}
+}
+
+/**
  * Rawr 17U fork, Studio and Minimal: the DCP key in the Fn row (Paulo, Dec 9). The "DCP · profile" shortcut beside the
  * lenses cut the front camera's key there; the key shows the lens's profile and a tap lists its profiles in the tray.
  * The capture layout keeps [current] on the lens in use and [select] on the quick event (ClassicCaptureLayout).

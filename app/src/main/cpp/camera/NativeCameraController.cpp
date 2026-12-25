@@ -43,6 +43,7 @@
 #include "camera/VendorGatePreset.h"
 #include "camera/SensitivityProbeStartup.h"
 #include "camera/StillFocus.h"
+#include "camera/FullSizeSignal.h"
 #include "camera/StillExposureGuard.h"
 #include "camera/ViewfinderExposure.h"
 #include "color/RawrAutoExposure.h"
@@ -652,6 +653,20 @@ struct NativeCameraController::Impl final : CameraEventSink {
         if (e.exposureTimeNs <= 0 || e.sensitivity <= 0) {
             diag("CAMERA_FULL_SIZE_SUBMIT sent=0 reason=no_exposure tag=" + std::to_string(requestId));
             return abandon();
+        }
+        // Rawr 17U fork: the 1x 50MP Q records more than the viewfinder it is metered on (FullSizeSignal.h).
+        {
+            const bool ours = control.rawrAeActive && (control.exposureMode == ExposureControlMode::Auto ||
+                                                       control.exposureMode == ExposureControlMode::IsoPriority);
+            const int64_t shutter = fullSizeStillShutterNs(e.exposureTimeNs, e.sensitivity,
+                                                           deviceSession.cameraContext()->photoPlacement, ours,
+                                                           control.capabilities.exposureTimeMinNs);
+            if (shutter != e.exposureTimeNs) {
+                diag("CAMERA_FULL_SIZE_SIGNAL tag=" + std::to_string(requestId) + " meteredNs=" +
+                     std::to_string(e.exposureTimeNs) + " stillNs=" + std::to_string(shutter) +
+                     " iso=" + std::to_string(e.sensitivity));
+                e.exposureTimeNs = shutter;
+            }
         }
         // The HAL keeps its last full-size/binned choice until a decision frame
         // (see CameraDeviceSession::repeatFullSizeDecision): repeat it until

@@ -379,6 +379,24 @@ internal fun CaptureTopBar(
             if (!nightTab) cell("flash") { FlashTopBarButton(state, o) }
             if (dockSplit) {
                 if (!DockLayout.fnShowsLook && !DockLayout.lookUnderFn) cell("look") { DockLookCell(o, dockContext) }
+                // Rawr 17U fork (asked for by iG0Lka): METER, Rawr AE's metering, from its choices in the tray; a long press opens
+                // Settings > Exposure. Not in NIGHT and LONG, which plan their own exposure.
+                if (!nightTab) cell("meter") {
+                    val spot = state.spotAe.active
+                    val metering = DockMeter.current
+                    val value = if (!DockMeter.applies) "—" else if (spot) "SPOT" else metering.railLabel()
+                    DockToggleCell("METER", value, DockMeter.applies && (spot || metering != com.rawr.camera.settings.model.RawrMetering.Matrix), o,
+                        onLongClick = {
+                            dockContext.startActivity(com.rawr.camera.settings.SettingsActivity.openIntent(
+                                dockContext, com.rawr.camera.settings.model.SettingsSection.Exposure))
+                        }
+                    ) {
+                        if (!DockMeter.applies) memHelp?.show("Metering applies to Rawr AE only.")
+                        else DockTray.toggle(DockTray.Spec("meter", "METER", com.rawr.camera.settings.model.RawrMetering.entries.map { m ->
+                            DockTray.Item(m.railLabel(), "", m == metering, "meter_${m.name}") { DockMeter.select(m) }
+                        }))
+                    }
+                }
                 cell("film") {
                     DockToggleCell("FILM", if (state.filmSimEnabled) "ON" else "OFF", state.filmSimEnabled, o,
                         onLongClick = {

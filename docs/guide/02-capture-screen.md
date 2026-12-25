@@ -98,6 +98,7 @@ On these it does something instead:
 |---|---|
 | **FILM**, **MULTI-F**, **STAB**, **CODEC**, **LOOK**, **DCP**, a lens | Opens its settings |
 | **DRIVE** | Opens the burst viewer |
+| **METER** | Settings > Exposure |
 | **FLASH** (photo) | Turns the torch on and off |
 | **MEM** | Goes back to the settings before |
 | **P.FRAME** | Turns the photo frame on or off |
@@ -199,6 +200,7 @@ less noise (hold the phone still until the shutter is ready again). The options 
 | **FORMAT** | The photo's shape: Full (the whole sensor), 3:2, 5:4, 1:1, 16:9, 2.39 Scope or XPan. Only the JPEG is cropped; the DNG stays whole |
 | **TIMER** | The self-timer (3, 5 or 10 s) and, in Photo, **AUTO TRIGGER** (see below) |
 | **FLASH** | OFF, AUTO, ON or TORCH. A long press goes straight to TORCH and back |
+| **METER** | How Rawr AE meters: MATRIX, CENTRE, AVG, HIGH or SPOT (the same as MTR under VIEW). Not in NIGHT and LONG |
 | **FILM** | A film simulation over the look (see LOOK) |
 | **MULTI-F** | Multiframe: the merge and its number of frames (Rexture, HDR+ Quality, HDR+ Bracketed) |
 | **DRIVE** | SINGLE, BURST, INTERVAL, BRACKET, DOUBLE or DIPTYCH (see below) |
