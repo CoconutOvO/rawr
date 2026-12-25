@@ -72,7 +72,8 @@ private val creditGroups = listOf(
     ),
     CreditGroup(
         "TRANSLATIONS",
-        listOf("agabey_42" to "Turkish", "arcticstellar" to "Bengali", "Vete71ROK" to "Russian (polished)")
+        listOf("agabey_42" to "Turkish", "arcticstellar" to "Bengali", "Vete71ROK" to "Russian (polished)",
+            "CoconutOvO" to "Simplified Chinese")
     ),
     CreditGroup(
         "REQUESTS, REPORTS AND TESTS",
