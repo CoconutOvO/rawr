@@ -27,6 +27,8 @@ the Xiaomi 17 Ultra.
 - **Multi-lens Camera (test)** *(17 Ultra)*: 0.6x, 1x and 3.2x at once, one DNG from each per press.
 - **Comparison Lenses (test)** *(17 Ultra)*: adds the lenses the Q lenses replaced (1x 50>25, Tele 200>50 and
   200>25), for side-by-side tests. Off by default.
+- **Lens switch** *(17 Ultra, in testing)*: **Seamless** (the default) keeps 0.6x, 1x and Tele (Normal) in one camera, so the
+  viewfinder and a recording go on through a switch; **Classic** closes one lens and opens the next (about 0.6 s).
 - **S/I Toggle:** one tap between ISO priority (still scenes) and shutter priority (motion), each with its own
   value (**ISO Priority Value**, **Shutter Priority Value**). Picked from a list: Off, **Top bar** (a button next to
   the timer; a long press goes back to Auto) or **Exposure cell** (an S or I tab on the exposure cell). Photo mode
@@ -131,12 +133,13 @@ look's LUTs). Rextone builds the look in tabs, left to right: **Spatial** (Local
 **Technical LUT**) and **Film**. **⋮ > Save** keeps the changes.
 
 **RAWR 17U LUMA** *(17 Ultra)* is RAWR NTRL that follows the light. In strong daylight, photos get up to 0.8 EV more
-exposure when the highlights have room, about 40% of the darkening back when the sun or its glitter made Matrix darken
-the picture (the clouds are held down), lifted shadows, and, on the main camera, up to 0.75 EV more kept in the RAW
-for a bright sky (with Multiframe). At night and in dim rooms (with Multiframe) photos get up to 0.8 EV more
-(0.6 EV when lamps or a bright sky leave no room, and about half in the dark, so night stays night), lifted shadows, and
-lamps and lit walls held down; in a dim room the main camera also keeps up to 0.75 EV more of them in the RAW. It needs Rawr AE with
-Matrix metering; in video, with a spot and on the LOFIC lens it is the same as RAWR NTRL. A photo's details say what it did.
+exposure when the highlights have room, and at least 0.7 EV more against the sun or bright clouds (0.5 EV for a bright
+view seen from the shade), with the clouds held down. Shadows are lifted, more in open sun, while the blacks stay down;
+blues and clouds by day get a little more colour; on the main camera, up to 0.75 EV more is kept in the RAW for a bright
+sky (with Multiframe). At night and in dim rooms (with Multiframe) photos get up to 0.8 EV more (0.6 EV when lamps or a
+bright sky leave no room, and about half in the dark, so night stays night), and lamps and lit walls are held down. It
+needs Rawr AE with Matrix metering; in video, with a spot and on the LOFIC lens it is the same as RAWR NTRL. A photo's
+details say what it did.
 
 ### Tone & Color
 
@@ -313,7 +316,7 @@ The page itself is titled **Display & Control**.
   use steps through its variants (1x DCG, 50MP, ISZ, 10x...) instead of opening the list.
 - **Tap focus holds for:** in continuous AF, how long a tapped focus point holds before AF goes back to the
   whole frame (or until another tap, a focus mode or a lens change).
-- **Pinch to zoom:** digital zoom up to 16x on the lens in use, for the viewfinder, JPEG and HEVC / APV video.
+- **Pinch to zoom:** digital zoom up to 28x on the lens in use, for the viewfinder, JPEG and HEVC / APV video.
   The DNG and RAW video keep the whole frame. **Pinch while recording:** recordings follow the zoom (no gyro
   stabilisation then).
 - **Full screen:** hides the status bar on the capture screen; a swipe down from the top shows it for a moment.
@@ -375,8 +378,8 @@ own for each frame, **DNG Spec** the sensor's standard calibration, and **Auto**
 
 - **Storage / Save Location:** where photos and videos are saved (DCIM/Camera by default, or any folder you
   pick; Rawr keeps access after a restart).
-- **Language:** English and ten more (Bengali, French, German, Italian, Polish, Portuguese, Russian, Spanish,
-  Turkish, Ukrainian). The translations are machine-made: **Export language file**, fix or fill the texts, and
+- **Language:** English and eleven more (Bengali, French, German, Italian, Polish, Portuguese, Russian,
+  Simplified Chinese, Spanish, Turkish, Ukrainian). The translations are machine-made: **Export language file**, fix or fill the texts, and
   **Import language file**; empty texts stay in English.
 - **Experimental:**
   - **Rextone Engine:** Ed's new look engine. Each look becomes one recipe (tonemap, colour, curves, LUT,

@@ -163,6 +163,11 @@ Under each key's name is the **variant** in use: the same camera run in another 
 - **A tap on the lens in use** lists its variants over the bottom of the picture; tap one to switch.
 - **Settings > Display & Control > Tap again for the next variant** (off by default): a tap on the lens in
   use steps to its next variant instead of opening the list.
+- **Drag sideways on the lens buttons** for the **zoom dial** *(in testing)*: one arc through the lenses, the tele's optics and
+  digital zoom, 0.6x to 120x on the 17 Ultra. Drag left to zoom in; let go and it closes.
+- On the 17 Ultra, 0.6x, 1x and 3.2x in **Normal** switch without a stop *(in testing)*. The other variants still close
+  one camera and open the next, about 0.6 s. **Settings > Photo > Capture > Lens switch > Classic** brings that back for
+  all of them.
 - A press of the shutter **while the lens is still switching** waits for the new lens (up to 3 s) and then takes
   the photo, so it is not lost. That first photo is a single frame, even with MULTI-F on, because the new lens has
   no frames yet to merge; wait about a second after a switch for a merged photo.
@@ -329,6 +334,9 @@ A press plans the shot from what the viewfinder sees and merges long frames (up 
 Astro). During the run the shutter becomes a stop square and the screen dims. The row over the
 picture goes, so the whole picture shows: a ring around the shutter fills as the time passes, and the frame, the
 time left, the shot and its ISO stand beside it (LONG too).
+
+**ASTRO** lines the frames up on the stars and keeps the ground still, so stars stay points; the JPEG gets a dark sky, the
+DNG does not. It reads the sky when you press (up to 10 s) and picks the ISO; an ISO you set yourself is kept.
 
 #### STAR TRAILS (*in testing*)
 
