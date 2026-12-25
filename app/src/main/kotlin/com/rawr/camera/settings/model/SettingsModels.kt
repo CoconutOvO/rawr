@@ -726,7 +726,7 @@ data class MultiframeTuning(
     val underEv: Float = -3f,
     /**
      * Rawr 17U fork: LONG mode's merge for this one capture (never saved, never a merge setting): apos-fandango's CPU
-     * stacker (rawr-xiaomi14u native/astro_stack) - 9 Smooth (average), 10 Light trails (lighten), 11 Smooth handheld
+     * stacker (rawr-xiaomi14u native/astro_stack) - 8 Astro (stars aligned), 9 Smooth (average), 10 Light trails (lighten), 11 Smooth handheld
      * (aligned average). 0 = [mergeAlgorithm].
      */
     val stackerMerge: Int = 0

@@ -760,7 +760,9 @@ class NativeCaptureScreenController(
             var seen = 0
             var last: org.json.JSONObject? = null
             var lastKey = Double.NaN
-            while (android.os.SystemClock.uptimeMillis() - started < 2_000L) {
+            // Rawr 17U fork (Paulo, Dec 25): up to 10 s for the first one. After a stopped run the viewfinder was still coming
+            // back, no reading came in 2 s and ASTRO shot a moonlit sky at ISO 800.
+            while (android.os.SystemClock.uptimeMillis() - started < if (seen == 0) 10_000L else 2_000L) {
                 delay(100L)
                 val j = runCatching { org.json.JSONObject(coordinator.nightProbe()) }.getOrNull() ?: continue
                 if (!j.optBoolean("valid")) continue

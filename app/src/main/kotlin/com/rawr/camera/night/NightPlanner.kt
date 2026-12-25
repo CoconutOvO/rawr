@@ -121,6 +121,13 @@ object NightPlanner {
      */
     const val STAR_TRAILS_SKY_TARGET = 0.05
     const val STAR_TRAILS_TOO_BRIGHT = 0.5
+    /**
+     * Rawr 17U fork (Paulo, Dec 25, a beach under a full moon with the hotel's lights): STAR TRAILS' ISO comes down until
+     * the sky is at 1.5% of clip. At 4.1% (ISO 160) the build-up was very light from the first frame; at 1.3% (ISO 50, by
+     * hand) the photo was right. Only past [STAR_TRAILS_SKY_TARGET] at the lowest ISO do the frames get shorter: each one
+     * leaves a gap in the trails.
+     */
+    const val STAR_TRAILS_ISO_TARGET = 0.015
     /** Rawr 17U fork (Dec 19 test, 60 x 10 s in 11.8 min): what each frame takes past its exposure (saved, next asked). */
     const val STAR_TRAILS_FRAME_GAP_S = 1.8
     /** The run's real length: the frames plus the time between them (0 = until stopped). */
@@ -270,9 +277,11 @@ object NightPlanner {
     ): Pair<NightShot, Double> {
         if (probeShutterS <= 0.0 || probeIso <= 0.0 || !probeKeyRelEv.isFinite()) return shot to Double.NaN
         val predicted = Math.pow(2.0, probeKeyRelEv) * shot.frameShutterS * shot.iso / (probeShutterS * probeIso)
-        if (predicted <= target) return shot to predicted
+        val isoTarget = if (shot.plan == NightPlan.StarTrails) minOf(target, STAR_TRAILS_ISO_TARGET) else target
+        if (predicted <= isoTarget) return shot to predicted
         val want = shot.frameShutterS * shot.iso * target / predicted
-        val iso = ISOS.filter { it in STAR_TRAILS_ISO_MIN..shot.iso }.lastOrNull { want / it >= shot.frameShutterS }
+        val iso = ISOS.filter { it in STAR_TRAILS_ISO_MIN..shot.iso }
+            .lastOrNull { want * (isoTarget / target) / it >= shot.frameShutterS }
             ?: STAR_TRAILS_ISO_MIN
         val shutter = if (want / iso >= shot.frameShutterS) shot.frameShutterS
             else SHUTTERS.lastOrNull { it <= want / iso } ?: SHUTTERS.first()

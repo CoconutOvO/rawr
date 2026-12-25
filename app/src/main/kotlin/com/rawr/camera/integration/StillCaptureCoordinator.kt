@@ -209,7 +209,9 @@ class StillCaptureCoordinator(
                                 MultiframeMergeAlgorithm.HdrPlusQuality else t.mergeAlgorithm,
                             // LONG (from apos-fandango's rawr-xiaomi14u): Smooth / Light trails go to his CPU stacker;
                             // daylight's short Smooth frames are handheld, lined up before averaging.
+                            // ASTRO goes to it too (Dec 25): the sky aligned on the stars.
                             stackerMerge = when (nightShot?.plan) {
+                                com.rawr.camera.night.NightPlan.Astro -> 8
                                 com.rawr.camera.night.NightPlan.Smooth -> if (nightShot?.handheld == true) 11 else 9
                                 com.rawr.camera.night.NightPlan.Trails -> 10
                                 else -> 0

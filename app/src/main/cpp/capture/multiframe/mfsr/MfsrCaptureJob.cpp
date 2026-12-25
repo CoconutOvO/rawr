@@ -23,6 +23,10 @@
 #include <utility>
 
 #include <rawr/astro_stack/AstroStack.h>
+
+#include <sys/system_properties.h>
+
+#include "AstroLensFalloff17u.h"
 #include "capture/multiframe/BracketExposure.h"
 #include "capture/multiframe/MergeArenaEstimate.h"
 #include "capture/multiframe/MergedEdgeCrop.h"
@@ -623,6 +627,8 @@ void MfsrCaptureJob::runStages(Published& published) {
     // merge's sub-code precision: on a 10-bit sensor the denoised shadows collapse onto black and one-code steps
     // (flat black patches and single-colour speckle once the render lifts them).
     std::shared_ptr<rawrcam::imaging::RawSnapshot> stripJpegFrame;
+    // Rawr 17U fork, ASTRO: the JPEG's own CFA (the stacker's look: sky darkened, stars kept); the DNG stays linear.
+    std::optional<rawr::raw_multiframe_output::PackedRaw16> astroJpegCfa;
     auto stripWideCodes = [&](const rawr::raw_multiframe_output::PackedRaw16& full) {
         auto captured = makeCaptured(full);
         const float codeScale =
@@ -853,8 +859,10 @@ void MfsrCaptureJob::runStages(Published& published) {
             stitched = std::move(packed);
             LOGI("MULTIFRAME_STRIPS count=%zu totalMs=%.1f", strips.size(), wallMs(stripsBegin));
         } else if (stacker) {
-            // Rawr 17U fork: LONG mode, from apos-fandango's rawr-xiaomi14u (MfsrCaptureJob's stacker branch, Motion
-            // only: no stars, no look, no flat).
+            // Rawr 17U fork: LONG mode, from apos-fandango's rawr-xiaomi14u (MfsrCaptureJob's stacker branch, Motion).
+            // Dec 25: ASTRO too (combine 0: stars, lens and his global look; no flat). Rexture lined the frames up on the
+            // ground, so a 60 s run drew the stars as 9 px streaks.
+            const bool astro = work->tuning.mergeAlgorithm == kMergeAlgorithmAstro;
             diagnostics::CaptureStageTimer stackTiming("long_stack", requestId);
             rawr::astro_stack::Config cfg;
             cfg.width = ctx.rawWidth;
@@ -868,8 +876,34 @@ void MfsrCaptureJob::runStages(Published& published) {
             const auto frameCount = static_cast<std::uint32_t>(job->frames.size());
             cfg.reference = frameCount / 2;  // handheld: the frames are aligned to the middle one
             cfg.combine = motionCombine;
-            cfg.look = false;
-            cfg.clipSoft = true;  // Smooth: no hard-edged white shapes where moving water clips in some frames
+            cfg.look = astro;
+            // ASTRO always takes the 1x; its falloff was measured on the 17 Ultra only.
+            char device[PROP_VALUE_MAX] = {};
+            __system_property_get("ro.product.device", device);
+            if (astro && std::strcmp(device, "nezha") == 0 && ctx.rawWidth == 4096 && ctx.rawHeight == 3072) {
+                cfg.lookFalloff.assign(kAstroFalloff17u.begin(), kAstroFalloff17u.end());
+                cfg.lookFalloffCols = kAstroFalloff17uCols;
+                cfg.lookFalloffRows = kAstroFalloff17uRows;
+            }
+            if (astro) {
+                const auto wb = rawrcam::geometry::reorderRggbByCode(job->referenceColor.baselineWbRggb, ctx.cfa);
+                for (int i = 0; i < 4; ++i) cfg.wbGains[i] = wb[std::size_t(i)];
+                // The JPEG's lens shading, so the sky is measured as it will look evened out.
+                const auto& md = job->referenceMetadata;
+                const std::uint32_t cols = md.lensShadingMapWidth, rows = md.lensShadingMapHeight;
+                if (mergedJpeg.develop.lensShadingCorrectionEnabled && cols >= 2 && rows >= 2 &&
+                    md.lensShadingMap.size() == std::size_t(cols) * rows * 4) {
+                    const auto channel = rawrcam::geometry::reorderRggbByCode({0.f, 1.f, 2.f, 3.f}, ctx.cfa);
+                    for (std::size_t p = 0; p < 4; ++p) {
+                        auto& g = cfg.lookGain[p];
+                        g.resize(std::size_t(cols) * rows);
+                        for (std::size_t c = 0; c < g.size(); ++c) g[c] = md.lensShadingMap[c * 4 + std::size_t(channel[p])];
+                    }
+                    cfg.lookGainCols = cols;
+                    cfg.lookGainRows = rows;
+                }
+            }
+            cfg.clipSoft = !astro;  // Smooth: no hard-edged white shapes where moving water clips in some frames
             auto stacked = rawr::astro_stack::stack(
                 cfg, frameCount,
                 [&](std::uint32_t i, std::uint32_t y0, std::uint32_t rows, std::uint16_t* dst) {
@@ -882,6 +916,14 @@ void MfsrCaptureJob::runStages(Published& published) {
             packed.rowStrideBytes = ctx.rawWidth * sizeof(std::uint16_t);
             packed.pixels.resize(std::size_t(packed.rowStrideBytes) * ctx.rawHeight);
             std::memcpy(packed.pixels.data(), stacked.cfa.data(), packed.pixels.size());
+            if (stacked.lookCfa.size() == stacked.cfa.size()) {
+                auto& look = astroJpegCfa.emplace();
+                look.width = packed.width;
+                look.height = packed.height;
+                look.rowStrideBytes = packed.rowStrideBytes;
+                look.pixels.resize(packed.pixels.size());
+                std::memcpy(look.pixels.data(), stacked.lookCfa.data(), look.pixels.size());
+            }
             stitched = std::move(packed);
             rawr::raw_gpu_pipeline::BurstRunResult r{};
             r.referenceIndex = cfg.reference;
@@ -889,9 +931,11 @@ void MfsrCaptureJob::runStages(Published& published) {
             r.outputExtent = {ctx.rawWidth, ctx.rawHeight};
             r.timings.totalMs = stacked.totalMs;
             mergeResult = std::move(r);
-            LOGI("LONG_STACK requestId=%llu combine=%d frames=%u aligned=%u hot=%u clippedOut=%u readMB=%.0f totalMs=%.0f",
+            LOGI("LONG_STACK requestId=%llu combine=%d frames=%u aligned=%u hot=%u clippedOut=%u readMB=%.0f totalMs=%.0f "
+                 "skyMotionPx=%.1f skyShare=%.2f look=%d",
                  static_cast<unsigned long long>(requestId), motionCombine, frameCount, stacked.alignedFrames,
-                 stacked.hotPixels, stacked.clippedOut, double(stacked.bytesRead) / 1048576.0, stacked.totalMs);
+                 stacked.hotPixels, stacked.clippedOut, double(stacked.bytesRead) / 1048576.0, stacked.totalMs,
+                 double(stacked.skyMotionPx), double(stacked.skyFraction), astroJpegCfa ? 1 : 0);
         } else {
             if (jpegRequested && !nativeRgb && multiframePrewarmDemosaic() && job->referenceMetadata.cameraContext)
                 try {
@@ -957,7 +1001,7 @@ void MfsrCaptureJob::runStages(Published& published) {
         if (work->awaitDurable) work->awaitDurable();  // outputs follow: the journal must be durable first
         if (startBaseDng) std::exchange(startBaseDng, {})();
         if (stripJpeg && stitched) try {
-                stripJpegFrame = stripWideCodes(*stitched);  // before the merged DNG consumes the stitched CFA
+                stripJpegFrame = stripWideCodes(astroJpegCfa ? *astroJpegCfa : *stitched);  // before the merged DNG consumes the stitched CFA
                 outputAdapter.releaseDngResources();  // per-strip projection buffers: nothing reads them any more
             } catch (const std::exception& e) {
                 mergedJpeg.output.outputFd.reset();
