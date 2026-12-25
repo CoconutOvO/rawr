@@ -96,6 +96,8 @@ the Xiaomi 17 Ultra.
 - **Anti-flicker:** keeps shutter speeds in step with mains lighting so it does not band. Both auto exposures;
   no effect in Manual. Auto follows the phone's flicker sensor when it has one; without one, with Rawr AE, it
   assumes the mains frequency of the country the phone is in. Pick 50 or 60 Hz if that is wrong.
+- **ISO and Shutter Steps:** how far one step goes when you set ISO or the shutter speed: **1/3 EV** (the default),
+  **1/2 EV**, or **Fine** (24 small steps to a stop). The video shutter keeps its own list.
 - **Brightness Boost:** digital gain the camera adds in low light, evenly over the whole image. **Boost Limit**
   caps it, and **Above the Limit** sets how far highlights may go past that limit: **Soft** (up to 2 EV more,
   brightest, most clipping), **Normal** (1 EV) or **Hard** (0.5 EV, safest highlights).
@@ -343,6 +345,9 @@ The page itself is titled **Display & Control**.
   what is in use sinks).
 - **Controls over the picture / Backing:** how dark the backing is where the picture runs under the controls
   (16:9 video, 3:2 and 16:9 photos).
+- **Controls over the picture / Buttons:** how solid the Relief keys themselves are over the picture, the option rows
+  that open on it too: 100% as before, 0% only their text, with a shadow. The sheets and trays (TIMER, DRIVE,
+  LOOK, FILM, MEM...) follow it, but keep at least 35% of their backing.
 - Classic: **Controls** (sliders in the viewfinder, or Compact buttons by the shutter), **Material**, **Button
   shape** (SQUARE or PILL) and **Surfaces**.
 - **Value backgrounds:** boxes behind ISO, SS, EV, WB, LOOK and the lens buttons (off: text with a shadow).

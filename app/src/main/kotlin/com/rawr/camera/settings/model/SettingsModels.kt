@@ -334,9 +334,11 @@ data class RawrAeSettings(
     val metering: RawrMetering = RawrMetering.Matrix
 )
 
+/** Rawr 17U fork (asked for by iG0Lka): how far one step of the ISO and shutter controls goes (ExposureStops). */
 enum class ExposureStep(val label: String) {
     Third("1/3 EV"),
-    Half("1/2 EV")
+    Half("1/2 EV"),
+    Fine("Fine")
 }
 
 /** How a boost request above the limit rolls off (native knee width 2 / 1 / 0.5 EV). */

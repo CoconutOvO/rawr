@@ -324,7 +324,9 @@ For shots on a tripod or a steady surface. In a row at the bottom of the picture
 - The shot it will take, and STEADY or TRIPOD from the gyroscope.
 
 A press plans the shot from what the viewfinder sees and merges long frames (up to 8 s in Low light, 15 s in
-Astro). During the run the shutter becomes a stop square and the screen dims.
+Astro). During the run the shutter becomes a stop square and the screen dims. The row over the
+picture goes, so the whole picture shows: a ring around the shutter fills as the time passes, and the frame, the
+time left, the shot and its ISO stand beside it (LONG too).
 
 #### STAR TRAILS (*in testing*)
 
@@ -335,7 +337,7 @@ The stars' arcs across the sky as the Earth turns. The engine is apos-fandango's
 - At the press it measures the sky: a dark sky gets ISO 800; a city sky gets a lower ISO (down to 50) and, if that
   is not enough, shorter frames, so the sky does not turn grey.
 - TIME counts the exposure; each frame also takes about 1.8 s to save, so the panel shows the real length
-  (for example "~11:48" for 10 MIN) and, during the run, the time so far against it.
+  (for example "~11:48" for 10 MIN) and, during the run, the time left of it.
 - Planes, satellites and hot pixels are taken out; frames smeared by a knock are left out. The optical
   stabilisation is off during the run and comes back after.
 - The run ends at the TIME, with a tap on the stop square (the photo so far is kept), at 45 °C, or if three frames

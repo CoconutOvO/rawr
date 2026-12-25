@@ -1,6 +1,7 @@
 package com.rawr.camera.ui
 
 import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -128,6 +129,7 @@ object DockLayout {
         edUiState.value = prefs.getBoolean("ed_ui", false)
         reliefState.value = prefs.getBoolean("relief", true)
         backingState.value = prefs.getFloat("backing", BACKING_DEFAULT)
+        buttonsState.value = prefs.getFloat("buttons", 1f).coerceIn(0f, 1f)
         fullState.value = prefs.getBoolean("fullscreen", true)
         setupState.value = prefs.getBoolean("setup_done", false)
         prefs.getStringSet("pins_photo", null)?.let { photoPins.value = it.toSet() }
@@ -347,6 +349,16 @@ object DockLayout {
     /** A backing that was [base] at the default, scaled to the chosen darkness. */
     fun backingAlpha(base: Float): Float = (base * backing / BACKING_DEFAULT).coerceIn(0f, 1f)
 
+    // Rawr 17U fork (asked for by iG0Lka, Dec 25): how solid the keys themselves are where the picture runs under them,
+    // 0 (only their text) to 1 (as they were, the default). See KeysOverPicture.
+    private val buttonsState = mutableStateOf(1f)
+    val buttons: Float get() = buttonsState.value
+
+    fun setButtons(context: Context, value: Float) {
+        buttonsState.value = value.coerceIn(0f, 1f)
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putFloat("buttons", buttonsState.value).apply()
+    }
+
     // Rawr 17U fork: the accent (marks, dots, the Fn disc, the text of what is in use) is the theme's, shared with
     // the previous layout (Settings > Layout > Colours); the tone of its own it had is gone.
     /** The tone: marks, dots, the Fn disc. */
@@ -364,19 +376,19 @@ private val KeyTop = Color(0xFF28292D)
 private val KeyBottom = Color(0xFF1A1A1D)
 
 /** A raised matte key (or a sunk one) filling the box less the given inset. */
-private fun DrawScope.dockKey(sunk: Boolean, insetX: Float, insetY: Float, radius: Float) {
+private fun DrawScope.dockKey(sunk: Boolean, insetX: Float, insetY: Float, radius: Float, alpha: Float = 1f) {
     val topLeft = Offset(insetX, insetY)
     val keySize = Size(size.width - 2 * insetX, size.height - 2 * insetY)
     val r = CornerRadius(radius, radius)
-    if (!sunk) drawRoundRect(Color.Black.copy(alpha = .55f), topLeft + Offset(0f, 1.5.dp.toPx()), keySize, r)
+    if (!sunk) drawRoundRect(Color.Black.copy(alpha = .55f * alpha), topLeft + Offset(0f, 1.5.dp.toPx()), keySize, r)
     drawRoundRect(
         Brush.verticalGradient(
             if (sunk) listOf(Color(0xFF111113), Color(0xFF1B1B1E)) else listOf(KeyTop, KeyBottom),
             startY = insetY, endY = insetY + keySize.height
         ),
-        topLeft, keySize, r
+        topLeft, keySize, r, alpha = alpha
     )
-    drawRoundRect(Color.White.copy(alpha = if (sunk) .05f else .09f), topLeft, keySize, r, style = Stroke(1.dp.toPx()))
+    drawRoundRect(Color.White.copy(alpha = (if (sunk) .05f else .09f) * alpha), topLeft, keySize, r, style = Stroke(1.dp.toPx()))
 }
 
 /** The tone's short bar: what is set or in use. */
@@ -386,15 +398,16 @@ private fun DrawScope.dockMark(y: Float) {
 }
 
 /** A dock cell. Relief: a key, sunk with the tone's bar while selected. Flat: a hairline on its left, a dot at its foot. */
-internal fun Modifier.dockCell(selected: Boolean): Modifier = drawBehind {
+@Composable
+internal fun Modifier.dockCell(selected: Boolean): Modifier = LocalKeysAlpha.current.let { keys -> drawBehind {
     if (DockLayout.relief) {
-        dockKey(selected, 2.dp.toPx(), 2.5.dp.toPx(), 9.dp.toPx())
+        dockKey(selected, 2.dp.toPx(), 2.5.dp.toPx(), 9.dp.toPx(), keys)
         if (selected) dockMark(3.5.dp.toPx())
     } else {
         drawLine(DockLayout.Hair, Offset(0f, 0f), Offset(0f, size.height), 1.dp.toPx())
         if (selected) drawCircle(DockLayout.Accent, 1.8.dp.toPx(), Offset(size.width / 2f, size.height - 3.dp.toPx()))
     }
-}
+} }
 
 /** The dock's row: hairlines above and below it (flat only; the keys of the relief need none). */
 internal fun Modifier.dockRow(): Modifier = drawBehind {
@@ -404,19 +417,22 @@ internal fun Modifier.dockRow(): Modifier = drawBehind {
 }
 
 /** Relief: the recessed track the lenses and the modes sit in. */
-internal fun Modifier.dockTrack(): Modifier = drawBehind {
+@Composable
+internal fun Modifier.dockTrack(): Modifier = LocalKeysAlpha.current.let { keys -> drawBehind {
     if (!DockLayout.relief) return@drawBehind
     val r = CornerRadius(13.dp.toPx(), 13.dp.toPx())
-    drawRoundRect(Color(0xFF0C0C0E), Offset.Zero, size, r)
-    drawRoundRect(Color.White.copy(alpha = .06f), Offset.Zero, size, r, style = Stroke(1.dp.toPx()))
-}
+    drawRoundRect(Color(0xFF0C0C0E), Offset.Zero, size, r, alpha = keys)
+    drawRoundRect(Color.White.copy(alpha = .06f * keys), Offset.Zero, size, r, style = Stroke(1.dp.toPx()))
+} }
 
 /** Relief: the raised key of the lens or mode in use, inside its track; a mode also gets the tone's dot on its left. */
-internal fun Modifier.dockThumb(selected: Boolean, dot: Boolean = false): Modifier = drawBehind {
+@Composable
+internal fun Modifier.dockThumb(selected: Boolean, dot: Boolean = false): Modifier = LocalKeysAlpha.current.let { keys -> drawBehind {
     if (!DockLayout.relief || !selected) return@drawBehind
-    dockKey(false, 2.dp.toPx(), 3.dp.toPx(), 10.dp.toPx())
+    // Over the picture the one in use keeps a little of its key: its accent text was lost on a like colour (a red towel).
+    dockKey(false, 2.dp.toPx(), 3.dp.toPx(), 10.dp.toPx(), keys.coerceAtLeast(.4f))
     if (dot) drawCircle(DockLayout.Accent, 2.dp.toPx(), Offset(9.dp.toPx(), size.height / 2f))
-}
+} }
 
 /** Flat: a thin rule under the selected text of the lens line. */
 internal fun Modifier.dockUnderline(selected: Boolean): Modifier = drawBehind {
@@ -436,10 +452,11 @@ internal fun Modifier.dockDot(on: Boolean): Modifier = drawBehind {
 }
 
 /** Relief: a chip of a sheet as a key - raised, or sunk with the tone's bar while it is the one in use. */
-internal fun Modifier.dockChip(active: Boolean): Modifier = drawBehind {
-    dockKey(active, 0f, 0f, 8.dp.toPx())
+@Composable
+internal fun Modifier.dockChip(active: Boolean): Modifier = LocalKeysAlpha.current.let { keys -> drawBehind {
+    dockKey(active, 0f, 0f, 8.dp.toPx(), keys)
     if (active) dockMark(2.dp.toPx())
-}
+} }
 
 /** Relief: a dark frame around the gallery's picture. */
 internal fun Modifier.dockFrame(radius: androidx.compose.ui.unit.Dp): Modifier = drawBehind {

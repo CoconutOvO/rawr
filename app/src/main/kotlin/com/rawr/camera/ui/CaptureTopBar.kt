@@ -1134,7 +1134,7 @@ private fun DockFace(
     ) {
         Text(
             tr(label),
-            color = if (active) androidx.compose.ui.graphics.Color(0xFFC9CCD1) else DockLayout.Label,
+            color = overPicture(if (active) androidx.compose.ui.graphics.Color(0xFFC9CCD1) else DockLayout.Label),
             fontFamily = CaptureMono,
             fontSize = 7.5.sp,
             lineHeight = 9.sp,
@@ -1146,18 +1146,19 @@ private fun DockFace(
         // Rawr 17U fork: a value made of two names joined by "+" (FILE's DNG+JPG) keeps the names at the
         // neighbours' size, with a smaller, dimmer "+" between them, so both read in full (DNG+J was cut short).
         val joined = !turned && value.count { it == '+' } == 1 && value.length > 5
+        val plus = overPicture(DockLayout.Label)
         Text(
             // Turned (landscape) the text runs along the cell's height: two words go on two lines, long ones get smaller.
             if (joined) androidx.compose.ui.text.buildAnnotatedString {
                 val (left, right) = value.split('+')
                 append(left)
-                withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 7.sp, color = DockLayout.Label)) { append("+") }
+                withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 7.sp, color = plus)) { append("+") }
                 append(right)
             } else androidx.compose.ui.text.AnnotatedString(if (turned) tr(value).replace(' ', '\n') else tr(value)),
             color = when {
-                !enabled -> androidx.compose.ui.graphics.Color(0xFF5A5C61)
+                !enabled -> overPicture(androidx.compose.ui.graphics.Color(0xFF5A5C61)).copy(alpha = .6f + .4f * LocalKeysAlpha.current)
                 active -> DockLayout.AccentText
-                else -> DockLayout.Idle
+                else -> overPicture(DockLayout.Idle)
             },
             fontFamily = CaptureMono,
             fontSize = if (turned) (if (value.split(' ').maxOf { it.length } > 5) 8.5.sp else 10.5.sp)

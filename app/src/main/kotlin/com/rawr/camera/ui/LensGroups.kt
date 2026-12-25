@@ -119,7 +119,7 @@ internal fun LensButtonFace(
                 tr(top),
                 modifier = if (dock) Modifier.dockUnderline(selected) else Modifier,
                 color = when {
-                    dock -> if (selected) DockLayout.AccentText else Color(0xFF9A9DA3)
+                    dock -> if (selected) DockLayout.AccentText else overPicture(Color(0xFF9A9DA3))
                     filled -> CaptureColors.OnAccent
                     selected -> CaptureColors.Accent
                     else -> Color.White.copy(alpha = .9f)
@@ -134,7 +134,7 @@ internal fun LensButtonFace(
                 Text(
                     tr(bottom),
                     color = when {
-                        dock -> if (selected) Color(0xFFC9CCD1) else Color(0xFF6F7278)
+                        dock -> if (selected) overPicture(Color(0xFFC9CCD1)) else overPicture(Color(0xFF6F7278))
                         filled -> CaptureColors.OnAccentSoft
                         // Rawr 17U fork: the theme's soft accent (was a fixed red, also in the Mono theme).
                         selected -> CaptureColors.AccentSoft
@@ -168,7 +168,7 @@ internal fun LensButtonFace(
                     .size(4.dp)
                     // Dock layout: the dot has its lens's text colour (the tone on the lens in use).
                     .background(
-                        if (dock) (if (selected) DockLayout.AccentText else Color(0xFF9A9DA3)).copy(alpha = dim)
+                        if (dock) (if (selected) DockLayout.AccentText else overPicture(Color(0xFF9A9DA3))).copy(alpha = dim)
                         else if (filled) CaptureColors.OnAccent else Color(0xFF8C8C8C),
                         CircleShape
                     )

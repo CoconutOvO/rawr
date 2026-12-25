@@ -1033,6 +1033,8 @@ class MainActivity : ComponentActivity() {
     private fun gripExposureSteps(parameter: com.rawr.camera.model.ExposureParameter, clicks: Int) {
         val state = captureViewModel.controller.state.value
         val capability = state.capabilities.capabilityFor(parameter)
+        // Rawr 17U fork: the step chosen in Settings (third or half stops); Fine and the video shutter as before.
+        val dial = with(com.rawr.camera.model.ExposureStops) { capability.dial(com.rawr.camera.ui.ExposureDial.step) }
         val locked = com.rawr.camera.architecture.CaptureTransitions.isParameterLocked(state, parameter)
         if (!locked) {
             com.rawr.camera.architecture.CaptureTransitions.lockModeFor(
@@ -1070,8 +1072,10 @@ class MainActivity : ComponentActivity() {
             // At least one candidate along, so a coarse list still moves.
             if (best == index) (index + clicks).coerceIn(0, capability.candidates.lastIndex) else best
         }
-        if (next == index && locked) return
-        val nextId = capability.candidates[next].id
+        val nextId = if (dial !== capability) {
+            dial.candidates[with(com.rawr.camera.model.ExposureStops) { dial.steppedFrom(currentId, clicks) }].id
+        } else capability.candidates[next].id
+        if (nextId == currentId && locked) return
         gripPendingExposure = Triple(parameter, nextId, android.os.SystemClock.uptimeMillis())
         captureViewModel.controller.dispatch(com.rawr.camera.architecture.SetExposureCandidate(parameter, nextId))
     }

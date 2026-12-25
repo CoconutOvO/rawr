@@ -366,6 +366,16 @@ internal fun ExposureSettings(state: SettingsUiState, dispatch: SettingsDispatch
                     "sensor when it has one; otherwise, with rawr AE, it assumes the mains frequency of the " +
                     "country the phone is in. Pick 50 or 60 Hz if that is wrong."
             ) { dispatch.invoke(SetAntiFlicker(it)) }
+            SettingDivider()
+            // Rawr 17U fork (asked for by iG0Lka): third stops, half stops or the dense list.
+            DropdownChoiceRow(
+                title = "ISO and Shutter Steps",
+                selected = state.values.exposureStep,
+                values = ExposureStep.entries,
+                label = { it.label },
+                supportingText = "How far one step goes when you set ISO or the shutter speed on the capture screen: standard third stops (100, 125, 160, 200) or half stops (100, 140, 200). Fine: 24 small steps to a stop. The video shutter keeps its own list.",
+                testTag = SettingsTestTags.row("Exposure", "exposure_step")
+            ) { dispatch.invoke(SetExposureStep(it)) }
         }
         // Device AE only: rawr AE has its own Digital Gain and runs S/I itself.
         if (!ae.enabled) {

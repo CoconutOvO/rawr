@@ -305,6 +305,12 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
                     com.rawr.camera.ui.TeleZoomSheetState.style = com.rawr.camera.model.TeleZoomStyle.fromId(it)
                 }
             }
+            // Rawr 17U fork: the ISO and shutter controls' step, for the capture UI and the grip's dial.
+            launch {
+                settingsEditor.values.map { it.exposureStep }.distinctUntilChanged().collect {
+                    com.rawr.camera.ui.ExposureDial.step = it
+                }
+            }
             // Rawr 17U fork: the S/I priority switch's settings, for the capture UI and the controller.
             launch {
                 settingsEditor.values.map { Triple(it.priorityToggleStyle, it.priorityToggleIso, it.priorityToggleShutterNs) }

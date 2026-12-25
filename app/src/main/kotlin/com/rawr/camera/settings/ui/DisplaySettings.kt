@@ -207,29 +207,32 @@ internal fun DisplayControlsSettings(state: SettingsUiState, dispatch: SettingsD
                 testTag = SettingsTestTags.row("DisplayControls", "pinch_zoom_recording")
             ) { com.rawr.camera.settings.model.DigitalZoomSettings.setWhileRecording(it) }
             SettingDivider()
-            // Rawr 17U fork: the tele optical zoom control's look (bar above the exposure row, or a vertical
-            // wheel / dial / rocker on the viewfinder's edge, ported from the Telezoom module).
-            val teleStyle = com.rawr.camera.model.TeleZoomStyle.fromId(state.values.teleZoomStyle)
-            // Rawr 17U fork (Dec 19): picked from its list, not stepped.
-            DropdownChoiceRow(
-                title = "Tele Zoom Control",
-                selected = teleStyle,
-                values = com.rawr.camera.model.TeleZoomStyle.entries,
-                label = { it.label },
-                supportingText = if (original) NOT_IN_ORIGINAL else null,
-                enabled = !original,
-                testTag = SettingsTestTags.row("DisplayControls", "tele_zoom_style"),
-                onSelect = { dispatch.invoke(SetTeleZoomStyle(it.id)) }
-            )
-            SettingDivider()
-            SettingsSwitchRow(
-                title = "Tele Zoom Always On",
-                checked = state.values.teleZoomAlwaysOn,
-                supportingText = if (original) NOT_IN_ORIGINAL else null,
-                enabled = !original,
-                testTag = SettingsTestTags.row("DisplayControls", "tele_zoom_always_on")
-            ) { dispatch.invoke(SetTeleZoomAlwaysOn(it)) }
-            SettingDivider()
+            // Only the 17 Ultra has the tele whose optics move.
+            if (com.rawr.camera.model.DeviceSupport.isXiaomi17Ultra) {
+                // Rawr 17U fork: the tele optical zoom control's look (bar above the exposure row, or a vertical
+                // wheel / dial / rocker on the viewfinder's edge, ported from the Telezoom module).
+                val teleStyle = com.rawr.camera.model.TeleZoomStyle.fromId(state.values.teleZoomStyle)
+                // Rawr 17U fork (Dec 19): picked from its list, not stepped.
+                DropdownChoiceRow(
+                    title = "Tele Zoom Control",
+                    selected = teleStyle,
+                    values = com.rawr.camera.model.TeleZoomStyle.entries,
+                    label = { it.label },
+                    supportingText = if (original) NOT_IN_ORIGINAL else null,
+                    enabled = !original,
+                    testTag = SettingsTestTags.row("DisplayControls", "tele_zoom_style"),
+                    onSelect = { dispatch.invoke(SetTeleZoomStyle(it.id)) }
+                )
+                SettingDivider()
+                SettingsSwitchRow(
+                    title = "Tele Zoom Always On",
+                    checked = state.values.teleZoomAlwaysOn,
+                    supportingText = if (original) NOT_IN_ORIGINAL else null,
+                    enabled = !original,
+                    testTag = SettingsTestTags.row("DisplayControls", "tele_zoom_always_on")
+                ) { dispatch.invoke(SetTeleZoomAlwaysOn(it)) }
+                SettingDivider()
+            }
             // Rawr 17U fork: take a photo by voice (offline recognizer; the viewfinder does the listening).
             SettingsSwitchRow(
                 title = "Voice Shutter",
@@ -425,6 +428,21 @@ internal fun ControlStyleSettings(state: SettingsUiState, dispatch: SettingsDisp
                     defaultValue = com.rawr.camera.ui.DockLayout.BACKING_DEFAULT * 100f,
                     unit = "%",
                     onValueChange = { dock.setBacking(layoutContext, it / 100f) }
+                )
+                SettingDivider()
+                // Rawr 17U fork (asked for by iG0Lka, Dec 25): the keys themselves, not only what is behind them.
+                StandaloneNumericSliderRow(
+                    identity = "dock_buttons",
+                    label = "Buttons",
+                    supportingText = "How solid the buttons themselves are over the picture. 100% is as before; 0% leaves only their text, with a shadow so it can be read.",
+                    minimum = 0f,
+                    maximum = 100f,
+                    step = 5f,
+                    decimals = 0,
+                    value = dock.buttons * 100f,
+                    defaultValue = 100f,
+                    unit = "%",
+                    onValueChange = { dock.setButtons(layoutContext, it / 100f) }
                 )
             }
         }
