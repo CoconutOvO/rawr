@@ -2,6 +2,7 @@
 #include <vulkan/vulkan.h>
 
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <functional>
@@ -55,6 +56,10 @@ struct DynamicRangeRecord {
     rawr::local_tone::LlfStats stats;  // the statistics the applied plan came from
     rawr::local_tone::LlfPlan plan;
 };
+
+// Rawr 17U fork: the scene's base range (LlfStats::baseRange, stops) as the viewfinder last measured it, for the exposure
+// meter's look adjustments; 0 = not known (Local tone off, no frame yet).
+inline std::atomic<float> viewfinderBaseRange{0.0f};
 
 class DynamicRangeStage final {
    public:

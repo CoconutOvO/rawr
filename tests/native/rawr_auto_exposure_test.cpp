@@ -776,6 +776,82 @@ int main() {
         assert(backlitSceneWeight(8.4f, 2.9, p) > 0.9f);                                               // the tele at sunset
         assert(backlitSceneWeight(7.4f, 1.4, p) == 0.0f && backlitSceneWeight(2.3f, 4.0, p) == 0.0f);  // rooms
     }
+    // Rawr 17U fork, viewHighlightsCut: Paulo's scenes of Dec 24.
+    assert(viewHighlightsCut(2.87f, 6.79f) == 50.0f);                                      // pool
+    assert(near(viewHighlightsCut(2.37f, 6.51f), 40.0, 3.0));                              // terrace
+    assert(viewHighlightsCut(2.49f, 10.17f) == 0.0f);                                      // bar
+    assert(viewHighlightsCut(2.6f, 9.78f) == 0.0f);                                        // sunset
+    assert(viewHighlightsCut(1.6f, 4.3f) == 0.0f);                                         // open beach
+    assert(viewHighlightsCut(2.87f, 0.0f) == 20.0f);                                       // base range unknown
+    // Rawr 17U fork, Metered::brightTenthEv: how far over mid-grey the brightest tenth is shown, with the guard and the
+    // lifts counted in and the user's EV not.
+    {
+        struct Tenth { float ev; double keyShownEv; float overEv; };
+        const auto tenth = [](double share, double overKeyEv, float full, float userEv) {
+            constexpr double kKey = -4.0;
+            std::vector<std::uint32_t> bins(rawrcam::color::kSceneKeyBins, 0u);
+            const auto bin = [](double ev) {
+                using namespace rawrcam::color;
+                return std::size_t((ev - kSceneKeyMinEv) / double(kSceneKeyMaxEv - kSceneKeyMinEv) * double(kSceneKeyBins));
+            };
+            bins[bin(kKey)] = std::uint32_t(10000 * (1.0 - share));
+            bins[bin(kKey + overKeyEv)] = std::uint32_t(10000 * share);
+            FrameObservation f;
+            f.weightedBins = bins.data();
+            f.clipLumaEv = 0.0f;
+            f.shutterNs = 1e9 / 3500.0;
+            f.iso = 50.0;
+            f.aperture = 1.67f;
+            f.logExposure = std::log2(f.shutterNs * f.iso);
+            MeterPolicy p;
+            p.brightFullEv = full;
+            const auto m = meter(f, NightLook::Off, userEv, p);
+            assert(m);
+            return Tenth{m->brightTenthEv, m->desiredLogExposure - userEv - f.logExposure + kKey - std::log2(0.18), m->brightOverEv};
+        };
+        const auto large = tenth(0.3, 3.0, 0.0f, 0.0f);
+        assert(near(large.ev, large.keyShownEv + 3.0, 0.15));
+        // Too small a part to count.
+        const auto small = tenth(0.05, 3.0, 0.0f, 0.0f);
+        assert(near(small.ev, small.keyShownEv, 0.15));
+        // Lifted in backlight: the bright part goes up with the rest.
+        const auto lifted = tenth(0.3, 3.0, 0.7f, 0.0f);
+        assert(lifted.overEv > 0.1f);
+        assert(near(lifted.ev, large.ev + lifted.overEv, 0.02));
+        assert(near(tenth(0.3, 3.0, 0.7f, 1.0f).ev, lifted.ev, 1e-5));
+    }
+    // Rawr 17U fork, bright clouds (MeterPolicy::brightFullEv): with the room lift and the guard's share it makes up a fixed
+    // brightening in what is shown; the sensor captures as before. Nothing in a dim room or by default.
+    {
+        struct R {
+            double shown, sensor, lift, recover, over, wobble;
+        };
+        const auto settle = [](float full, double overClipEv, double lightEv) {
+            Sim sim;
+            sim.settings.extraHeadroomEv = 0.75f;
+            sim.settings.night = NightLook::Off;
+            sim.policy.brightLiftEv = 0.8f;
+            sim.policy.guardRecoverShare = 0.4f;
+            sim.policy.brightFullEv = full;
+            const Scene s{kDayKey + lightEv, kDayKey + lightEv + 3.32 + kClipEv + overClipEv, 0.0, 0.0, 0.12};
+            sim.run(s, 5.0);
+            const std::size_t n = sim.preview.size();
+            sim.run(s, 1.0);
+            const auto& last = *sim.ae.last();
+            return R{sim.preview.back(), last.request.logExposure(), last.metered.brightLiftEv, last.metered.guardRecoverEv,
+                     last.metered.brightOverEv, maxAbsDelta(sim.preview, n, sim.preview.size())};
+        };
+        assert(MeterPolicy{}.brightFullEv == 0.0f);
+        for (const double over : {-1.5, -0.6, -0.1, 0.3, 1.5, 3.0}) {
+            const auto was = settle(0.0f, over, 5.0), now = settle(0.7f, over, 5.0);
+            std::printf("bright clouds, %.1f EV over: lift %.2f recovered %.2f over %.2f shown %+.2f sensor %+.2f (wobble %.3f)\n", over,
+                        now.lift, now.recover, now.over, now.shown - was.shown, now.sensor - was.sensor, now.wobble);
+            assert(was.over == 0.0 && now.lift + now.recover + now.over >= 0.7 - 1e-3);
+            assert(near(now.shown - was.shown, now.over, 0.08));
+            assert(near(now.sensor, was.sensor, 0.06) && now.wobble < 0.02);
+        }
+        assert(settle(0.7f, 0.3, -4.0).over < 1e-6);
+    }
     // Rawr 17U fork, dim scenes (MeterPolicy::dimLiftEv): part of the night look's darkening comes back; what the
     // highlights have no room for is shown but not captured. Never more than the night look took, nothing by day.
     {

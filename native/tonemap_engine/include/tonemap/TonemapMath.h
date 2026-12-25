@@ -46,6 +46,10 @@ struct ExposureNote {
     int tuned17u = 0;
     float brightLiftEv = 0.0f;   // exposure raised, EV
     float sceneShadows = 0.0f;   // Local tone Shadows added to the look's, slider units
+    // Appended after it (journals accept the note without these too), all >= 0:
+    float sceneRangeCut = 0.0f;       // stops taken off Local tone's Range
+    float sceneHighlightsCut = 0.0f;  // taken off its Highlights, slider units
+    float sceneBlacksEv = 0.0f;       // EV taken off the darkest tones
 };
 
 struct TonemapParams {

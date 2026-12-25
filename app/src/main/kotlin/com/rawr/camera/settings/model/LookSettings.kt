@@ -109,7 +109,9 @@ enum class LookControl(val index: Int, val default: Float, val min: Float, val m
     FilmicHighlights(139, 0f, 0f, 2f, listOf("hard", "soft", "safe")),
     // Profile curve (DNG SDK)
     ProfileExposure(140, 0f, -4f, 4f),
-    ProfileShadows(141, 5f, 0f, 100f);
+    ProfileShadows(141, 5f, 0f, 100f),
+    /** Rawr 17U fork: EV Local tone takes off the darkest tones. No slider: RAWR 17U LUMA sets it on a photo's own look. */
+    LocalToneBlacks(274, 0f, 0f, 2f);
 
     /** JSON key: the name with a lower-case first letter. */
     val key: String get() = name.replaceFirstChar { it.lowercaseChar() }
@@ -298,6 +300,7 @@ data class LookSettings(
         it[DR_TARGET + 4] = if (dehazeOn) dehaze else 0f
         it[DR_TARGET + 5] = dehazeDistance
         for (c in LookControl.entries) it[c.index] = get(c)
+        if (!localToneOn) it[LookControl.LocalToneBlacks.index] = 0f
         for (ch in 0 until 4) {
             val base = CURVES + ch * CURVE_STRIDE
             val points = curves.channel(ch)
@@ -408,7 +411,7 @@ data class LookSettings(
         /** Grading curves (L, R, G, B): per channel the point count, then 16 x, y pairs; native look_controls::kGradingCurves. */
         const val CURVES = DR_TARGET + 6 + 82
         const val CURVE_STRIDE = 1 + 2 * GradingCurves.MAX_POINTS
-        const val CONTROL_COUNT = CURVES + 4 * CURVE_STRIDE
+        const val CONTROL_COUNT = CURVES + 4 * CURVE_STRIDE + 1  // + LookControl.LocalToneBlacks
         const val DR_TARGET_MIN = 3f
         const val DR_TARGET_MAX = 12f
 

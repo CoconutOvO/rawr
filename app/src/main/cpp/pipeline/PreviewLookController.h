@@ -93,6 +93,7 @@ class PreviewLookController final {
         // Rawr 17U fork: what a bright scene changes in the look's Local tone (viewfinder; stills carry it in their look).
         // Not when Local tone is switched off.
         if (out && (out->target > 0.0f || out->shadows != 0.0f)) {
+            out->blacks = tonemap_integration::withSceneBlacks(out->blacks, out->shadows, sceneBlacks_.load(std::memory_order_relaxed));
             out->shadows = tonemap_integration::withSceneShadows(out->shadows, sceneShadows_.load(std::memory_order_relaxed));
             out->target = tonemap_integration::withSceneRangeCut(out->target, sceneRangeCut_.load(std::memory_order_relaxed));
             out->highlights =
@@ -100,10 +101,11 @@ class PreviewLookController final {
         }
         return out;
     }
-    void setSceneTone(float shadows, float rangeCut, float highlightsCut) noexcept {
+    void setSceneTone(float shadows, float rangeCut, float highlightsCut, float blacksEv) noexcept {
         sceneShadows_.store(shadows, std::memory_order_relaxed);
         sceneRangeCut_.store(rangeCut, std::memory_order_relaxed);
         sceneHighlightsCut_.store(highlightsCut, std::memory_order_relaxed);
+        sceneBlacks_.store(blacksEv, std::memory_order_relaxed);
     }
     void suppressForVideo(bool suppressed);
     std::optional<rawrcam::tonemap_integration::RenderTransformLut> videoRenderLut() const;
@@ -172,7 +174,7 @@ class PreviewLookController final {
     void publishDynamicRange();
     mutable std::mutex dynamicRangeMutex_;
     std::optional<tonemap_integration::LookDynamicRange> dynamicRange_;  // lookEngine_ ? decoded lookSpec_ : none
-    std::atomic<float> sceneShadows_{0.0f}, sceneRangeCut_{0.0f}, sceneHighlightsCut_{0.0f};  // Rawr 17U fork
+    std::atomic<float> sceneShadows_{0.0f}, sceneRangeCut_{0.0f}, sceneHighlightsCut_{0.0f}, sceneBlacks_{0.0f};  // Rawr 17U fork
     std::mutex filmBuildMutex_;
     std::condition_variable filmBuildCv_;
     std::optional<FilmBuildRequest> pendingFilmBuild_;

@@ -25,7 +25,7 @@ class SessionFrameCallbacks final : public pipeline::FrameLifecyclePort,
     std::string nightProbe() const;
     // Rawr 17U fork: what the RAWR 17U LUMA look does to the scene now (0, 0 when it does not apply).
     struct Daylight17u {
-        float liftEv = 0.0f, shadows = 0.0f, rangeCut = 0.0f, highlightsCut = 0.0f;
+        float liftEv = 0.0f, shadows = 0.0f, rangeCut = 0.0f, highlightsCut = 0.0f, blacksEv = 0.0f;
     };
     Daylight17u daylight17u() const;
     // While on, the scene meter runs on every viewfinder frame even with rawr AE off (Night's manual exposure).
@@ -124,9 +124,9 @@ class SessionFrameCallbacks final : public pipeline::FrameLifecyclePort,
     std::uint32_t rawrAeLogCounter_ = 0;
     std::uint64_t rawrAeCameraGeneration_ = 0;
     // Rawr 17U fork: what the scene does to the look's Local tone now (rawrAeMutex_).
-    float sceneShadows_ = 0.0f, sceneRangeCut_ = 0.0f, sceneHighlightsCut_ = 0.0f;
+    float sceneShadows_ = 0.0f, sceneRangeCut_ = 0.0f, sceneHighlightsCut_ = 0.0f, sceneBlacks_ = 0.0f;
     std::uint64_t sceneToneNs_ = 0;
-    void setSceneTone(float shadows, float rangeCut, float highlightsCut, std::uint64_t timestampNs);
+    void setSceneTone(float shadows, float rangeCut, float highlightsCut, float blacksEv, std::uint64_t timestampNs);
     bool rawrAeEngaged() const;
     // WB sampler: turns the measured sample into a Manual WB request. Rawr 17U fork.
     void updateWbPick(const image_scopes::SceneExposureStatsData* stats);

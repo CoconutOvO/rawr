@@ -74,7 +74,11 @@ inline std::string formatExposureNote(const tonemap::ExposureNote& note) {
     if (note.mode != 3) out << "- EV: " << std::showpos << std::fixed << std::setprecision(2) << note.userEv << '\n';
     if (note.mode <= 2 && note.tuned17u != 0) {
         out << "- RAWR 17U LUMA: exposure " << std::showpos << std::fixed << std::setprecision(2) << note.brightLiftEv
-            << " EV, shadows " << std::setprecision(0) << note.sceneShadows << '\n';
+            << " EV, shadows " << std::setprecision(0) << note.sceneShadows;
+        if (note.sceneRangeCut >= 0.05f) out << ", range " << std::setprecision(1) << -note.sceneRangeCut << " stops";
+        if (note.sceneHighlightsCut >= 0.5f) out << ", highlights " << std::setprecision(0) << -note.sceneHighlightsCut;
+        if (note.sceneBlacksEv >= 0.005f) out << ", blacks " << std::setprecision(2) << -note.sceneBlacksEv << " EV";
+        out << '\n';
     }
     return out.str();
 }

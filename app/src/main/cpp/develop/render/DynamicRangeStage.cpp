@@ -29,6 +29,7 @@ lt::LlfParams llfParams(const tonemap_integration::LookDynamicRange& dr) noexcep
     p.shadows = dr.shadows;
     p.highlights = dr.highlights;
     p.detail = dr.detail;
+    p.toe = dr.blacks;
     return p;
 }
 

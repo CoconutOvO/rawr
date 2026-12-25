@@ -84,7 +84,7 @@ uint64_t SessionEngine::requestRawStillCapture(rawrcam::encoding::dng::DngCaptur
     // Rawr 17U fork: the photo's own look carries what the scene does to its Local tone, as the viewfinder shows them.
     if (jpegContext.develop.look) {
         tonemap_integration::addSceneTone(*jpegContext.develop.look, pressedDaylight.shadows, pressedDaylight.rangeCut,
-                                              pressedDaylight.highlightsCut);
+                                              pressedDaylight.highlightsCut, pressedDaylight.blacksEv);
     }
     if (dngContext.captureTone) {
         auto capturedTone = std::make_shared<tonemap::TonemapParams>(*dngContext.captureTone);
@@ -456,6 +456,9 @@ tonemap::ExposureNote SessionEngine::exposureNoteNow() const {
         note.tuned17u = 1;
         note.brightLiftEv = daylight.liftEv;
         note.sceneShadows = daylight.shadows;
+        note.sceneRangeCut = daylight.rangeCut;
+        note.sceneHighlightsCut = daylight.highlightsCut;
+        note.sceneBlacksEv = daylight.blacksEv;
     }
     return note;
 }
@@ -510,7 +513,7 @@ uint64_t SessionEngine::startPreparedMultiframeCapture(
         if (mergedJpeg.develop.look) {  // as requestRawStillCapture
             const auto& daylight = pressedDaylight_;
             tonemap_integration::addSceneTone(*mergedJpeg.develop.look, daylight.shadows, daylight.rangeCut,
-                                                  daylight.highlightsCut);
+                                                  daylight.highlightsCut, daylight.blacksEv);
         }
         if (baseDng.captureTone) {
             auto capturedTone = std::make_shared<tonemap::TonemapParams>(*baseDng.captureTone);

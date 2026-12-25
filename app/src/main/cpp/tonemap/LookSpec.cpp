@@ -201,12 +201,13 @@ LookDynamicRange decodeDynamicRange(const LookSpec& spec) {
     out.shadows = at(spec, c::kDrShadows, 0.f, -100.f, 100.f);
     out.highlights = at(spec, c::kDrHighlights, 0.f, -100.f, 100.f);
     out.detail = at(spec, c::kDrDetail, 0.f, -100.f, 100.f);
+    out.blacks = at(spec, c::kDrBlacks, 0.f, 0.f, 2.f);
     out.dehazeStrength = at(spec, c::kDehazeStrength, 0.f, 0.f, 1.f);
     out.dehazeDistance = at(spec, c::kDehazeDistance, c::kDefaultDehazeDistance, 0.f, 1.f);
     return out;
 }
 
-void addSceneTone(LookSpec& spec, float shadows, float rangeCut, float highlightsCut) {
+void addSceneTone(LookSpec& spec, float shadows, float rangeCut, float highlightsCut, float blacksEv) {
     namespace c = look_controls;
     if (!(shadows > 0.0f) && !(rangeCut > 0.0f) && !(highlightsCut > 0.0f)) return;
     const auto dr = decodeDynamicRange(spec);
@@ -220,6 +221,10 @@ void addSceneTone(LookSpec& spec, float shadows, float rangeCut, float highlight
     spec.controls[c::kDrTarget] = withSceneRangeCut(dr.target, rangeCut);
     spec.controls[c::kDrShadows] = withSceneShadows(dr.shadows, shadows);
     spec.controls[c::kDrHighlights] = withSceneHighlightsCut(dr.highlights, highlightsCut);
+    // Only a look of the full length can carry it: filling the values in between with 0 would change their defaults.
+    if (spec.controls.size() == c::kDrBlacks) spec.controls.push_back(0.0f);
+    if (spec.controls.size() > c::kDrBlacks)
+        spec.controls[c::kDrBlacks] = withSceneBlacks(dr.blacks, dr.shadows, blacksEv);
 }
 
 std::string formatLookControls(const std::vector<float>& controls) {

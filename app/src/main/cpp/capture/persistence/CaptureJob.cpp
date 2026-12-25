@@ -240,6 +240,9 @@ struct Reader {
         bytes(&n, sizeof(n));
         if (n == sizeof(v)) {
             bytes(&v, sizeof(v));
+        } else if (n == offsetof(tonemap::TonemapParams, exposureNote) + offsetof(tonemap::ExposureNote, sceneRangeCut)) {
+            v = {};
+            bytes(&v, n);  // Before the note listed the look's Range, Highlights and blacks.
         } else if (n == offsetof(tonemap::TonemapParams, exposureNote) + offsetof(tonemap::ExposureNote, tuned17u)) {
             v = {};
             bytes(&v, n);  // Before the RAWR 17U LUMA look's part of the exposure note.
