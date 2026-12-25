@@ -86,7 +86,8 @@ internal fun NightPanel(state: CaptureUiState, dispatch: CaptureDispatch, modifi
     val meterIso = state.exposureApplied.iso?.displayLabel?.filter { it.isDigit() }?.toIntOrNull()
     val shot = run?.shot ?: if (meterS != null && meterIso != null && meterIso > 0)
         NightPlanner.plan(plan, timeS, 1.67, meterS, meterIso, maxShutterS,
-            NightSettings.meterAtLimit(meterS, meterIso, maxIso)) else null
+            NightSettings.meterAtLimit(meterS, meterIso, maxIso),
+            meterIso.takeIf { NightSettings.isoByHand(state.exposureControl.mode) }) else null
 
     var nowMs by remember { mutableLongStateOf(android.os.SystemClock.uptimeMillis()) }
     if (run != null) LaunchedEffect(run?.startedAtMs) {

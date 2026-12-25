@@ -188,6 +188,11 @@ object NightPlanner {
         maxShutterS: Double = Double.MAX_VALUE,
         /** Rawr 17U fork: the viewfinder's AE sat at its limit (highest ISO at its longest shutter): darker than metered. */
         meterAtLimit: Boolean = false,
+        /**
+         * Rawr 17U fork (Paulo, Dec 24): the ISO set by hand (M or I), taken as it is by ASTRO and STAR TRAILS. It was
+         * read as the meter's: ASTRO still shot at ISO 800, STAR TRAILS took ISO 50 at night for a bright scene.
+         */
+        handIso: Int? = null,
     ): NightShot {
         if (asked.family == NightFamily.Motion) return planMotion(asked, timeS, meteredShutterS * meteredIso, maxShutterS)
         // Rawr 17U fork (Paulo, Dec 6): brighter than the viewfinder's own exposure. Rawr AE keeps dim scenes dark
@@ -213,11 +218,12 @@ object NightPlanner {
                 val iso = nearestIso(want * 32.0, STAR_TRAILS_ISO_MIN,
                     if (shutter < STAR_TRAILS_FRAME_S - 1e-9) 3200 else STAR_TRAILS_ISO)
                 val frames = if (timeS > 0) (timeS / shutter).roundToInt().coerceAtLeast(1) else 0
-                NightShot(plan, shutter, iso, frames, tooBright = want < STAR_TRAILS_ISO_MIN / 32.0)
+                if (handIso != null) NightShot(plan, shutter, handIso, frames)
+                else NightShot(plan, shutter, iso, frames, tooBright = want < STAR_TRAILS_ISO_MIN / 32.0)
             }
             NightPlan.Astro -> {
                 val shutter = SHUTTERS.last { it <= minOf(ASTRO_NPF_S, longest) }
-                val iso = nearestIso(exposure / shutter, 800, if (shutter < ASTRO_NPF_S - 3.0) 6400 else 3200)
+                val iso = handIso ?: nearestIso(exposure / shutter, 800, if (shutter < ASTRO_NPF_S - 3.0) 6400 else 3200)
                 val time = if (timeS > 0) timeS else ASTRO_AUTO_TIME_S
                 NightShot(plan, shutter, iso, (time / shutter).roundToInt().coerceIn(MIN_FRAMES, MAX_FRAMES))
             }
@@ -251,6 +257,9 @@ object NightPlanner {
      * viewfinder frame's scene median (log2 luma relative to its clip) at [probeShutterS] x [probeIso]. Its level in the
      * planned frame follows from the exposure ratio; over [target] the ISO comes down first (to [STAR_TRAILS_ISO_MIN]),
      * then the frame, and the frames fill the same TIME. A dark sky keeps the plan. Returns the shot and the level.
+     *
+     * Rawr 17U fork (Dec 24): ASTRO too. Its ISO never went under 800, so a moonlit beach came out as daylight (the sky
+     * at about half of clip in each 15 s frame).
      */
     fun trailsForProbe(
         shot: NightShot,
@@ -268,9 +277,12 @@ object NightPlanner {
         val shutter = if (want / iso >= shot.frameShutterS) shot.frameShutterS
             else SHUTTERS.lastOrNull { it <= want / iso } ?: SHUTTERS.first()
         val time = shot.frames * shot.frameShutterS
-        val frames = if (shot.frames > 0) (time / shutter).roundToInt().coerceAtLeast(1) else 0
+        val astro = shot.plan == NightPlan.Astro
+        val frames = if (shot.frames > 0) (time / shutter).roundToInt().let {
+            if (astro) it.coerceIn(MIN_FRAMES, MAX_FRAMES) else it.coerceAtLeast(1)
+        } else 0
         val level = predicted * (shutter * iso) / (shot.frameShutterS * shot.iso)
-        return NightShot(NightPlan.StarTrails, shutter, iso, frames, tooBright = level > STAR_TRAILS_TOO_BRIGHT) to level
+        return NightShot(shot.plan, shutter, iso, frames, tooBright = !astro && level > STAR_TRAILS_TOO_BRIGHT) to level
     }
 
     private fun nearestIso(want: Double, min: Int, max: Int): Int =

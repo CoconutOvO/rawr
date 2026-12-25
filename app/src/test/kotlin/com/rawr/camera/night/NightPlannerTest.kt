@@ -151,4 +151,33 @@ class NightPlannerTest {
         // The run's real length: 60 x 10 s took 11.8 min.
         assertEquals(708.0, NightPlanner.trailsWallS(shot), 1e-6)
     }
+
+    @Test fun astroProbeLowersIsoUnderTheMoon() {
+        // Paulo's beach (Dec 24, near full moon): 16 x 15 s at ISO 800, the viewfinder at 1/15 s ISO 797, key -8.72 EV.
+        val plan = NightPlanner.plan(NightPlan.Astro, 0, 1.67, 1.0 / 15, 797, maxShutterS = 30.0, meterAtLimit = true)
+        assertEquals(800, plan.iso)
+        val (moon, level) = NightPlanner.trailsForProbe(plan, 1.0 / 15, 797.0, -8.72)
+        assertEquals(NightPlan.Astro, moon.plan)
+        assertEquals(15.0, moon.frameShutterS, 0.0)
+        assertEquals(64, moon.iso)
+        assertEquals(16, moon.frames)
+        assertTrue(level <= NightPlanner.STAR_TRAILS_SKY_TARGET)
+        // Much brighter: shorter frames, never more than the burst takes, never refused.
+        val glow = NightPlanner.trailsForProbe(plan, 1.0 / 15, 797.0, -5.0).first
+        assertEquals(50, glow.iso)
+        assertEquals(NightPlanner.MAX_FRAMES, glow.frames)
+        assertEquals(false, glow.tooBright)
+        // A dark sky keeps the plan.
+        assertEquals(plan, NightPlanner.trailsForProbe(plan, 1.0 / 15, 797.0, -13.0).first)
+    }
+
+    @Test fun anIsoSetByHandIsTheFramesIso() {
+        val astro = NightPlanner.plan(NightPlan.Astro, 0, 1.67, 1.0 / 15, 50, maxShutterS = 30.0, handIso = 50)
+        assertEquals(50, astro.iso)
+        assertEquals(15.0, astro.frameShutterS, 0.0)
+        val trails = NightPlanner.plan(NightPlan.StarTrails, 1200, 1.67, 1.0 / 15, 50, maxShutterS = 30.0, handIso = 50)
+        assertEquals(50, trails.iso)
+        assertEquals(120, trails.frames)
+        assertEquals(false, trails.tooBright)
+    }
 }

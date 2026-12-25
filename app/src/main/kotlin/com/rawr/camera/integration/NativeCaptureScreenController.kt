@@ -667,10 +667,12 @@ class NativeCaptureScreenController(
         val maxShutterS = p.shutterValuesNs.values.maxOrNull()?.let { it / 1e9 } ?: Double.MAX_VALUE
         // The viewfinder's AE at its limit: within 1/3 stop of the highest ISO, at 1/20 s or longer.
         val atLimit = com.rawr.camera.night.NightSettings.meterAtLimit(shutterNs / 1e9, iso, p.isoValues.values.maxOrNull())
+        // Rawr 17U fork (Dec 24): an ISO set by hand is the frame's, not a reading of the scene.
+        val handIso = iso.takeIf { com.rawr.camera.night.NightSettings.isoByHand(current.exposureControl.mode) }
         val shot = com.rawr.camera.night.NightPlanner.plan(action.plan, action.timeS, NIGHT_F_NUMBER, shutterNs / 1e9, iso,
-            maxShutterS, atLimit)
+            maxShutterS, atLimit, handIso)
         android.util.Log.i("RawrNight", "NIGHT_PLAN asked=${action.plan} time=${action.timeS} meter=${shutterNs / 1e9}s/iso$iso " +
-            "max=${maxShutterS}s atLimit=$atLimit lift=${"%.2f".format(java.util.Locale.ROOT, com.rawr.camera.night.NightPlanner.brightenEv(com.rawr.camera.night.NightPlanner.ev100(NIGHT_F_NUMBER, shutterNs / 1e9, iso), atLimit))} -> ${shot.plan} ${shot.frames} x ${shot.frameShutterS}s iso${shot.iso} handheld=${shot.handheld} tooBright=${shot.tooBright} steady=${motion.steady} shake=${motion.shakeRadS}")
+            "max=${maxShutterS}s handIso=$handIso atLimit=$atLimit lift=${"%.2f".format(java.util.Locale.ROOT, com.rawr.camera.night.NightPlanner.brightenEv(com.rawr.camera.night.NightPlanner.ev100(NIGHT_F_NUMBER, shutterNs / 1e9, iso), atLimit))} -> ${shot.plan} ${shot.frames} x ${shot.frameShutterS}s iso${shot.iso} handheld=${shot.handheld} tooBright=${shot.tooBright} steady=${motion.steady} shake=${motion.shakeRadS}")
         // LONG (from apos-fandango's rawr-xiaomi14u): Light trails in a scene too bright for frames past 1/5 s (the plan
         // line says so): no shot.
         if (shot.tooBright) {
@@ -683,7 +685,7 @@ class NativeCaptureScreenController(
         val priorIso = p.isoValues[current.exposureControl.requestedIsoId]
         if (shot.plan == com.rawr.camera.night.NightPlan.StarTrails) {
             nightJob = scope.launch {
-                val probed = trailsProbe(shot)
+                val probed = if (handIso != null) shot else trailsProbe(shot)
                 com.rawr.camera.night.NightRun.arm(probed, android.os.SystemClock.uptimeMillis())
                 com.rawr.camera.night.NightRun.takeShot()  // no Night merge: the run takes single frames
                 try {
@@ -710,7 +712,10 @@ class NativeCaptureScreenController(
             }
             return
         }
+        val planned = shot
         nightJob = scope.launch {
+            // Rawr 17U fork (Dec 24): ASTRO reads the sky at the press too, as STAR TRAILS (moonlight: the ISO comes down).
+            val shot = if (planned.plan == com.rawr.camera.night.NightPlan.Astro && handIso == null) trailsProbe(planned) else planned
             com.rawr.camera.night.NightRun.arm(shot, android.os.SystemClock.uptimeMillis())
             try {
                 coordinator.setExposureMode(ExposureMode.Manual.ordinal)
