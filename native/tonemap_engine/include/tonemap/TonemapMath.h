@@ -50,6 +50,7 @@ struct ExposureNote {
     float sceneRangeCut = 0.0f;       // stops taken off Local tone's Range
     float sceneHighlightsCut = 0.0f;  // taken off its Highlights, slider units
     float sceneBlacksEv = 0.0f;       // EV taken off the darkest tones
+    float sceneBlue = 0.0f;           // share of the deeper daylight blue, 0..1
 };
 
 struct TonemapParams {

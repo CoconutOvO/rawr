@@ -122,6 +122,7 @@ int main(int argc, char** argv) {
                                    uint32_t(offsetof(tonemap::TonemapParams, localTone)),
                                    uint32_t(offsetof(tonemap::TonemapParams, exposureNote)),
                                    uint32_t(offsetof(tonemap::TonemapParams, exposureNote) + offsetof(tonemap::ExposureNote, tuned17u)),
+                                   uint32_t(offsetof(tonemap::TonemapParams, exposureNote) + offsetof(tonemap::ExposureNote, sceneBlue)),
                                    uint32_t(offsetof(tonemap::TonemapParams, exposureNote) + offsetof(tonemap::ExposureNote, sceneRangeCut)),
                                    uint32_t(offsetof(tonemap::TonemapParams, localTone) + offsetof(tonemap::LocalToneParams, sigma))}) {
         std::ifstream in(path, std::ios::binary);

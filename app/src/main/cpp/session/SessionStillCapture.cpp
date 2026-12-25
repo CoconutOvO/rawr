@@ -85,6 +85,7 @@ uint64_t SessionEngine::requestRawStillCapture(rawrcam::encoding::dng::DngCaptur
     if (jpegContext.develop.look) {
         tonemap_integration::addSceneTone(*jpegContext.develop.look, pressedDaylight.shadows, pressedDaylight.rangeCut,
                                               pressedDaylight.highlightsCut, pressedDaylight.blacksEv);
+        tonemap_integration::addSceneBlue(*jpegContext.develop.look, pressedDaylight.blue);
     }
     if (dngContext.captureTone) {
         auto capturedTone = std::make_shared<tonemap::TonemapParams>(*dngContext.captureTone);
@@ -459,6 +460,7 @@ tonemap::ExposureNote SessionEngine::exposureNoteNow() const {
         note.sceneRangeCut = daylight.rangeCut;
         note.sceneHighlightsCut = daylight.highlightsCut;
         note.sceneBlacksEv = daylight.blacksEv;
+        note.sceneBlue = daylight.blue;
     }
     return note;
 }
@@ -514,6 +516,7 @@ uint64_t SessionEngine::startPreparedMultiframeCapture(
             const auto& daylight = pressedDaylight_;
             tonemap_integration::addSceneTone(*mergedJpeg.develop.look, daylight.shadows, daylight.rangeCut,
                                                   daylight.highlightsCut, daylight.blacksEv);
+            tonemap_integration::addSceneBlue(*mergedJpeg.develop.look, daylight.blue);
         }
         if (baseDng.captureTone) {
             auto capturedTone = std::make_shared<tonemap::TonemapParams>(*baseDng.captureTone);

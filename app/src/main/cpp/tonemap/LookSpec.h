@@ -177,6 +177,10 @@ inline float withSceneHighlightsCut(float look, float cut) noexcept {
 // All on a capture's own look, so the photo and its later re-developments render as the viewfinder showed.
 void addSceneTone(LookSpec& spec, float shadows, float rangeCut, float highlightsCut = 0.0f, float blacksEv = 0.0f);
 
+// Rawr 17U fork: a deeper blue by day (RAWR 17U LUMA; Paulo, Dec 25: "the blue I am seeing, not whitish"): the colour
+// equalizer's blues and some colour for the bright tones, on top of the look's own. weight 0..1.
+void addSceneBlue(LookSpec& spec, float weight);
+
 // The controls decoded to engine settings. Invalid tonemap settings fall back to that tonemap's defaults.
 struct DecodedLook {
     tonemap::look::LookParams look{};

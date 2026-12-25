@@ -26,6 +26,7 @@ class SessionFrameCallbacks final : public pipeline::FrameLifecyclePort,
     // Rawr 17U fork: what the RAWR 17U LUMA look does to the scene now (0, 0 when it does not apply).
     struct Daylight17u {
         float liftEv = 0.0f, shadows = 0.0f, rangeCut = 0.0f, highlightsCut = 0.0f, blacksEv = 0.0f;
+        float blue = 0.0f;  // the share of the deeper daylight blue, as the viewfinder shows it
     };
     Daylight17u daylight17u() const;
     // While on, the scene meter runs on every viewfinder frame even with rawr AE off (Night's manual exposure).
@@ -124,6 +125,8 @@ class SessionFrameCallbacks final : public pipeline::FrameLifecyclePort,
     std::uint32_t rawrAeLogCounter_ = 0;
     std::uint64_t rawrAeCameraGeneration_ = 0;
     // Rawr 17U fork: what the scene does to the look's Local tone now (rawrAeMutex_).
+    float dayBlue_ = 0.0f, dayBlueShown_ = 0.0f;
+    void setDayBlue(float weight, bool ease, double dtSec);
     float sceneShadows_ = 0.0f, sceneRangeCut_ = 0.0f, sceneHighlightsCut_ = 0.0f, sceneBlacks_ = 0.0f;
     std::uint64_t sceneToneNs_ = 0;
     void setSceneTone(float shadows, float rangeCut, float highlightsCut, float blacksEv, std::uint64_t timestampNs);

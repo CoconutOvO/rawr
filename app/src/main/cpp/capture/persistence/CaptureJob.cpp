@@ -240,6 +240,9 @@ struct Reader {
         bytes(&n, sizeof(n));
         if (n == sizeof(v)) {
             bytes(&v, sizeof(v));
+        } else if (n == offsetof(tonemap::TonemapParams, exposureNote) + offsetof(tonemap::ExposureNote, sceneBlue)) {
+            v = {};
+            bytes(&v, n);  // Before the note listed the look's daylight blue.
         } else if (n == offsetof(tonemap::TonemapParams, exposureNote) + offsetof(tonemap::ExposureNote, sceneRangeCut)) {
             v = {};
             bytes(&v, n);  // Before the note listed the look's Range, Highlights and blacks.

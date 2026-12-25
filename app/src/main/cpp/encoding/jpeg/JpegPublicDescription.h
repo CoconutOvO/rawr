@@ -78,6 +78,7 @@ inline std::string formatExposureNote(const tonemap::ExposureNote& note) {
         if (note.sceneRangeCut >= 0.05f) out << ", range " << std::setprecision(1) << -note.sceneRangeCut << " stops";
         if (note.sceneHighlightsCut >= 0.5f) out << ", highlights " << std::setprecision(0) << -note.sceneHighlightsCut;
         if (note.sceneBlacksEv >= 0.005f) out << ", blacks " << std::setprecision(2) << -note.sceneBlacksEv << " EV";
+        if (note.sceneBlue >= 0.005f) out << ", blue " << std::setprecision(0) << 100.0f * note.sceneBlue << "%";
         out << '\n';
     }
     return out.str();

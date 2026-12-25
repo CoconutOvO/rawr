@@ -155,6 +155,8 @@ int main() {
         assert(contains(lines(), "- Mode: Rawr AE, auto\n- Metering: Matrix\n- EV: +0.00\n- RAWR 17U LUMA: exposure +0.50 EV, shadows +45\n"));
         shot.exposureNote = {0, 0, 0, 0.0f, 1, 0.7f, 25.0f, 2.52f, 48.0f, 1.0f};
         assert(contains(lines(), "- RAWR 17U LUMA: exposure +0.70 EV, shadows +25, range -2.5 stops, highlights -48, blacks -1.00 EV\n"));
+        shot.exposureNote = {0, 0, 0, 0.0f, 1, 0.5f, 25.0f, 1.8f, 50.0f, 0.8f, 1.0f};
+        assert(contains(lines(), "blacks -0.80 EV, blue +100%\n"));
     }
     std::puts("public_description_test ok");
     return 0;

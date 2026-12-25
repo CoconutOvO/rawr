@@ -776,6 +776,13 @@ int main() {
         assert(backlitSceneWeight(8.4f, 2.9, p) > 0.9f);                                               // the tele at sunset
         assert(backlitSceneWeight(7.4f, 1.4, p) == 0.0f && backlitSceneWeight(2.3f, 4.0, p) == 0.0f);  // rooms
     }
+    // Rawr 17U fork, deepShadeWeight: Paulo's photos of Dec 24 and 25.
+    assert(deepShadeWeight(-1.59f) == 0.0f && deepShadeWeight(-1.32f) == 0.0f);  // under the parasols
+    assert(deepShadeWeight(-2.68f) == 1.0f && deepShadeWeight(-2.45f) == 1.0f);  // under the palms, the pool
+    // Rawr 17U fork, the deeper blue: all of it by day, none at night, in quarters that do not flicker at a boundary.
+    assert(dayBlueWeight(12.6f) == 1.0f && dayBlueWeight(5.0f) == 0.0f);
+    assert(dayBlueStep(0.0f, 0.12f) == 0.0f && dayBlueStep(0.0f, 0.2f) == 0.25f && dayBlueStep(0.25f, 0.13f) == 0.25f);
+    assert(dayBlueStep(0.75f, 1.0f) == 1.0f && dayBlueStep(0.25f, 0.0f) == 0.0f);
     // Rawr 17U fork, viewHighlightsCut: Paulo's scenes of Dec 24.
     assert(viewHighlightsCut(2.87f, 6.79f) == 50.0f);                                      // pool
     assert(near(viewHighlightsCut(2.37f, 6.51f), 40.0, 3.0));                              // terrace
@@ -787,7 +794,7 @@ int main() {
     // lifts counted in and the user's EV not.
     {
         struct Tenth { float ev; double keyShownEv; float overEv; };
-        const auto tenth = [](double share, double overKeyEv, float full, float userEv) {
+        const auto tenth = [](double share, double overKeyEv, float full, float userEv, float less = 0.0f, float range = 0.0f) {
             constexpr double kKey = -4.0;
             std::vector<std::uint32_t> bins(rawrcam::color::kSceneKeyBins, 0u);
             const auto bin = [](double ev) {
@@ -805,6 +812,8 @@ int main() {
             f.logExposure = std::log2(f.shutterNs * f.iso);
             MeterPolicy p;
             p.brightFullEv = full;
+            p.brightViewLessEv = less;
+            p.viewBaseRange = range;
             const auto m = meter(f, NightLook::Off, userEv, p);
             assert(m);
             return Tenth{m->brightTenthEv, m->desiredLogExposure - userEv - f.logExposure + kKey - std::log2(0.18), m->brightOverEv};
@@ -819,6 +828,13 @@ int main() {
         assert(lifted.overEv > 0.1f);
         assert(near(lifted.ev, large.ev + lifted.overEv, 0.02));
         assert(near(tenth(0.3, 3.0, 0.7f, 1.0f).ev, lifted.ev, 1e-5));
+        // A bright view from the shade takes brightViewLessEv off the lift; how bright the view is stays judged as before.
+        const auto view = tenth(0.3, 3.0, 0.7f, 0.0f, 0.2f, 6.6f);
+        assert(near(view.overEv, lifted.overEv - 0.2, 0.01) && near(view.ev, lifted.ev, 1e-5));
+        assert(near(view.keyShownEv, lifted.keyShownEv - 0.2, 0.01));
+        // Not a wide scene (a sunset), nor one whose bright part is small.
+        assert(tenth(0.3, 3.0, 0.7f, 0.0f, 0.2f, 9.8f).overEv == lifted.overEv);
+        assert(tenth(0.05, 3.0, 0.7f, 0.0f, 0.2f, 6.6f).overEv == tenth(0.05, 3.0, 0.7f, 0.0f).overEv);
     }
     // Rawr 17U fork, bright clouds (MeterPolicy::brightFullEv): with the room lift and the guard's share it makes up a fixed
     // brightening in what is shown; the sensor captures as before. Nothing in a dim room or by default.

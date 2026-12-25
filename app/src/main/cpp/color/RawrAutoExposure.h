@@ -222,6 +222,9 @@ struct MeterPolicy {
     // the look added 0.08 EV and the shade stayed dark), with the same light. The rest of it is only shown, not captured
     // (Controller adds it to the headroom), and the look's Range holds the sky (LookSpec.h). 0: off.
     float brightFullEv = 0.0f;
+    // What a bright view seen from the shade (viewHighlightsCut) takes off it, and that view's base range (0 = unknown).
+    float brightViewLessEv = 0.0f;
+    float viewBaseRange = 0.0f;
     // This half and the look's shadows ease in earlier: against the sun most of the frame is shade, so the scene meters
     // well under the light there is (EV100 11.7 at 17:15 with the sun on the sea, where a quarter of it was too little).
     float backlitEv100Low = 9.0f;
@@ -313,6 +316,8 @@ struct Metered {
     // Rawr 17U fork: how far over mid-grey the scene's brightest tenth is shown (the user's EV left out). About 1.6 on a
     // sunny beach, 2.6 where the exposure is for a shaded terrace and the view behind it comes out pale.
     float brightTenthEv = 0.0f;
+    // Rawr 17U fork: the darkest tenth's upper edge, the same way: about -1.3 to -1.6 in an ordinary view from the shade.
+    float darkTenthEv = 0.0f;
 };
 
 // Rawr 17U fork: how much of the daylight adjustments the light allows, 0..1.
@@ -333,11 +338,25 @@ inline float backlitSceneWeight(float ev100, double highlightNeedEv, const Meter
 // part of the frame far over mid-grey (Metered::brightTenthEv) and a scene of moderate base range (stops, 0 = unknown):
 // Local tone already pulls the view down in a wide one, where a cut turned sand grey and the low sun dull. From Paulo's
 // photos of Dec 24: pool 2.9 EV and 6.8 stops, terrace 2.4 and 6.5, came out pale; bar 2.5 and 10.2, sunset 1.8 and 9.8, not.
+constexpr float kViewHighlightsMost = 50.0f;
 inline float viewHighlightsCut(float brightTenthEv, float baseRange) noexcept {
-    constexpr float kMost = 50.0f, kUnknownRange = 20.0f;
+    constexpr float kMost = kViewHighlightsMost, kUnknownRange = 20.0f;
     constexpr float kLowEv = 1.8f, kHighEv = 2.6f, kFullRange = 7.8f, kNoneRange = 9.0f;
     const float most = baseRange > 0.0f ? kMost * (1.0f - lightWeight(baseRange, kFullRange, kNoneRange)) : kUnknownRange;
     return most * lightWeight(brightTenthEv, kLowEv, kHighEv);
+}
+
+// Rawr 17U fork: how much help the shade of a bright view needs, 0..1, by how dark its darkest tenth is. From photos' DNGs
+// (Paulo, Dec 25): three views from under a parasol at -1.3 to -1.6 looked right without it, people under palms at -2.7 and
+// the pool of Dec 24 at -2.5 were too dark.
+inline float deepShadeWeight(float darkTenthEv) noexcept { return lightWeight(-darkTenthEv, 1.8f, 2.4f); }
+
+// Rawr 17U fork: how much of the look's deeper blue a scene takes, 0 at night (blue lamps stay as they are) to 1 by day.
+inline float dayBlueWeight(float ev100) noexcept { return lightWeight(ev100, 8.0f, 10.0f); }
+// It is shown in quarters, each one a new look table: the next one only once the weight is well past the middle.
+inline float dayBlueStep(float shown, float weight) noexcept {
+    const float nearest = std::round(std::clamp(weight, 0.0f, 1.0f) * 4.0f) / 4.0f;
+    return std::abs(weight - shown) > 0.17f ? nearest : shown;
 }
 
 // Rawr 17U fork: how far a daylight scene's key may rise; roomEv is what its highlights leave free.
@@ -502,6 +521,13 @@ inline std::optional<Metered> meter(const FrameObservation& f, NightLook look, f
     if (const auto tenth = scenePercentileEv(f.weightedBins, 0.9f))
         m.brightTenthEv = float(double(*tenth) - f.logExposure + guarded + double(m.brightLiftEv) + double(m.guardRecoverEv) +
                                 double(m.brightOverEv) + double(m.dimLiftEv) - std::log2(double(p.midGray)));
+    if (const auto tenth = scenePercentileEv(f.weightedBins, 0.1f))
+        m.darkTenthEv = float(double(*tenth) - f.logExposure + guarded + double(m.brightLiftEv) + double(m.guardRecoverEv) +
+                              double(m.brightOverEv) + double(m.dimLiftEv) - std::log2(double(p.midGray)));
+    // After brightTenthEv, which decides it: the view is judged as before, so the cut does not follow its own effect.
+    if (p.brightViewLessEv > 0.0f)
+        m.brightOverEv = std::max(0.0f, m.brightOverEv - p.brightViewLessEv *
+                                            viewHighlightsCut(m.brightTenthEv, p.viewBaseRange) / kViewHighlightsMost);
     m.desiredLogExposure =
         guarded + double(m.brightLiftEv) + double(m.guardRecoverEv) + double(m.brightOverEv) + double(m.dimLiftEv) + double(userEv);
     return m;

@@ -123,7 +123,20 @@ constexpr float k17uRangeCutPerEv = 2.0f;
 // the sky back. On five photos' DNGs against the sun (Dec 23-24) the median went 63 -> 95 and 40 -> 61, with the clouds as
 // bright as RAWR NTRL's. Holding them with Local tone's Highlights turned them grey.
 constexpr float k17uBrightFullEv = 0.7f;
+// A bright view from the shade takes this much less (Paulo, Dec 25, two beach pairs with GCam: ours too light, GCam's a
+// little dark). Worked out on the DNG of 10:53 against a curve halfway between the two: its median went 115 -> 101. The
+// sunsets keep nearly all of the lift.
+constexpr float k17uBrightViewLessEv = 0.2f;
 constexpr float k17uBrightOverRangeCutPerEv = 3.6f;
+// Open sun, where the highlights leave room for all of brightLiftEv (Paulo and Egoist, Dec 25, against GCam: "crushed
+// shadows" under a lounger, median 21 of 255 there and 36 in GCam): most of the blacks' cut goes, as it was made for the
+// night, and the shadows come up a little more. By the share of that lift, so a view from the shade keeps its own.
+constexpr float k17uOpenSunShadows = 15.0f;
+constexpr float k17uOpenSunBlacksShare = 0.9f;
+// A bright view from a deep shade (deepShadeWeight): half the blacks' cut and a little more shadow. On the DNG of 12:22 the
+// median went 72 -> 81 and the darkest 5% 14 -> 20 of 255, the view as it was.
+constexpr float k17uDeepShadeShadows = 10.0f;
+constexpr float k17uDeepShadeBlacksShare = 0.5f;
 constexpr float k17uShadowsTauSec = 0.4f;
 // Dim scenes, from three RAWR NTRL photos' DNGs (Dec 23, 18:38: beach at dusk EV100 0.2, bedroom 4.1, garden under a
 // bright sky -2): median 30 -> 47, 52 -> 73 and 35 -> 61, highlights as they were.
@@ -203,7 +216,10 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
         loficNormal_.reset();
         rawrAeCameraGeneration_ = generation;
         setSceneTone(0.0f, 0.0f, 0.0f, 0.0f, timestampNs);
-        if (!context.engaged) return;
+        if (!context.engaged) {
+            setDayBlue(0.0f, false, 0.0);
+            return;
+        }
     }
     // One-shot bracket/probe exposures say nothing about the repeating scene.
     if (!stats || !(clipLuma > 0.0f) || metadata.loficExposureTransient ||
@@ -270,6 +286,8 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
         if (multiframeEnabled()) {
             meterPolicy.guardRecoverShare = k17uGuardRecover;
             meterPolicy.brightFullEv = k17uBrightFullEv;
+            meterPolicy.brightViewLessEv = k17uBrightViewLessEv;
+            meterPolicy.viewBaseRange = develop::rendered::viewfinderBaseRange.load(std::memory_order_relaxed);
             meterPolicy.dimLiftEv = k17uDimLiftEv;
             meterPolicy.dimLiftFullEv = k17uDimLiftFullEv;
             meterPolicy.dimDarkScale = k17uDimDarkScale;
@@ -307,15 +325,20 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
         const float toneWeight =
             std::max(ae::backlitSceneWeight(step->metered.sceneEv100, step->metered.highlightNeedEv, meterPolicy),
                      std::min(1.0f, step->metered.dimLiftEv / k17uDimLiftFullEv) * step->metered.dimScale);
-        setSceneTone(daylight17u ? k17uShadows * toneWeight : 0.0f,
+        setDayBlue(daylight17u ? ae::dayBlueWeight(step->metered.sceneEv100) : 0.0f, daylight17u,
+                   sceneToneNs_ && timestampNs > sceneToneNs_ ? double(timestampNs - sceneToneNs_) * 1e-9 : 1.0);
+        const float openSun = std::clamp(step->metered.brightLiftEv / k17uBrightLiftEv, 0.0f, 1.0f);
+        const float viewCut = ae::viewHighlightsCut(step->metered.brightTenthEv, sceneBaseRange) *
+                              ae::backlitSceneWeight(step->metered.sceneEv100, step->metered.highlightNeedEv, meterPolicy);
+        const float deepShade = viewCut / ae::kViewHighlightsMost * ae::deepShadeWeight(step->metered.darkTenthEv);
+        setSceneTone(daylight17u ? k17uShadows * toneWeight + k17uOpenSunShadows * openSun + k17uDeepShadeShadows * deepShade : 0.0f,
                      k17uRangeCutPerEv * step->metered.guardRecoverEv +
                          k17uBrightOverRangeCutPerEv * step->metered.brightOverEv +
                          k17uDimRangeCutPerEv *
                              std::max(step->metered.dimOverEv, k17uDimRangeLiftShare * step->metered.dimLiftEv),
                      std::max(k17uDimHighlights * std::min(1.0f, step->metered.dimLiftEv / k17uDimHighlightsFullEv),
-                              ae::viewHighlightsCut(step->metered.brightTenthEv, sceneBaseRange) *
-                                  ae::backlitSceneWeight(step->metered.sceneEv100, step->metered.highlightNeedEv, meterPolicy)),
-                     rawrcam::tonemap_integration::sceneBlacksEv(
+                              viewCut),
+                     (1.0f - k17uOpenSunBlacksShare * openSun) * (1.0f - k17uDeepShadeBlacksShare * deepShade) * rawrcam::tonemap_integration::sceneBlacksEv(
                          step->metered.brightLiftEv + step->metered.guardRecoverEv + step->metered.brightOverEv +
                              step->metered.dimLiftEv, toneWeight),
                      timestampNs);
@@ -324,7 +347,7 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
             __android_log_print(ANDROID_LOG_INFO, "RawrAe",
                                 "RAWR_AE_METER mode=%d metering=%d spot=%d focusArea=%d video=%d ev100=%.1f needEv=%.2f "
                                 "guardEv=%.2f headroomEv=%.2f userEv=%.2f t=%lldus iso=%d tuned17u=%d brightLiftEv=%.2f recoverEv=%.2f shadows=%.0f "
-                                "rangeCut=%.2f dimLiftEv=%.2f dimOverEv=%.2f peakNeedEv=%.2f highlights=-%.0f blacks=-%.2f brightOverEv=%.2f brightTenthEv=%.2f baseRange=%.2f",
+                                "rangeCut=%.2f dimLiftEv=%.2f dimOverEv=%.2f peakNeedEv=%.2f highlights=-%.0f blacks=-%.2f brightOverEv=%.2f brightTenthEv=%.2f baseRange=%.2f darkTenthEv=%.2f",
                                 context.mode, context.config.metering, context.spotActive ? 1 : 0,
                                 context.focusArea ? 1 : 0, context.video ? 1 : 0, double(step->metered.sceneEv100),
                                 step->metered.highlightNeedEv, double(step->metered.guardEv), double(step->headroomEv),
@@ -333,7 +356,7 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
                                 double(step->metered.guardRecoverEv), double(sceneShadows_), double(sceneRangeCut_),
                                 double(step->metered.dimLiftEv), double(step->metered.dimOverEv),
                                 double(step->metered.peakNeedEv), double(sceneHighlightsCut_), double(sceneBlacks_), double(step->metered.brightOverEv),
-                                double(step->metered.brightTenthEv), double(sceneBaseRange));
+                                double(step->metered.brightTenthEv), double(sceneBaseRange), double(step->metered.darkTenthEv));
         int64_t normalNs = 0;
         if (loficPhoto && !context.spotActive && settings.mode != ae::Mode::ShutterPriority) {
             normalNs = lae::normalShutter(step->metered, settings, loficNormal_, timestampNs, filterPolicy);
@@ -423,7 +446,16 @@ SessionFrameCallbacks::Daylight17u SessionFrameCallbacks::daylight17u() const {
     const auto step = rawrAe_.last();
     return {step ? step->metered.brightLiftEv + step->metered.guardRecoverEv + step->metered.brightOverEv +
                              step->metered.dimLiftEv : 0.0f, sceneShadows_, sceneRangeCut_,
-            sceneHighlightsCut_, sceneBlacks_};
+            sceneHighlightsCut_, sceneBlacks_, dayBlueShown_};
+}
+
+void SessionFrameCallbacks::setDayBlue(float weight, bool ease, double dtSec) {
+    constexpr double kTauSec = 0.6;
+    dayBlue_ = ease ? dayBlue_ + (weight - dayBlue_) * float(1.0 - std::exp(-std::clamp(dtSec, 0.0, 1.0) / kTauSec)) : weight;
+    const float shown = ease ? rawrcam::color::rawr_ae::dayBlueStep(dayBlueShown_, dayBlue_) : weight;
+    if (shown == dayBlueShown_) return;
+    dayBlueShown_ = shown;
+    engine_->look_.setSceneBlue(shown);
 }
 
 float SessionFrameCallbacks::postGainFor(const rawrcam::metadata::FrameMetadataSnapshot& metadata) {

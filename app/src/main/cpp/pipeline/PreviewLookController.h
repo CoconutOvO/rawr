@@ -107,6 +107,9 @@ class PreviewLookController final {
         sceneHighlightsCut_.store(highlightsCut, std::memory_order_relaxed);
         sceneBlacks_.store(blacksEv, std::memory_order_relaxed);
     }
+    // Rawr 17U fork: the scene's share of the deeper daylight blue (LookSpec.h, addSceneBlue). Call it when it changes:
+    // the look table is baked again, off the frame thread.
+    void setSceneBlue(float weight);
     void suppressForVideo(bool suppressed);
     std::optional<rawrcam::tonemap_integration::RenderTransformLut> videoRenderLut() const;
     void createTone();
@@ -167,6 +170,8 @@ class PreviewLookController final {
     std::string importedLutProfileId_;
     bool lookEngine_ = false;
     tonemap_integration::LookSpec lookSpec_{};
+    float sceneBlue_ = 0.0f;  // under specMutex_
+    tonemap_integration::LookSpec shownLookLocked() const;  // lookSpec_ with it
     // Guards lookSpec_ and the engine sync against the frame thread's noteDcpProfile.
     std::mutex specMutex_;
     const color::DcpProfile* curveSource_ = nullptr;  // frame thread only
