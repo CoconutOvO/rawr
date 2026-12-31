@@ -2936,5 +2936,9 @@
  "When the bar groups the lenses, this one leaves its group and gets a button of its own beside it": "当镜头栏对镜头分组时，此镜头会离开所在组，并在旁边获得一个独立按钮",
  "Whites: the brightest end of the picture, up (+) or down (-).": "白场：画面的最亮端，提高（+）或降低（-）。",
  "With Pinch while recording: a zoom that rests at 2x, or at 8.6x on the tele, goes on in the sensor's own zoom, for more detail. The picture stops for up to 0.2 s at each switch. Seamless, up to 30 fps, not in the dark": "配合 录制时双指缩放：停在 2x（长焦为 8.6x）的变焦会继续进入传感器自身的变焦，以获得更多细节。每次切换画面最多停顿 0.2 秒。无缝、最高 30 fps、暗光下不可用",
- "put it in another place, also in the other option row": "把它放到另一个位置，也可以放到另一个选项行"
+ "put it in another place, also in the other option row": "把它放到另一个位置，也可以放到另一个选项行",
+ "Rexolution": "Rexolution",
+ "Not enough memory for Rexolution — saved at normal size": "内存不足，无法使用 Rexolution，已按正常尺寸保存",
+ "Drag sideways to change it, or tap for the ruler; a double tap puts it back.": "横向拖动可更改，或点按使用刻度尺；双击恢复默认。",
+ "This recording's zoom is fixed. Settings > Display & Control > Pinch while recording lets it change": "本次录制的变焦已固定。可在 设置 > 显示与控制 > 录制时双指缩放 中允许更改"
 }
